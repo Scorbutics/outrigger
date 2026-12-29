@@ -14,6 +14,10 @@ struct FontFile {
     var family = "", style = "", full = "", postScript = ""
     var glyphs = 0, weight = 400, bold = false, italic = false, monospaced = false
     private var letters: [ClosedRange<UInt32>: (UInt32) -> UInt32] = [:]
+    private(set) var unitsPerEm = 0
+    private var widths = (table: 0, count: 0), outlines: (glyf: Int, loca: Int, long: Bool)?, bytes = Bytes(b: [])
+    nonisolated(unsafe) private static var files: (list: String, fonts: [FontFile])?
+    private static let lock = NSLock()
 
     /// Every font of a file: a collection has several.
     static func read(_ url: URL) -> [FontFile] {
@@ -23,9 +27,13 @@ struct FontFile {
         return (0..<min(bytes.u32(8), 64)).compactMap { FontFile(url, bytes, at: Int(bytes.u32(12 + 4 * Int($0)))) }
     }
     /// The app's font of that name, by its PostScript, full or family name.
+    /// (The files are read once: glyphs are asked for one by one.)
     static func named(_ name: String?) -> FontFile? {
         guard let name else { return nil }
-        let all = (getenv("OPENSWIFTUI_FONTS").map { String(cString: $0) } ?? "").split(separator: ":").flatMap { read(URL(fileURLWithPath: String($0))) }
+        let list = getenv("OPENSWIFTUI_FONTS").map { String(cString: $0) } ?? ""
+        lock.lock(); defer { lock.unlock() }
+        if files?.list != list { files = (list, list.split(separator: ":").flatMap { read(URL(fileURLWithPath: String($0))) }) }
+        let all = files?.fonts ?? []
         return all.first { $0.postScript == name || $0.full == name } ?? all.first { $0.family == name }
     }
 
@@ -45,6 +53,12 @@ struct FontFile {
         for i in 0..<f.u16(start + 4) { let r = start + 12 + 16 * i; tables[f.tag(r)] = Int(f.u32(r + 8)) }
         guard let maxp = tables["maxp"], let name = tables["name"] else { return nil }
         glyphs = f.u16(maxp + 4)
+        bytes = f
+        if let head = tables["head"] {
+            unitsPerEm = f.u16(head + 18)
+            if let glyf = tables["glyf"], let loca = tables["loca"] { outlines = (glyf, loca, f.u16(head + 50) != 0) }
+        }
+        if let hhea = tables["hhea"], let hmtx = tables["hmtx"] { widths = (hmtx, f.u16(hhea + 34)) }
         var names: [Int: String] = [:]
         for i in 0..<f.u16(name + 2) {
             let r = name + 6 + 12 * i, at = name + f.u16(name + 4) + f.u16(r + 10), id = f.u16(r + 6), wide = f.u16(r) != 1
@@ -76,6 +90,28 @@ struct FontFile {
         }
     }
     func glyph(_ letter: UInt32) -> UInt32 { letters.first { $0.key.contains(letter) }?.value(letter) ?? 0 }
+    /// The first letter a glyph stands for.
+    func letter(_ glyph: UInt32) -> UInt32? {
+        Self.lock.lock(); defer { Self.lock.unlock() }
+        if stands.letters == nil {
+            var all: [UInt32: UInt32] = [:]
+            for (range, of) in letters.sorted(by: { $0.key.lowerBound < $1.key.lowerBound }) { for l in range.prefix(65536) where all[of(l)] == nil { all[of(l)] = l } }
+            stands.letters = all
+        }
+        return stands.letters?[glyph]
+    }
+    private final class Letters { var letters: [UInt32: UInt32]? }
+    private let stands = Letters()
+    /// The glyphs past the last width have the last one.
+    func advance(_ glyph: Int) -> Int { widths.count == 0 ? 0 : bytes.u16(widths.table + 4 * min(glyph, widths.count - 1)) }
+    /// Left, bottom, right, top of a TrueType outline; an empty one's are zeros.
+    func box(_ glyph: Int) -> (Int, Int, Int, Int)? {
+        guard let o = outlines, glyph < glyphs else { return nil }
+        func offset(_ i: Int) -> Int { o.long ? Int(bytes.u32(o.loca + 4 * i)) : 2 * bytes.u16(o.loca + 2 * i) }
+        let at = offset(glyph); guard offset(glyph + 1) > at else { return (0, 0, 0, 0) }
+        func signed(_ i: Int) -> Int { Int(Int16(truncatingIfNeeded: bytes.u16(o.glyf + at + i))) }
+        return (signed(2), signed(4), signed(6), signed(8))
+    }
     var traits: CTFontSymbolicTraits { [bold ? .traitBold : [], italic ? .traitItalic : [], monospaced ? .traitMonoSpace : []] }
 }
 

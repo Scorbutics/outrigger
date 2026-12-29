@@ -176,6 +176,7 @@ open class UndoManager: NSObject {
 
 // MARK: - Stores and folders
 
+public let NSUbiquitousKeyValueStoreServerChange = 0, NSUbiquitousKeyValueStoreInitialSyncChange = 1, NSUbiquitousKeyValueStoreQuotaViolationChange = 2, NSUbiquitousKeyValueStoreAccountChange = 3
 /// iCloud's key-value store, signed out: values live in the process and never arrive from elsewhere.
 open class NSUbiquitousKeyValueStore: NSObject, @unchecked Sendable {
     public static let didChangeExternallyNotification = Notification.Name("NSUbiquitousKeyValueStoreDidChangeExternallyNotification")

@@ -6,3 +6,6 @@ extension UIApplication.CategoryDefaultError: NSErrorBridged {}
 extension UIDocumentBrowserError: NSErrorBridged {}
 extension UIPrintError: NSErrorBridged {}
 extension UISceneError: NSErrorBridged {}
+// What a popover may point at.
+extension UIView: UIPopoverPresentationControllerSourceItem {}
+extension UIBarButtonItem: UIPopoverPresentationControllerSourceItem {}

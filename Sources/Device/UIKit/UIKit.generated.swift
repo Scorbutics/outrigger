@@ -1728,7 +1728,7 @@ extension NSTextAttachmentLayout {
     public func attachmentBounds(for attributes: [NSAttributedString.Key : Any], location: any NSTextLocation, textContainer: NSTextContainer?, proposedLineFragment: CGRect, position: CGPoint) -> CGRect { Stub.answer(Behaviour.value("UIKit.NSTextAttachmentLayout.attachmentBounds(for:location:textContainer:proposedLineFragment:position:)", [attributes, location, textContainer, proposedLineFragment, position]), "UIKit.NSTextAttachmentLayout.attachmentBounds(for:location:textContainer:proposedLineFragment:position:)") }
     public func viewProvider(for parentView: UIView?, location: any NSTextLocation, textContainer: NSTextContainer?) -> NSTextAttachmentViewProvider? { Stub.answer(Behaviour.value("UIKit.NSTextAttachmentLayout.viewProvider(for:location:textContainer:)", [parentView, location, textContainer]), "UIKit.NSTextAttachmentLayout.viewProvider(for:location:textContainer:)") }
 }
-open class NSTextAttachment: NSObject, NSTextAttachmentLayout {
+open class NSTextAttachment: NSObject, NSTextAttachmentLayout { public required init?(coder: NSCoder) { super.init(); contents = coder.decodeObject(of: NSData.self, forKey: "NSContents") as Data?; fileType = coder.decodeObject(of: NSString.self, forKey: "NSFileType") as String? }; open class var supportsSecureCoding: Bool { true }; open func encode(with coder: NSCoder) { coder.encode(contents as NSData?, forKey: "NSContents"); coder.encode(fileType as NSString?, forKey: "NSFileType") }
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { NSTextAttachment() } }
@@ -2358,6 +2358,7 @@ public struct UIAccessibility {
         case deny = 1
     }
 }
+extension UIAccessibility.GuidedAccessError.Code { public static func ~= (code: UIAccessibility.GuidedAccessError.Code, error: any Swift.Error) -> Bool { (error as? UIAccessibility.GuidedAccessError)?.code == code } }
 extension UIAccessibility.GuidedAccessError: StubDefault { public static var stubDefault: UIAccessibility.GuidedAccessError { UIAccessibility.GuidedAccessError() } }
 extension UIAccessibility: StubDefault { public static var stubDefault: UIAccessibility { UIAccessibility() } }
 @preconcurrency @MainActor public protocol UIAccessibilityContainerDataTableCell: AnyObject {
@@ -2971,6 +2972,7 @@ public struct UIBackgroundTaskIdentifier: Hashable, Equatable, RawRepresentable,
         public init(rawValue: String) { self.rawValue = rawValue }
     }
 }
+extension UIApplication.CategoryDefaultError.Code { public static func ~= (code: UIApplication.CategoryDefaultError.Code, error: any Swift.Error) -> Bool { (error as? UIApplication.CategoryDefaultError)?.code == code } }
 extension UIApplication.CategoryDefaultError: StubDefault { public static var stubDefault: UIApplication.CategoryDefaultError { UIApplication.CategoryDefaultError() } }
 @preconcurrency @MainActor public protocol UIApplicationDelegate: AnyObject {
     func applicationDidFinishLaunching(_ application: UIApplication)
@@ -6223,11 +6225,10 @@ open class UIFont: NSObject, @unchecked Sendable {
     }
 }
 extension UIFont: _StubMakeable {}
-open class UIFontDescriptor: NSObject, @unchecked Sendable {
+open class UIFontDescriptor: NSObject, @unchecked Sendable { public required convenience init?(coder: NSCoder) { guard let name = coder.decodeObject(of: NSString.self, forKey: "UIFontName") else { return nil }; self.init(name: name as String, size: coder.decodeDouble(forKey: "UIFontSize")) }; open func encode(with coder: NSCoder) { coder.encode(postscriptName as NSString, forKey: "UIFontName"); coder.encode(Double(pointSize), forKey: "UIFontSize") }
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { UIFontDescriptor() } }
-    required public init?(coder: NSCoder) { super.init(); Behaviour.call("UIKit.UIFontDescriptor.init(coder:)", [self, coder]) }
     open var postscriptName: String { get { _stubValues.get("UIFontDescriptor.postscriptName", "UIKit.UIFontDescriptor.postscriptName", Behaviour.value("UIKit.UIFontDescriptor.postscriptName", [self])) } }
     open var pointSize: CGFloat { get { _stubValues.get("UIFontDescriptor.pointSize", "UIKit.UIFontDescriptor.pointSize", Behaviour.value("UIKit.UIFontDescriptor.pointSize", [self])) } }
     open var matrix: CGAffineTransform { get { _stubValues.get("UIFontDescriptor.matrix", "UIKit.UIFontDescriptor.matrix", Behaviour.value("UIKit.UIFontDescriptor.matrix", [self])) } }

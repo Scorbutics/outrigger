@@ -70,7 +70,7 @@ public final class CTFrame: NSObject, @unchecked Sendable {
 }
 public func CTFramesetterCreateWithAttributedString(_ string: CFAttributedString) -> CTFramesetter { CTFramesetter(string) }
 /// A range of length 0 goes to the end of the string.
-private func part(_ string: NSAttributedString, _ range: CFRange) -> NSAttributedString {
+func part(_ string: NSAttributedString, _ range: CFRange) -> NSAttributedString {
     let from = max(0, min(range.location, string.length)), length = range.length <= 0 ? string.length - from : min(range.length, string.length - from)
     return from == 0 && length == string.length ? string : string.attributedSubstring(from: NSRange(location: from, length: length))
 }

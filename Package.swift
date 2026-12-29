@@ -289,13 +289,19 @@ package.targets.append(.macro(name: "SwiftDataMacros", dependencies: [
 ], path: "Sources/Device/SwiftDataMacros"))
 package.targets.append(.target(name: "SwiftData", dependencies: ["AppleAdditions", "SwiftDataMacros", "SwiftUI", "Observation", "AppleStubs"], path: "Sources/Device/SwiftData"))
 package.products.append(.library(name: "SwiftData", targets: ["SwiftData"]))
-package.targets.append(.testTarget(name: "EverydayTests", dependencies: ["Accelerate", "AppleAdditions", "CloudKit", "Compression", "CoreMedia", "HealthKit", "MotuImageIO", "Network", "Security", "SQLite3", "SwiftData"]))
+package.targets.append(.testTarget(name: "EverydayTests", dependencies: ["Accelerate", "AppleAdditions", "CloudKit", "Compression", "CoreMedia", "HealthKit", "MotuCoreText", "MotuImageIO", "Network", "Security", "SQLite3", "SwiftData"]))
 package.targets.append(.testTarget(name: "SwiftDataTests", dependencies: ["SwiftData"]))
 // The keychain, in memory, and the system's random bytes (Sources/Device/Security).
 package.targets.append(.target(name: "Compression", dependencies: ["CMotuZ"], path: "Sources/Device/Compression"))
 package.products.append(.library(name: "Compression", targets: ["Compression"]))
 package.targets.append(.target(name: "Security", dependencies: ["AppleAdditions"], path: "Sources/Device/Security"))
 package.products.append(.library(name: "Security", targets: ["Security"]))
+// CryptoKit is swift-crypto, which the engine is built with; what CryptoKit has besides, and its newer name for its extras.
+package.dependencies.append(.package(url: "https://github.com/apple/swift-crypto.git", from: "3.8.0"))
+package.targets.append(.target(name: "MotuSecureEnclave", dependencies: ["AppleAdditions", "LocalAuthentication", "Security", .product(name: "Crypto", package: "swift-crypto")], path: "Sources/Device/SecureEnclave"))
+package.products.append(.library(name: "MotuSecureEnclave", targets: ["MotuSecureEnclave"]))
+package.targets.append(.target(name: "CryptoExtras", dependencies: [.product(name: "_CryptoExtras", package: "swift-crypto")], path: "Sources/Device/CryptoExtras"))
+package.products.append(.library(name: "CryptoExtras", targets: ["CryptoExtras"]))
 // Realm's stand-in, which an app is built with as one of its packages: here for its tests.
 package.targets.append(.target(name: "RealmSwift", dependencies: ["SwiftUI", "CoreData", "MotuCombine"], path: "Standins", exclude: ["WishApp"], sources: ["RealmSwift.swift"], swiftSettings: [.unsafeFlags(["-module-alias", "Combine=MotuCombine"])]))
 package.targets.append(.testTarget(name: "RealmTests", dependencies: ["RealmSwift"]))

@@ -5,6 +5,10 @@ import Foundation
 
 // MARK: - Vectors
 
+public typealias simd_float1 = Float
+public typealias simd_double1 = Double
+public typealias simd_int1 = Int32
+public typealias simd_uint1 = UInt32
 public typealias simd_double2 = SIMD2<Double>
 public typealias simd_double3 = SIMD3<Double>
 public typealias simd_double4 = SIMD4<Double>

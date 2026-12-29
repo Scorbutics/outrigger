@@ -157,6 +157,8 @@ extension CGContext {
     private var r: CGRecording? { CGRecording.of(self) }
     /// Draws what another module knows how to draw, in a rectangle of the context's own points.
     public func motuDraw(_ thing: Any, in rect: CGRect) { r?.add(.other(thing, rect), r!.state.ctm) }
+    /// The colour it fills with: red, green, blue and alpha.
+    public var motuFill: [CGFloat] { r?.state.fill ?? [0, 0, 0, 1] }
     /// Adds what was drawn in another context, where this one is.
     public func motuDraw(_ drawings: [CGDrawing], alpha: CGFloat = 1) {
         guard let r, !drawings.isEmpty else { return }

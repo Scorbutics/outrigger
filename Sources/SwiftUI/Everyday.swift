@@ -27,6 +27,8 @@ extension AttributedString {
             var run = AttributedString(string.attributedSubstring(from: range).string)
             if let font = attributes[.font] as? UIFont { run.openSwiftUI.font = Font(font) }
             if let color = attributes[.foregroundColor] as? UIColor { run.openSwiftUI.foregroundColor = Color(uiColor: color) }
+            // Core Text's, a colour of Core Graphics'.
+            else if let color = (attributes[NSAttributedString.Key("CTForegroundColor")] ?? attributes[.foregroundColor]) as? CGColor { run.openSwiftUI.foregroundColor = Color(uiColor: UIColor(cgColor: color)) }
             if let color = attributes[.backgroundColor] as? UIColor { run.openSwiftUI.backgroundColor = Color(uiColor: color) }
             if let kern = (attributes[.kern] as? NSNumber)?.doubleValue ?? (attributes[.kern] as? CGFloat).map({ Double($0) }) { run.openSwiftUI.kern = CGFloat(kern) }
             if let line = (attributes[.underlineStyle] as? NSNumber)?.intValue ?? attributes[.underlineStyle] as? Int, line != 0 { run.openSwiftUI.underlineStyle = .single }
@@ -35,6 +37,12 @@ extension AttributedString {
             append(run)
         }
     }
+}
+
+extension AttributedString {
+    /// The same whichever scope is named: what is kept is what the string above keeps.
+    public init<S: AttributeScope>(_ string: NSAttributedString, including scope: KeyPath<AttributeScopes, S>) throws { self.init(string) }
+    public init<S: AttributeScope>(_ string: NSAttributedString, including scope: KeyPath<AttributeScopes, S.Type>) throws { self.init(string) }
 }
 
 // MARK: - A chart told to VoiceOver

@@ -27,8 +27,6 @@ public func sec_identity_copy_ref(_ identity: sec_identity_t) -> Unmanaged<SecId
 public func sec_certificate_create(_ certificate: SecCertificate) -> sec_certificate_t? { OS_sec_certificate(certificate) }
 public func sec_certificate_copy_ref(_ certificate: sec_certificate_t) -> Unmanaged<SecCertificate> { .passRetained(certificate.certificate) }
 
-/// By the numbers the protocol itself writes (RFC 8446 and before).
-public enum tls_protocol_version_t: UInt16, Sendable { case TLSv10 = 0x0301, TLSv11 = 0x0302, TLSv12 = 0x0303, TLSv13 = 0x0304, DTLSv10 = 0xFEFF, DTLSv12 = 0xFEFD }
 /// IANA's registry of TLS cipher suites.
 public enum tls_ciphersuite_t: UInt16, Sendable {
     case RSA_WITH_AES_128_GCM_SHA256 = 0x009C, RSA_WITH_AES_256_GCM_SHA384 = 0x009D
@@ -38,8 +36,6 @@ public enum tls_ciphersuite_t: UInt16, Sendable {
     case AES_128_GCM_SHA256 = 0x1301, AES_256_GCM_SHA384 = 0x1302, CHACHA20_POLY1305_SHA256 = 0x1303
 }
 public enum tls_ciphersuite_group_t: UInt16, Sendable { case `default` = 0, compatibility, legacy, ats, ats_compatibility }
-/// Secure Transport's names for the versions, the older functions' own.
-public enum SSLProtocol: Int32, Sendable { case sslProtocolUnknown = 0, tlsProtocol1 = 4, tlsProtocol11 = 7, tlsProtocol12 = 8, dtlsProtocol1 = 9, tlsProtocol13 = 10, dtlsProtocol12 = 11 }
 
 public typealias sec_protocol_pre_shared_key_selection_complete_t = (dispatch_data_t?) -> Void
 public typealias sec_protocol_pre_shared_key_selection_t = (sec_protocol_metadata_t, dispatch_data_t?, @escaping sec_protocol_pre_shared_key_selection_complete_t) -> Void

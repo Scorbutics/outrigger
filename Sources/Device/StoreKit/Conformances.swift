@@ -21,3 +21,7 @@ extension SubscriptionStoreButton: View {}
 extension SubscriptionStoreControlStyleConfiguration.Icon: View {}
 extension SubscriptionStoreControlStyleConfiguration.Section.Header: View {}
 extension SubscriptionStoreControlStyleConfiguration.Section.Footer: View {}
+extension SKError {
+    /// The code of an error said the older way.
+    public init(_nsError: NSError) { self.init(Code(rawValue: _nsError.code) ?? .unknown) }
+}

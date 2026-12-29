@@ -154,6 +154,9 @@ public final class CGFont: NSObject, @unchecked Sendable {
     public init?(_ name: CFString) { return nil }
     public var postScriptName: CFString? { name(6) }
     public var fullName: CFString? { name(4) }
+    /// The glyphs' names are not read: none has one, and none is found by one.
+    public func name(for glyph: CGGlyph) -> CFString? { nil }
+    public func getGlyphWithGlyphName(name: CFString) -> CGGlyph { 0 }
 
     private static func number(_ data: Data, _ at: Int, _ count: Int) -> Int {
         guard at >= 0, at + count <= data.count else { return 0 }
@@ -224,6 +227,13 @@ public final class CGPDFPage: NSObject, @unchecked Sendable {
     public var pageNumber: Int { 0 }
     public var rotationAngle: Int32 { 0 }
     public func getBoxRect(_ box: CGPDFBox) -> CGRect { .zero }
+    /// From the page's box, at its own size at most, into the middle of a rectangle, turned.
+    public func getDrawingTransform(_ box: CGPDFBox, rect: CGRect, rotate: Int32, preserveAspectRatio: Bool) -> CGAffineTransform {
+        let page = getBoxRect(box); guard page.width > 0, page.height > 0 else { return .identity }
+        var (x, y) = (min(1, rect.width / page.width), min(1, rect.height / page.height))
+        if preserveAspectRatio { x = min(x, y); y = x }
+        return CGAffineTransform(translationX: rect.midX, y: rect.midY).rotated(by: -CGFloat(rotate) * .pi / 180).scaledBy(x: x, y: y).translatedBy(x: -page.midX, y: -page.midY)
+    }
 }
 extension CGContext { public func drawPDFPage(_ page: CGPDFPage) {} }
 
@@ -302,3 +312,18 @@ public func CGRectIntersection(_ a: CGRect, _ b: CGRect) -> CGRect { a.intersect
 public func CGPointMake(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
 public func CGSizeMake(_ width: CGFloat, _ height: CGFloat) -> CGSize { CGSize(width: width, height: height) }
 public func CGRectMake(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) -> CGRect { CGRect(x: x, y: y, width: width, height: height) }
+
+// MARK: - High dynamic range, of which there is none here
+
+public enum CGImagePixelFormatInfo: UInt32, Sendable { case packed = 0, RGB555 = 0x10000, RGB565 = 0x20000, RGB101010 = 0x30000, RGBCIF10 = 0x40000, mask = 0xF0000 }
+public func CGColorSpaceUsesITUR_2100TF(_ space: CGColorSpace) -> Bool { false }
+public func CGColorSpaceUsesExtendedRange(_ space: CGColorSpace) -> Bool { false }
+extension CGImage {
+    public var pixelFormatInfo: CGImagePixelFormatInfo { .packed }
+    /// 1: no brighter than white.
+    public var contentHeadroom: Float { 1 }
+}
+extension CGContext {
+    /// Whether it was taken: it never is.
+    public func setEDRTargetHeadroom(_ headroom: Float) -> Bool { false }
+}
