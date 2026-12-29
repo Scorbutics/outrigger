@@ -93,7 +93,7 @@ for (const name of names) {
   let used;
   if (usedOverride) used = JSON.parse(readFileSync(usedOverride, 'utf8'));
   else {
-    if (!appsDir) { console.error('--apps <dir of the mined apps> (motu's oracle/coverage/mine.sh clones them)'); process.exit(2); }
+    if (!appsDir) { console.error('--apps <dir of the mined apps> (oracle/coverage/mine.sh in motu clones them)'); process.exit(2); }
     const inventory = run(tool, ['--framework', name, 'inventory', ...files]);
     if (inventory.status !== 0) { console.error(`${name}: inventory failed\n${inventory.stderr}`); process.exit(2); }
     writeFileSync(join(work, 'inventory.json'), inventory.stdout);
