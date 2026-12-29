@@ -8,6 +8,10 @@ compile, open and draw on Linux.
 - **`Sources/SwiftUI`, `MotuCombine`, `Observation`**: the modules an app imports, on [OpenSwiftUI](https://github.com/Scorbutics/OpenSwiftUI) (its `linux/text` branch).
 - **`Sources/MotuRenderer`, `MotuRaster`, `MotuSkia`**: a headless phone: it lays out, draws (its own rasteriser or Skia), takes taps and answers over a WebSocket.
 - **`stubs`**: the generator of the frameworks (`generate.mjs`), what it keeps of each (`<Framework>.json`), and its Swift side (`stubs/tool`).
+- **`apps`**: what makes an unmodified iOS app build here: its Xcode project and packages read, its source rewritten where Linux's Swift has no Objective-C,
+  its packages' macros compiled. A package's macros are its own code and run inside the compiler: with no network, but otherwise as any build does.
+- **`Standins`**: other people's libraries that have no Linux build (Firebase, Sentry…), by the names apps call: they compile and do nothing. `Standins/WishApp` is
+  one example app's.
 
 It came out of [motu](https://github.com/Scorbutics/motu), with its history. motu mounts it at `swift/linux-renderer` (a git submodule; the folder's name is
 the package's identity) and keeps what judges it: the iOS captures, their comparison, and the surveys of real apps. A path in a comment here that begins
