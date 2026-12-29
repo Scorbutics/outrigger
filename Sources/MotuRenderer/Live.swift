@@ -385,15 +385,18 @@ final class LiveStream {
             .insetBy(dx: -2, dy: -2)
     }
 
-    /// Paths' bounds by their data (the main thread's).
-    private static var bounds: [String: CGRect] = [:]
+    /// Paths' bounds by their data: asked by the main thread and, at once, by those that paint a frame's bands.
+    nonisolated(unsafe) private static var bounds: [String: CGRect] = [:]
+    private static let boundsLock = NSLock()
 
     private static func pathBounds(_ svg: String) -> CGRect {
-        if let b = bounds[svg] { return b }
-        if bounds.count > 4096 { bounds = [:] }
+        if let b = boundsLock.withLock({ bounds[svg] }) { return b }
         let v = VectorPath(svg: svg, scale: 1).bounds
         let b = CGRect(x: v.x, y: v.y, width: v.width, height: v.height)
-        bounds[svg] = b
+        boundsLock.withLock {
+            if bounds.count > 4096 { bounds = [:] }
+            bounds[svg] = b
+        }
         return b
     }
 

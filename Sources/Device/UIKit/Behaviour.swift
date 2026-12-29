@@ -35,6 +35,8 @@ extension UIView {
 public enum DeviceScreen {
     nonisolated(unsafe) public static var size = CGSize(width: 402, height: 874)
     nonisolated(unsafe) public static var scale: CGFloat = 3
+    /// What the status bar and the home indicator keep clear: a window's own insets.
+    nonisolated(unsafe) public static var safeArea = UIEdgeInsets()
 }
 
 /// The names iOS has a symbol for, which `UIImage(systemName:)` makes an image of: whoever draws them says.

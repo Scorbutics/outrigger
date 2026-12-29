@@ -31,6 +31,8 @@ final class Renderer {
         // UIScreen, for the app: the device drawn.
         DeviceScreen.size = CGSize(width: Device.width, height: Device.height)
         DeviceScreen.scale = Device.scale
+        let safeArea = Device.safeArea
+        DeviceScreen.safeArea = UIEdgeInsets(top: safeArea.top, left: safeArea.leading, bottom: safeArea.bottom, right: safeArea.trailing)
         UIKitCanvas.start(nil)
         Pictures.start(fonts: fonts)
         MainActor.assumeIsolated { MotuSharing.start() }

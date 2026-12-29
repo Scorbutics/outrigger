@@ -13,6 +13,7 @@ import Foundation
         window.rootViewController = root
         window._stubValues.set("UIWindow.windowScene", scene as UIWindowScene?)
         window._stubValues.set("UIWindow.isKeyWindow", true)
+        window._stubValues.set("UIView.safeAreaInsets", DeviceScreen.safeArea)
         scene._stubValues.set("UIWindowScene.windows", [window])
         scene._stubValues.set("UIWindowScene.keyWindow", window as UIWindow?)
         scene._stubValues.set("UIScene.activationState", UIScene.ActivationState.foregroundActive)
