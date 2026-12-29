@@ -1,3 +1,10 @@
 .build/
+node_modules/
+.DS_Store
 # Resolved against whichever engine checkout built it (MOTU_OPENSWIFTUI): not shared.
 Package.resolved
+!stubs/tool/Package.resolved
+# Apple interfaces a capture exports: read, never committed.
+*.swiftinterface
+*.synthesized.swift
+!stubs/test/*.synthesized.swift

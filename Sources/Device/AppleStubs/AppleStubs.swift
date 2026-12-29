@@ -1,7 +1,7 @@
 // What every generated Apple stub stands on (docs/proposals/ios-apple-stubs.md): the answers a stub gives
 // when nothing more is known. motu's code (MIT); none of Apple's.
 //
-// A generated stub (oracle/stubs/generate.mjs) declares what apps reach, and its bodies only ask this
+// A generated stub (stubs/generate.mjs) declares what apps reach, and its bodies only ask this
 // module: a value is a type's empty one (0, "", nil, [], false, a default object); a property set on
 // an object keeps its value on that object; a static property keeps it for the process. What an app's
 // behaviour depends on (an authorization, a player, a location) is a KNOB, wired by hand beside the

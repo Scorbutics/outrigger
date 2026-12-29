@@ -1,4 +1,4 @@
-// Written by swift/linux-renderer/land.mjs. The outlines of the land, from Natural Earth's 1:110m land (public domain) as
+// Written by land.mjs. The outlines of the land, from Natural Earth's 1:110m land (public domain) as
 // world-atlas 2.0.2 packs it (ISC, Copyright 2013-2019 Michael Bostock). Do not edit.
 import Foundation
 

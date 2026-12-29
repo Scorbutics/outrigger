@@ -895,7 +895,7 @@ func option(_ args: inout [String], _ name: String) -> [String] {
 // MARK: - Main
 
 var args = Array(CommandLine.arguments.dropFirst())
-// `--framework Name`: ids of that framework's interface, not SwiftUI's (oracle/stubs/generate.mjs).
+// `--framework Name`: ids of that framework's interface, not SwiftUI's (stubs/generate.mjs).
 for name in option(&args, "--framework") { moduleNames = [name] }
 // `--imports Name` (usage): only the files that import it are read; given again, those that import any
 // (a framework another re-exports: AVFAudio, through AVFoundation).

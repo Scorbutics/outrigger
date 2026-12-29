@@ -20,7 +20,7 @@ for (const list of polygons.flat()) {
 }
 const data = Buffer.alloc(values.length * 2); values.forEach((v, i) => data.writeInt16LE(v, i * 2));
 const lines = data.toString('base64').match(/.{1,160}/g);
-writeFileSync(join(dirname(fileURLToPath(import.meta.url)), 'Sources/Device/MapKit/Land.swift'), `// Written by swift/linux-renderer/land.mjs. The outlines of the land, from Natural Earth's 1:110m land (public domain) as
+writeFileSync(join(dirname(fileURLToPath(import.meta.url)), 'Sources/Device/MapKit/Land.swift'), `// Written by land.mjs. The outlines of the land, from Natural Earth's 1:110m land (public domain) as
 // world-atlas 2.0.2 packs it (ISC, Copyright 2013-2019 Michael Bostock). Do not edit.
 import Foundation
 

@@ -1,4 +1,4 @@
-// A made-up framework, written for oracle/stubs' tests (motu's, MIT): the shapes a synthesized
+// A made-up framework, written for stubs' tests (motu's, MIT): the shapes a synthesized
 // Objective-C interface prints, none of Apple's text.
 import Foundation
 

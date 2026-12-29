@@ -1,4 +1,4 @@
-// node --test swift/linux-renderer/availability.test.mjs
+// node --test availability.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { asOf } from './availability.mjs';

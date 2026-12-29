@@ -18,9 +18,9 @@
 //                 stub gives when nothing more is known.
 //   <Framework>   the Apple frameworks beside SwiftUI an app imports (UIKit, GameKit…), one module each,
 //                 named as the framework: generated from the pinned SDK's interface by
-//                 oracle/stubs/generate.mjs, which lists them below.
-//   MotuProtocol  ../Sources/MotuProtocol, linked rather than depended on: ../ pins a swift-syntax the
-//                 engine's own dependencies do not allow.
+//                 stubs/generate.mjs, which lists them below.
+//   MotuProtocol  what a renderer and motu's lagoon say to each other: a copy of motu's swift/Sources/MotuProtocol,
+//                 which its iOS renderer is built from (motu's oracle/compare tests hold the two alike).
 //   MotuRaster    a settled frame as pixels: fills, rounded rects, ellipses, text (HarfBuzz shapes,
 //                 FreeType draws, the same font file the engine measured with), a PNG (zlib). Knows
 //                 nothing of SwiftUI.
@@ -54,7 +54,7 @@ let skia: (include: String, lib: String)? = ProcessInfo.processInfo.environment[
         return config.map { (root, "\(out)/\($0)") }
     }
 
-// The generated Apple stubs (oracle/stubs/generate.mjs): each a module and a product, named as the
+// The generated Apple stubs (stubs/generate.mjs): each a module and a product, named as the
 // framework. The list between the markers is the generator's (SwiftPM caches a manifest by its text:
 // a list read from a file would not be seen to change).
 struct Stubbed { var name: String; var dependencies: [String] }

@@ -1,4 +1,4 @@
-// node --test swift/linux-renderer/objc-free.test.mjs
+// node --test objc-free.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stripped } from './objc-free.mjs';

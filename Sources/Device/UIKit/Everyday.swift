@@ -48,7 +48,7 @@ extension NSAttributedString {
     /// The one character a picture stands at in a text, and the picture.
     public convenience init(attachment: NSTextAttachment) { self.init(string: "\u{FFFC}", attributes: [.attachment: attachment]) }
 }
-// (Its reading and writing are in the class: `members` in oracle/stubs/frameworks.json.)
+// (Its reading and writing are in the class: `members` in stubs/frameworks.json.)
 extension UIColor: NSSecureCoding { public class var supportsSecureCoding: Bool { true } }
 
 extension UIEdgeInsets: Equatable { public static func == (a: Self, b: Self) -> Bool { a.top == b.top && a.left == b.left && a.bottom == b.bottom && a.right == b.right } }

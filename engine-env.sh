@@ -1,4 +1,4 @@
-# Sourced before building anything on the Linux engine (swift/linux-renderer, motu/linux hosts): the settings
+# Sourced before building anything on the Linux engine (this package, and the hosts that depend on it): the settings
 # OpenSwiftUI's own build reads, as its Linux CI sets them. Compute is the attribute graph that runs a
 # whole view graph on Linux.
 #

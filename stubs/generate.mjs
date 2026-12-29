@@ -3,8 +3,9 @@
 // frameworks.json, from the pinned SDK's interface (a capture's sdk-frameworks; never committed), a
 // Linux module named as the framework, holding the declarations the mined apps reach.
 //
-//   node oracle/stubs/generate.mjs --interfaces <sdk-frameworks dir> --apps <mined apps dir>[,<dir of the packages they use>] [--only UIKit,GameKit]
-//   node oracle/stubs/generate.mjs --check --interfaces oracle/stubs/test --used oracle/stubs/test/used.json --only Gadget
+//   node stubs/generate.mjs --interfaces <sdk-frameworks dir> --apps <mined apps dir>[,<dir of the packages they use>]
+//     --held-out <list of the apps never read: { "apps": ["owner/name"] }> [--only UIKit,GameKit]
+//   node stubs/generate.mjs --check --interfaces stubs/test --used stubs/test/used.json --only Gadget
 //     (--check: the generator's own test, on a made-up framework; leaves nothing behind)
 //
 // 1. inventory: the interface's public symbols, by the coverage tool's ids (`--framework`);
@@ -14,23 +15,22 @@
 // 4. Linux: the module is compiled; a declaration that does not compile (it names a type Linux does
 //    not have, or one left out) is dropped and written down with the compiler's reason, until it does.
 //
-// Writes swift/linux-renderer/Sources/Device/<F>/<F>.generated.swift, the manifest's list of them
-// (swift/linux-renderer/Package.swift) and oracle/stubs/<F>.json (what was kept, what was dropped and why).
+// Writes Sources/Device/<F>/<F>.generated.swift, the manifest's list of them
+// (Package.swift) and stubs/<F>.json (what was kept, what was dropped and why).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const repo = resolve(here, '../..');
-const renderer = join(repo, 'swift/linux-renderer');
+const renderer = resolve(here, '..');
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 const interfaces = resolve(opt('--interfaces') ?? '');
 const appsDir = opt('--apps')?.split(',').map((d) => resolve(d));
 const usedOverride = opt('--used') && resolve(opt('--used'));
 const only = opt('--only')?.split(',');
-const scratch = resolve(opt('--scratch') ?? join(repo, '.scratch-logs/stubs'));
+const scratch = resolve(opt('--scratch') ?? join(renderer, '.build/stubs'));
 const rounds = Number(opt('--rounds') ?? 40);
 const check = args.includes('--check');
 // `--host <linux package>`: compile in a host's own build (examples/ios-samples/motu/linux), which has the
@@ -41,8 +41,8 @@ const hostPackage = opt('--host');
 const WHOLE = 2000;
 mkdirSync(scratch, { recursive: true });
 
-const tool = join(execFileSync('swift', ['build', '-c', 'release', '--package-path', join(repo, 'oracle/coverage'), '--show-bin-path'], { encoding: 'utf8' }).trim(), 'swiftui-coverage');
-if (!existsSync(tool)) { console.error(`build the coverage tool first: swift build -c release --package-path oracle/coverage`); process.exit(2); }
+const tool = join(execFileSync('swift', ['build', '-c', 'release', '--package-path', join(here, 'tool'), '--show-bin-path'], { encoding: 'utf8' }).trim(), 'swiftui-coverage');
+if (!existsSync(tool)) { console.error(`build the tool first: swift build -c release --package-path stubs/tool`); process.exit(2); }
 
 const catalog = JSON.parse(readFileSync(join(here, 'frameworks.json'), 'utf8')).frameworks;
 const names = only ?? catalog.filter((f) => !f.equivalent && !f.hand).map((f) => f.name);
@@ -60,8 +60,9 @@ const writeList = () => {
   writeFileSync(manifest, head + BEGIN + body + END + tail);
 };
 
-// The held-out apps are never mined.
-const heldOut = new Set(JSON.parse(readFileSync(join(repo, 'oracle/apps/held-out.json'), 'utf8')).apps.map((a) => a.replace('/', '__')));
+// The held-out apps are never mined: whoever gives apps says which those are.
+if (appsDir && !opt('--held-out')) { console.error('--held-out <file>: the apps that are never read'); process.exit(2); }
+const heldOut = new Set(appsDir ? JSON.parse(readFileSync(resolve(opt('--held-out')), 'utf8')).apps.map((a) => a.replace('/', '__')) : []);
 const minedApps = (appsDir ?? []).flatMap((dir) => readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && !heldOut.has(d.name)).map((d) => join(dir, d.name)));
 // The words, and the argument labels, the apps' Swift files write.
 const words = new Set(), labels = new Set();
@@ -92,7 +93,7 @@ for (const name of names) {
   let used;
   if (usedOverride) used = JSON.parse(readFileSync(usedOverride, 'utf8'));
   else {
-    if (!appsDir) { console.error('--apps <dir of the mined apps> (oracle/coverage/mine.sh clones them)'); process.exit(2); }
+    if (!appsDir) { console.error('--apps <dir of the mined apps> (motu's oracle/coverage/mine.sh clones them)'); process.exit(2); }
     const inventory = run(tool, ['--framework', name, 'inventory', ...files]);
     if (inventory.status !== 0) { console.error(`${name}: inventory failed\n${inventory.stderr}`); process.exit(2); }
     writeFileSync(join(work, 'inventory.json'), inventory.stdout);
@@ -129,7 +130,7 @@ for (const name of names) {
   // An import the interface leaves out (frameworks.json `imports`: Speech's API names AVFAudio's types).
   for (const i of catalog.find((f) => f.name === name)?.imports ?? []) imported.add(i);
   // What motu's own files beside the generated one import: a build that starts from nothing needs it said.
-  const beside = join(here, '../../swift/linux-renderer/Sources/Device', name);
+  const beside = join(renderer, 'Sources/Device', name);
   if (existsSync(beside)) for (const f of readdirSync(beside)) if (f.endsWith('.swift') && !f.endsWith('.generated.swift')) for (const m of readFileSync(join(beside, f), 'utf8').matchAll(/^(?:@\w+\s+)*(?:public\s+)?import\s+(?:class\s+|struct\s+|enum\s+|protocol\s+)?(\w+)/gm)) imported.add(m[1]);
   // An Objective-C framework re-exports what its headers import (MapKit brings CoreLocation).
   const reexported = new Set([...(catalog.find((f) => f.name === name)?.imports ?? []), ...files.filter((f) => f.endsWith('.synthesized.swift')).flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/^import\s+(\w+)/gm)].map((m) => m[1]))]);
@@ -151,7 +152,7 @@ for (const name of names) {
   // generated file (knobs, witnesses, callbacks); without one, a Behaviour that answers nothing.
   const fallback = join(out, `${name}.behaviour.generated.swift`);
   if (existsSync(join(out, 'Behaviour.swift'))) rmSync(fallback, { force: true });
-  else writeFileSync(fallback, `// Generated by oracle/stubs/generate.mjs: ${name} has no Behaviour.swift (knobs, witnesses), so its stub\n// answers nothing beyond its empty values.\nenum Behaviour {\n    static func call(_ symbol: String, _ arguments: [Any]) {}\n    static func value(_ symbol: String, _ arguments: [Any]) -> Any? { nil }\n}\n`);
+  else writeFileSync(fallback, `// Generated by stubs/generate.mjs: ${name} has no Behaviour.swift (knobs, witnesses), so its stub\n// answers nothing beyond its empty values.\nenum Behaviour {\n    static func call(_ symbol: String, _ arguments: [Any]) {}\n    static func value(_ symbol: String, _ arguments: [Any]) -> Any? { nil }\n}\n`);
   // (`leave`: what motu declares itself, AppleAdditions.)
   const dropped = new Map((catalog.find((f) => f.name === name)?.leave ?? []).map((id) => [id, 'motu declares it (frameworks.json leave)']));
   // The generated frameworks it sees: those it imports, and what they import.
@@ -247,7 +248,7 @@ for (const name of names) {
 
   const pin = existsSync(join(interfaces, 'pin.json')) ? JSON.parse(readFileSync(join(interfaces, 'pin.json'), 'utf8')) : null;
   const report = {
-    about: `The ${name} stub (swift/linux-renderer/Sources/Device/${name}), generated by oracle/stubs/generate.mjs. used: symbols the mined apps use, or name (generate.mjs); dropped: declarations that do not compile on Linux, with the compiler's reason.`,
+    about: `The ${name} stub (Sources/Device/${name}), generated by stubs/generate.mjs. used: symbols the mined apps use, or name (generate.mjs); dropped: declarations that do not compile on Linux, with the compiler's reason.`,
     pin,
     interfaces: files.map((f) => f.slice(interfaces.length + 1)),
     summary,
