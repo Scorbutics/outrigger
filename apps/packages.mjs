@@ -34,28 +34,51 @@ export const swift6Features = ['IsolatedDefaultValues', 'InferSendableFromCaptur
 export function manifest(source) {
   let text = source.replace(/^\s*\/\/.*$/gm, '').replace(/([^:"])\/\/.*$/gm, '$1');
   // What it keeps for an environment's variable, set where the package is worked on, nobody who uses it has.
-  for (let m; (m = /^[ \t]*if\b[^{\n]*\benvironment\[[^{\n]*[!=]=[^{\n]*\{/m.exec(text)) && !/!=/.test(m[0]);) text = text.slice(0, m.index) + text.slice(m.index + m[0].length + inside(text, m.index + m[0].length - 1).length + 1).replace(/^\s*else\s*\{/, 'do {');
+  // (Asked to be `nil`, it is: what is then said holds, and its `else` does not.)
+  for (let m; (m = /^[ \t]*if\b[^{\n]*\benvironment\[[^{\n]*[!=]=[^{\n]*\{/m.exec(text));) {
+    const open = m.index + m[0].length, body = inside(text, open - 1), rest = text.slice(open + body.length + 1), unset = /==\s*nil\b/.test(m[0]);
+    const other = /^\s*else\s*(?:if\b[^{\n]*)?\{/.exec(rest);
+    text = text.slice(0, m.index) + (unset ? `do {${body}}${other ? rest.slice(other[0].length + inside(rest, other[0].length - 1).length + 1) : rest}` : rest.replace(/^\s*else\s*\{/, 'do {'));
+  }
+  // The same, asked once and kept by a name: `let checks = environment["CHECKS"] == "1"`.
+  const kept = new Map([...text.matchAll(/^let\s+(\w+)(?:\s*:\s*Bool)?\s*=\s*(?:[\w.()]*\.)?environment\[[^\]\n]*\]\s*([!=]=)\s*(nil|"[^"\n]*")[ \t]*$/gm)].map((m) => [m[1], (m[2] === '==') === (m[3] === 'nil')]));
+  for (const [name, holds] of kept) {
+    for (let m, asked = new RegExp(`^[ \\t]*if[ \\t]+(!?)${name}[ \\t]*\\{`, 'm'); (m = asked.exec(text));) {
+      const open = m.index + m[0].length, body = inside(text, open - 1), rest = text.slice(open + body.length + 1), other = /^\s*else\s*(?:if\b[^{\n]*)?\{/.exec(rest);
+      text = text.slice(0, m.index) + ((m[1] === '!') !== holds ? `do {${body}}${other ? rest.slice(other[0].length + inside(rest, other[0].length - 1).length + 1) : rest}` : rest.replace(/^\s*else\s*\{/, 'do {'));
+    }
+    for (let m, asked = new RegExp(`\\b${name}\\s*\\?\\s*\\[`); (m = asked.exec(text));) {
+      const open = m.index + m[0].length, yes = inside(text, open - 1), colon = /^\s*:\s*\[/.exec(text.slice(open + yes.length + 1)); if (!colon) break;
+      const at = open + yes.length + 1 + colon[0].length, no = inside(text, at - 1);
+      text = `${text.slice(0, m.index)}[${holds ? yes : no}]${text.slice(at + no.length + 1)}`;
+    }
+  }
   const calls = (name) => [...text.matchAll(new RegExp(`\\.${name}\\s*\\(`, 'g'))].map((m) => inside(text, m.index + m[0].length - 1));
   const string = (body, label) => new RegExp(`\\b${label}:\\s*"([^"]+)"`).exec(body)?.[1];
   const list = (body, label) => { const m = new RegExp(`\\b${label}:\\s*\\[`).exec(body); return m ? [...inside(body, m.index + m[0].length - 1).matchAll(/"([^"]+)"/g)].map((x) => x[1]) : null; };
   // The targets one depends on, by name or by product.
   const targetNames = (body) => { const m = /\bdependencies:\s*\[/.exec(body); return m ? [...inside(body, m.index + m[0].length - 1).matchAll(/(?:^|[\s,[(])(?:\.(?:product|target|byName)\s*\(\s*name:\s*)?"([^"]+)"/g)].map((x) => x[1].replace(/\W/g, '_')) : []; };
   // A target's own settings, or those its manifest gives them all by a name.
-  const settings = (body) => /\bswiftSettings:\s*(?!\[)/.test(body) ? text : body;
-  const defines = (s) => [...new Set([...s.matchAll(/\.define\(\s*"(\w+)"/g)].map((m) => m[1]))];
+  // What a trait asks for is asked where the trait is on.
+  const on = list(/\.default\(([^)]*)\)/s.exec(text)?.[1] ?? '', 'enabledTraits') ?? list(text, 'enabledTraits:[^\\[\\]]*') ?? [];
+  const settings = (body) => (/\bswiftSettings:\s*(?!\[)/.test(body) ? text : body).replace(/\.(?:define|enable(?:Experimental|Upcoming)Feature)\(\s*"\w+"\s*,\s*\.when\([^()]*\btraits:\s*\[([^\]]*)\][^()]*\)\s*\)/g, (all, traits) => [...traits.matchAll(/"([^"]+)"/g)].some((t) => on.includes(t[1])) ? all : '');
+  // What is said for other systems alone is not said: its Swift is read as iOS's or Linux's, its C is compiled as Linux's.
+  const linux = /\.linux\b/, here = (condition, own) => { const of = /\bplatforms:\s*\[([^\]]*)\]/.exec(condition ?? '')?.[1]; return of === undefined || !/\.\w/.test(of) || own.test(of); };
+  const defines = (s, own = /\.(?:iOS|linux)\b/) => [...new Set([...s.matchAll(/\.define\(\s*"(\w+)"([^()]*(?:\([^()]*\))?)/g)].filter((m) => here(m[2], own)).map((m) => m[1]))];
+  const cDefines = (body) => { const s = /\bc(?:xx)?Settings:\s*(?!\[)/.test(body) ? text : body; return [...new Map([...s.matchAll(/\.define\(\s*"(\w+)"(?:\s*,\s*to:\s*"([^"]*)")?([^()]*(?:\([^()]*\))?)/g)].filter((m) => here(m[3], /\.linux\b/)).map((m) => [m[1], m[2] ?? null]))]; };
+  const links = (body) => [...body.matchAll(/\.linkedLibrary\(\s*"([^"]+)"([^()]*(?:\([^()]*\))?)/g)].filter((m) => here(m[2], /\.linux\b/)).map((m) => m[1]).filter((l) => !/^(?:c\+\+|iconv|objc)/.test(l));
 // (The upcoming ones only refuse more, but for the regex literals.)
   // A package of Swift 6's tools is in Swift 6's mode, where `/…/` is a regular expression, unless it asks for an older one.
   const swift6 = (s) => parseFloat(/swift-tools-version:\s*([\d.]+)/.exec(s)?.[1]) >= 6 && !/swiftLanguage(?:Mode|Version)s?\b[^\n]*(?:\.v[45]|"[45])/.test(s);
   const features = (s) => [...new Set([...s.matchAll(/\.enable(?:Experimental|Upcoming)Feature\(\s*"(\w+)"/g)].filter((m) => /Exp/.test(m[0]) || m[1] === 'BareSlashRegexLiterals').map((m) => `-enable-${/Exp/.test(m[0]) ? 'experimental' : 'upcoming'}-feature ${m[1]}`))];
-  const targets = [...calls('target').map((b) => ({ body: b })), ...calls('binaryTarget').map((b) => ({ body: b, binary: true })), ...calls('macro').map((b) => ({ body: b, macro: true })), ...calls('systemLibrary').map((b) => ({ body: b, system: true }))]
+  const targets = [...calls('(?!test|binary|executable|plugin)\\w*[tT]arget').map((b) => ({ body: b })), ...calls('binaryTarget').map((b) => ({ body: b, binary: true })), ...calls('macro').map((b) => ({ body: b, macro: true })), ...calls('systemLibrary').map((b) => ({ body: b, system: true }))]
     // `.target(name: "X")` is also how a target names a dependency: the fuller of the two is kept.
     .sort((a, b) => a.body.length - b.body.length)
-    .map(({ body, binary, macro, system }) => ({ system, name: string(body, 'name'), path: string(body, 'path'), exclude: list(body, 'exclude') ?? [], sources: list(body, 'sources'), defines: defines(settings(body)), features: [...features(text), ...(/\.defaultIsolation\(\s*MainActor/.test(settings(body)) ? ['-default-isolation MainActor'] : []), ...(swift6(text) ? ['-enable-bare-slash-regex', ...swift6Features] : [])], binary, macro, include: string(body, 'publicHeadersPath'), needs: targetNames(body), search: [...body.matchAll(/\.headerSearchPath\(\s*"([^"]+)"/g)].map((m) => m[1]) }))
+    .map(({ body, binary, macro, system }) => ({ system, name: string(body, 'name'), path: string(body, 'path'), exclude: list(body, 'exclude') ?? [], sources: list(body, 'sources'), defines: defines(settings(body)), linuxDefines: defines(settings(body), linux), features: [...features(settings(text)), ...(/\.defaultIsolation\(\s*MainActor/.test(settings(body)) ? ['-default-isolation MainActor'] : []), ...(swift6(text) ? ['-enable-bare-slash-regex', ...swift6Features] : [])], binary, macro, include: string(body, 'publicHeadersPath'), cDefines: cDefines(body), links: links(body), needs: targetNames(body), search: [...body.matchAll(/\.headerSearchPath\(\s*"([^"]+)"/g)].map((m) => m[1]) }))
     .filter((t) => t.name);
   const packages = calls('package').map((b) => ({ url: string(b, 'url'), from: /(?:from:|upToNextMajor\(from:)\s*"([^"]+)"/.exec(b)?.[1], minor: /upToNextMinor\(from:\s*"([^"]+)"/.exec(b)?.[1], exact: /(?:exact:|\.exact\()\s*"([^"]+)"/.exec(b)?.[1], branch: /(?:branch:|\.branch\()\s*"([^"]+)"/.exec(b)?.[1], revision: /(?:revision:|\.revision\()\s*"([^"]+)"/.exec(b)?.[1], traits: list(b, 'traits') ?? [], range: /"([\d.]+)"\s*\.\.[.<]/.exec(b)?.[1] })).filter((p) => p.url);
   // Its traits on unless told otherwise, each a condition its sources can ask for.
-  const traits = list(/\.default\(([^)]*)\)/s.exec(text)?.[1] ?? '', 'enabledTraits') ?? [];
-  return { traits, targets: [...new Map(targets.map((t) => [t.name, t])).values()], packages };
+  return { traits: on, targets: [...new Map(targets.map((t) => [t.name, t])).values()], packages };
 }
 
 async function revision(url, need) {
@@ -63,6 +86,9 @@ async function revision(url, need) {
   if (need.branch) return (await git('ls-remote', url, `refs/heads/${need.branch}`)).split(/\s/)[0];
   const tags = new Map();
   for (const l of (await git('ls-remote', '--tags', url)).split('\n')) { const m = /^(\w+)\s+refs\/tags\/(v?\d+(?:\.\d+){1,2})(\^\{\})?$/.exec(l); if (m && (m[3] || !tags.has(m[2]))) tags.set(m[2], m[1]); }
+  // One asked for by its whole name, a beta's too.
+  const whole = need.exact && (await git('ls-remote', '--tags', url)).split('\n').map((l) => /^(\w+)\s+refs\/tags\/v?(.+?)(\^\{\})?$/.exec(l)).filter((m) => m?.[2] === need.exact.replace(/^v/, '')).at(-1);
+  if (whole) return whole[1];
   const low = need.exact ?? need.minor ?? need.from ?? need.range;
   const fits = [...tags.keys()].filter((v) => !low || (need.exact ? compare(v, low) === 0 : compare(v, low) >= 0 && parts(v)[0] === parts(low)[0] && (!need.minor || parts(v)[1] === parts(low)[1]))).sort(compare);
   if (!fits.length) throw new Error(`no version of ${url} fits ${JSON.stringify(need)}`);
@@ -91,7 +117,7 @@ export function sources(dir, t) {
   const base = [t.path, `Sources/${t.name}`, `Source/${t.name}`, `src/${t.name}`].filter((p) => p !== undefined).map((p) => join(dir, p)).find((p) => existsSync(p));
   if (!base) return { why: 'no sources where its manifest says' };
   // A library of the system's, by its headers.
-  if (t.system) return existsSync(join(base, 'module.modulemap')) ? { files: [], c: { system: true, base, include: base, files: [], exclude: [], needs: [], search: [] }, resources: [], defines: [] } : { why: 'a library of the system' };
+  if (t.system) return existsSync(join(base, 'module.modulemap')) ? { named: /^\s*(?:explicit\s+)?module\s+(\w+)/m.exec(readFileSync(join(base, 'module.modulemap'), 'utf8'))?.[1], files: [], c: { system: true, base, include: base, files: [], exclude: [], needs: [], search: [] }, resources: [], defines: [] } : { why: 'a library of the system' };
   const out = t.exclude.map((p) => join(base, p)); const only = t.sources?.map((p) => join(base, p));
   const under = (p, l) => l.some((x) => p === x || p.startsWith(x.replace(/\/$/, '') + '/'));
   const files = [], other = [], resources = [];
@@ -99,16 +125,18 @@ export function sources(dir, t) {
   if (!files.length) {
     // Plain C is built here as anywhere: its headers are what is imported.
     const include = join(base, t.include ?? 'include');
-    if (existsSync(include) && !other.some((f) => /\.(m|mm|cc|cpp)$/.test(f)) && plainC(include)) return { files: [], c: { base, include, files: other, exclude: t.exclude, needs: t.needs, search: t.search }, resources: [], defines: t.defines };
+    if (existsSync(include) && !other.some((f) => /\.mm?$/.test(f)) && plainC(include)) return { files: [], c: { base, include, files: other, exclude: t.exclude, needs: t.needs, search: t.search, defines: t.cDefines ?? [], links: t.links ?? [] }, resources: [], defines: t.defines };
     return { why: other.length ? 'C or Objective-C' : 'no Swift sources' };
   }
   if (t.macro) return { why: 'a macro', macro: { files } };
-  return { files, resources, defines: t.defines, features: t.features };
+  return { files, resources, defines: t.defines, linuxDefines: t.linuxDefines, features: t.features };
 }
 
 /** No Objective-C, no C++ and nothing of Apple's in its headers. */
 function plainC(include) {
-  let plain = true; walk(include, (p, isDir) => { if (!isDir && p.endsWith('.h') && /^\s*(?:@interface|@protocol|@class|#\s*import\b|#\s*include\s*<(?:Foundation|UIKit|objc|os|mach|TargetConditionals)\b)/m.test(readFileSync(p, 'latin1').replace(/#\s*if(?:def)?[^\n]*(?:__APPLE__|__OBJC__)[\s\S]*?#\s*endif/g, ''))) plain = false; });
+  let plain = true; walk(include, (p, isDir) => { if (!isDir && p.endsWith('.h') && /^\s*(?:@interface|@protocol|@class|#\s*import\s*<|@import\b|#\s*include\s*<(?:Foundation|UIKit|objc|os|mach|TargetConditionals)\b)/m.test(readFileSync(p, 'latin1').replace(/#\s*if(?:def)?[^\n]*(?:__APPLE__|__OBJC__)[\s\S]*?#\s*endif/g, ''))) plain = false; });
+  // (C++ behind its headers is built too; in them it cannot be imported.)
+  walk(include, (p, isDir) => { if (!isDir && /\.(?:hpp|h)$/.test(p) && /^\s*(?:namespace\s+\w|template\s*<|class\s+\w|#\s*include\s*<(?:string|vector|memory|map|functional)>)/m.test(readFileSync(p, 'latin1')) && !/__cplusplus/.test(readFileSync(p, 'latin1'))) plain = false; });
   return plain;
 }
 
@@ -162,7 +190,7 @@ export async function packageModules(root, projects, cache) {
         const read = m.targets.map((t) => [t, sources(dir, t)]);
         // Half in C, and none of it a view's: what its Swift is told of the system, its C is.
         const beside = read.some(([, s]) => s.c) && !read.some(([, s]) => s.files?.some((f) => /^\s*(?:@\w+\s+)*import\s+(?:UIKit|SwiftUI)\b/m.test(readFileSync(f, 'utf8'))));
-        for (const [t, s] of read) { const id = t.name.replace(/\W/g, '_'); if (s.files) modules.set(id, { ...s, beside, package: key(url), from: `${name}@${rev.slice(0, 12)}` }); else { without.set(id, s.why); if (s.macro) macros.set(id, { ...s.macro, from: `${name}@${rev.slice(0, 12)}` }); } }
+        for (const [t, s] of read) { const id = s.named ?? t.name.replace(/\W/g, '_'); if (s.files) modules.set(id, { ...s, ...(beside && s.linuxDefines ? { defines: s.linuxDefines } : {}), beside, package: key(url), from: `${name}@${rev.slice(0, 12)}` }); else { without.set(id, s.why); if (s.macro) macros.set(id, { ...s.macro, from: `${name}@${rev.slice(0, 12)}` }); } }
         for (const d of m.packages) want(d.url, d);
       } catch (e) { without.set(name, e.message); }
     }));

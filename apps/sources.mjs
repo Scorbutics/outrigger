@@ -1,7 +1,7 @@
 // An iOS app's (or a package's) Swift source as Linux compiles it, and what it then imports: shared by
 // survey.mjs and launch.mjs, so that what is surveyed is what is built.
 import { stripped } from '../objc-free.mjs';
-import { asOf } from '../availability.mjs';
+import { asOf, SWIFTS_OWN } from '../availability.mjs';
 
 const coreFoundation = [...['CFTypeRef', 'CFString', 'CFDictionary', 'CFMutableDictionary', 'CFArray', 'CFMutableArray', 'CFData', 'CFMutableData', 'CFURL', 'CFNumber', 'CFBoolean', 'CFError', 'CFDate', 'CFPropertyList', 'CFUUID', 'CFAttributedString', 'CFNotificationCallback'].map((n) => ['typealias', n]), ['typealias', 'fpos_t'], ['typealias', 'CFReadStream'], ['typealias', 'CFWriteStream'], ['struct', 'CFStreamPropertyKey'], ['typealias', 'CFStringEncoding'], ['enum', 'CFStringEncodings'], ['class', 'MeasurementFormatter'], ['class', 'NumberFormatter'], ['class', 'CFNotificationCenter'], ['struct', 'CFNotificationName'], ['enum', 'CFNotificationSuspensionBehavior'], ...['kCFBundleVersionKey', 'kCFBundleNameKey', 'kCFBundleIdentifierKey', 'kCFBundleExecutableKey', 'kCFBooleanTrue', 'kCFBooleanFalse', 'NSURLAuthenticationMethodServerTrust', 'kCFPreferencesCurrentApplication', 'kCFPreferencesAnyHost', 'kCFPreferencesCurrentHost', 'kCFPreferencesAnyUser', 'kCFPreferencesCurrentUser'].map((n) => ['let', n]), ...['CFDataCreateMutable', 'CFURLCreateWithString', 'sysctlbyname', 'CFErrorCreate', 'CFStreamCreatePairWithSocketToHost', 'CFReadStreamSetProperty', 'CFWriteStreamSetProperty', 'CFReadStreamCopyProperty', 'CFWriteStreamCopyProperty', 'CFReadStreamSetDispatchQueue', 'CFWriteStreamSetDispatchQueue', 'CFPreferencesCopyAppValue', 'CFPreferencesSetAppValue', 'CFPreferencesAppSynchronize', 'CFDictionaryGetValue', 'CFDictionaryGetValueIfPresent'].map((n) => ['func', n]), ['class', 'DateComponentsFormatter']];
 
@@ -9,6 +9,11 @@ const coreFoundation = [...['CFTypeRef', 'CFString', 'CFDictionary', 'CFMutableD
 export function linuxSource(text, { beside = false } = {}) {
   // What it keeps for an iOS after the oracle's is not what the oracle runs.
   text = asOf(text) ?? text;
+  // CryptoKit under the name it has as a package: here the two are one module, imported by the first.
+  text = text.replace(/^([ \t]*(?:@\w+(?:\([^)\n]*\))?[ \t]+)*(?:(?:public|package|internal|private|fileprivate)[ \t]+)?import[ \t]+(?:\w+[ \t]+(?=Crypto\.))?)Crypto(?=[ \t]*(?:$|;|\/\/|\.))/gm, '$1CryptoKit').replace(/(?<![\w."])Crypto\.(?=[A-Z])/g, 'CryptoKit.');
+  // (Its extras by the older name too, and the Secure Enclave, a module of its own.)
+  text = text.replace(/^([ \t]*(?:@\w+(?:\([^)\n]*\))?[ \t]+)*(?:(?:public|package|internal|private|fileprivate)[ \t]+)?import[ \t]+)_CryptoExtras\b/gm, '$1CryptoExtras');
+  if (/\bSecureEnclave\b/.test(text)) text = text.replace(/(?<![\w.])CryptoKit\.SecureEnclave\b/g, 'SecureEnclave').replace(/^([ \t]*(?:@\w+(?:\([^)\n]*\))?[ \t]+)*)((?:public|package|internal|private|fileprivate)[ \t]+)?(import[ \t]+)(CryptoKit)\b/gm, (_, marks, level = '', word) => `${marks}${level}${word}CryptoKit; ${level}${word}MotuSecureEnclave`);
   // Beside C of its own a package's Swift is Linux's: the C is compiled as Linux's, and the two halves must agree.
   if (beside) return { text: (stripped(text) ?? text).replace(/^(\s*import\s+)Darwin(?:\.[\w.]+)?[ \t]*$/gm, '$1Glibc'), objc: false, osIOS: false };
   // An Objective-C protocol is a class's: what `@objc` said, said in Swift before it is taken out.
@@ -71,6 +76,19 @@ export function linuxSource(text, { beside = false } = {}) {
   text = text.replace(/\b(FileProtectionType\.\w+) as NSString\b/g, 'NSString(string: $1.rawValue)');
   // A formatter's reading of a text, by Objective-C's out parameter: Linux's formatter has none to override.
   text = text.replace(/\boverride\s+(func\s+getObjectValue\()/g, '$1');
+  // Two macros a word apart (`@MainActor` of what they take) are one in Swift 5's mode: the first stays.
+  if (/\bmacro\s+\w+[^\n]*@MainActor/.test(text)) {
+    const said = new Set();
+    text = text.replace(/^(?:[ \t]*@[^\n]*\n)*[ \t]*(?:(?:public|package)\s+)?macro\s+(\w+[^=]*?)=\s*#externalMacro\([^()]*\)/gm, (all, head) => { const is = head.replace(/@MainActor\s*/g, '').replace(/\s+/g, ' ').trim(); if (said.has(is)) return ''; said.add(is); return all; });
+  }
+  // An expression of nothing, which Linux has no empty initializer for.
+  text = text.replace(/(?<![\w.])NSRegularExpression\(\)/g, '(try! NSRegularExpression(pattern: ""))');
+  // Word by word and sentence by sentence, which Linux's Foundation cannot.
+  text = text.replace(/\.enumerateSubstrings(\(\s*in:[^{}]*?options:\s*)(\[[^\]]*\]|\.\w+)/g, (all, head, options) => { const by = /\.by(Words|Sentences)\b/.exec(options); if (!by) return all; const rest = options.replace(/[[\]\s]/g, '').split(',').filter((o) => /^\.(?:reverse|substringNotRequired)$/.test(o)); return `.motuEnumerateSubstrings${head}[${rest.join(', ')}], sentences: ${by[1] === 'Sentences'}`; });
+  // Dispatch says these too, on Linux.
+  if (!/\blet\s+[NUM]SEC_PER_/.test(text)) text = text.replace(/(?<![\w.])((?:NSEC|USEC|MSEC)_PER_(?:SEC|MSEC|USEC))\b/g, 'AppleAdditions.$1');
+  // A class's own words for itself, which only Objective-C's have here: its name with its module's.
+  text = text.replace(/\btype\(of: ([\w.]+)\)\.description\(\)/g, 'String(reflecting: type(of: $1))');
   // A framework's submodule (`import os.log`, `import UIKit.UIDevice`): the framework.
   text = text.replace(/^(\s*(?:@\w+\s+)*import\s+\w+)\.[\w.]+[ \t]*$/gm, '$1');
   // Foundation's own on iOS, and the engine's here: a file that names it asks for SwiftUI too.
@@ -80,7 +98,7 @@ export function linuxSource(text, { beside = false } = {}) {
   // Linux's CGFloat has a static abs, which hides Swift's in an extension of it.
   if (/\bextension\s+CGFloat\b/.test(text)) text = text.replace(/(?<![\w.])abs\(/g, 'Swift.abs(');
   // A scoped import does not win over an overload: these are called by their module.
-  text = text.replace(/(?<![\w.])(CFDataCreateMutable|CFStringConvertEncodingToNSStringEncoding|CFDataGetBytePtr|CFDataGetLength|CFURLCreateWithString|sysctlbyname|CFAbsoluteTimeGetCurrent|CFNotificationCenter(?:Get(?:DarwinNotify|Local)Center|AddObserver|RemoveObserver|RemoveEveryObserver|PostNotification))(?=\s*\()/g, 'AppleAdditions.$1').replace(/(?<![\w.])NSURLAuthenticationMethodClientCertificate\b/g, 'AppleAdditions.$&');
+  text = text.replace(/(?<![\w.])(CFDataCreateMutable|CFNumberGetType|CFStringConvertEncodingToNSStringEncoding|CFDataGetBytePtr|CFDataGetLength|CFURLCreateWithString|sysctlbyname|CFAbsoluteTimeGetCurrent|CFNotificationCenter(?:Get(?:DarwinNotify|Local)Center|AddObserver|RemoveObserver|RemoveEveryObserver|PostNotification))(?=\s*\()/g, 'AppleAdditions.$1').replace(/(?<![\w.])NSURLAuthenticationMethodClientCertificate\b/g, 'AppleAdditions.$&');
   // Declared by LinkPresentation, which UIKit is not made with here: only the share sheet calls it.
   text = text.replace(/\boverride\s+((?:(?:public|open)\s+)*func\s+activityViewControllerLinkMetadata\b)/g, '$1');
   // Foundation's networking is a module of its own on Linux.
@@ -305,18 +323,28 @@ function optionalMethods(files) {
 /** An extension's `override` and `open` members are the class's own on iOS; Swift alone has them only in the
  *  class. The extension of a class the module declares goes into it, at its end. */
 function foldedExtensions(files) {
-  const homes = new Map(), added = new Map(), texts = new Map(files);
+  const homes = new Map(), added = new Map(), texts = new Map(files), above = new Map(), overridden = new Set();
+  for (const [, text] of files) for (const c of text.matchAll(classDeclaration)) if (c[3]) above.set(c[2], c[3]);
+  // What a class overrides of one above it, which cannot be an extension's.
+  for (const [, text] of files) for (const c of text.matchAll(classDeclaration)) {
+    if (!c[3]) continue; const at = c.index + c[0].length, names = [...outermost(text.slice(at, blockEnd(text, at) - 1)).matchAll(/\boverride\b[^\n(]*?\bfunc\s+(\w+)/g)].map((m) => m[1]);
+    for (let name = c[3], n = 0; name && n < 20 && names.length; name = above.get(name), n++) for (const f of names) overridden.add(`${name}.${f}`);
+  }
   const at = new Map(files.map(([f, text]) => [f, live(text)]));
   for (const [f, text] of files) for (const c of text.matchAll(classDeclaration)) if (at.get(f)(c.index) && !homes.has(c[2])) homes.set(c[2], f);
   for (const [f, text] of files) {
     const cuts = [];
-    for (const e of text.matchAll(/^[ \t]*((?:(?:public|open|internal|private|fileprivate|@\w+)\s+)*)extension\s+(\w+)\s*(:[^{}\n]*?\s*)?(?:\/\*(?:[^*]|\*(?!\/))*\*\/\s*)?\{/gm)) {
+    for (const e of text.matchAll(/^[ \t]*((?:(?:public|open|internal|private|fileprivate|@\w+)\s+)*)extension\s+(\w+)\s*(:[^{}\n]*?\s*)?(?:\/\*(?:[^*]|\*(?!\/))*\*\/\s*|\/\/[^\n]*\n\s*)?\{/gm)) {
       if (!homes.has(e[2]) || !at.get(f)(e.index)) continue;
       const start = e.index + e[0].length, end = blockEnd(text, start), body = text.slice(start, end - 1);
-      if (!/^\s*(?:(?:public|internal|final|@\w+)\s+)*(?:override|open)\b/m.test(body)) continue;
+      const own = outermost(body), said = [...own.matchAll(/\bfunc\s+(\w+)/g)].some((m) => overridden.has(`${e[2]}.${m[1]}`)) && (homes.get(e[2]) === f || !/\b(?:file)?private\b/.test(own));
+      if (!said && !/^\s*(?:(?:public|internal|final|@\w+)\s+)*(?:override|open)\b/m.test(own)) continue;
       // What only its own file sees stays with it.
       if (homes.get(e[2]) !== f && [...text.matchAll(/^(?:private|fileprivate)\s+(?:final\s+)?(?:struct|class|enum|func|let|var|typealias)\s+(\w+)/gm)].some(([, name]) => new RegExp(`\\b${name}\\b`).test(body))) continue;
-      added.set(e[2], (added.get(e[2]) ?? '') + body + '\n'); cuts.push([e.index, end, (e[3] ? `extension ${e[2]}${e[3]}{}` : '') + body.replace(/[^\n]/g, '')]);
+      added.set(e[2], (added.get(e[2]) ?? '') + body + '\n'); 
+      // Its attributes, in the lines before it, go with it.
+      const marks = /(?:^[ \t]*@\w+(?:\([^()\n]*\))?[ \t]*\n)+$/m.exec(text.slice(0, e.index));
+      cuts.push([e.index - (marks?.[0].length ?? 0), end, (marks?.[0].replace(/[^\n]/g, '') ?? '') + (e[3] ? `extension ${e[2]}${e[3]}{}` : '') + body.replace(/[^\n]/g, '')]);
     }
     texts.set(f, cuts.reverse().reduce((t, [a, b, lines]) => t.slice(0, a) + lines + t.slice(b), text));
   }
@@ -366,6 +394,9 @@ function plainInits(files) {
 }
 
 /** Where the block opened just before `at` ends. */
+/** A body without what its own braces hold. */
+function outermost(body) { let depth = 0, out = ''; for (const c of body) { if (c === '}') depth--; if (!depth) out += c; if (c === '{') depth++; } return out; }
+
 function blockEnd(text, at) { let depth = 1, i = at; while (i < text.length && depth) { if (text[i] === '{') depth++; else if (text[i] === '}') depth--; i++; } return i; }
 
 /** The iOS the oracle's pictures are of: what an app keeps for a newer one is not reached here. */
@@ -408,7 +439,7 @@ function olderSystem(text) {
   }
   for (let from = 0; ;) {
     const m = /^[ \t]*@available\s*\(([^)]*)\)/gm; m.lastIndex = from; const at = m.exec(text); if (!at) break;
-    from = at.index + 1; if (!newer(at[1])) continue;
+    from = at.index + 1; if (!newer(at[1]) || SWIFTS_OWN.test(text.slice(at.index + at[0].length).split('{')[0])) continue;
     const d = /^(?:\s|\/\/.*|@\w+(?:\([^)]*\))?)*(?:(?:public|private|fileprivate|internal|open|final|static|override|nonisolated|mutating|class(?=\s+(?:func|var)))\s+)*(struct|class|enum|actor|extension|protocol|func|init|var|subscript|let|typealias)\b/.exec(text.slice(at.index + at[0].length));
     if (!d) continue;
     const after = at.index + at[0].length + d[0].length, open = text.indexOf('{', after), line = text.indexOf('\n', after);

@@ -17,6 +17,9 @@ export const ORACLE = [18, 5];
 /** Frameworks no iOS had before 26. */
 const LATER = /^[ \t]*(?:@\w+(?:\([^)\n]*\))?[ \t]+)*(?:(?:public|internal|private|fileprivate|package)[ \t]+)?import[ \t]+(?:struct[ \t]+|class[ \t]+)?(?:FoundationModels|AlarmKit|PermissionKit|DeclaredAgeRange|EnergyKit|GeoToolbox|PaperKit|VisualIntelligence)\b[^\n]*/gm;
 
+/** Types the standard library got with that iOS, and the compiler here has. */
+export const SWIFTS_OWN = /\b(?:Mutable|Output)?(?:Raw)?Span\s*[<,)>]|\bUTF8Span\b|\bInlineArray\s*</;
+
 const lines = (s) => '\n'.repeat((s.match(/\n/g) ?? []).length);
 const MODIFIER = /^(?:public|private|fileprivate|internal|open|package|static|final|override|mutating|nonmutating|nonisolated|lazy|weak|unowned|indirect|convenience|required|dynamic|consuming|borrowing|optional|prefix|postfix|infix|class(?=\s+(?:func|var|let|subscript)\b))\b(?:\s*\(\s*\w+\s*\))?/;
 
@@ -119,7 +122,7 @@ function declaration(m, i) {
     }
     // A line's end: does it go on?
     const before = m.slice(0, i).trimEnd().at(-1), next = space(m, i);
-    if (/[,:=&|+(\[<>-]/.test(before ?? '') || /^(?:\{|\.|where\b|->|async\b|throws\b|rethrows\b|=(?!=)|[&|?+:]|,)/.test(m.slice(next, next + 10))) { i = next; if (m[i] !== '{' && m[i] !== '\n') i++; continue; }
+    if (/[,:=&|+(\[<>-]/.test(before ?? '') || /^(?:\{|\.|where\b|->|async\b|throws\b|rethrows\b|=(?!=)|[&|?+:>]|,)/.test(m.slice(next, next + 10))) { i = next; if (m[i] !== '{' && m[i] !== '\n') i++; continue; }
     return i;
   }
 }
@@ -141,6 +144,8 @@ function change(text, m, version) {
         break;
       }
       const end = j < 0 ? -1 : declaration(m, j); if (end < 0) continue;
+      // The standard library's own of that year is the compiler's here, not iOS's: a package's Linux branch names it.
+      if (SWIFTS_OWN.test(m.slice(start, end).split('{')[0])) continue;
       // The attributes and modifiers written before it are its own.
       for (let back; (back = /(?:@[\w.]+(?:\([^()]*\))?|\b(?:public|private|fileprivate|internal|open|package|static|final|override|nonisolated))\s*$/.exec(m.slice(0, start)));) start = back.index;
       return [start, end, lines(text.slice(start, end))];

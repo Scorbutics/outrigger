@@ -19,6 +19,7 @@ export const identifier = (s) => s.replace(/\W/g, '_').replace(/^(\d)/, '_$1');
 
 /** What every file of an app gets without asking (what Foundation, SwiftUI and UIKit bring on iOS), and the
  *  modules that go by another name on Linux. */
+// (Not Combine for a package half in C, which is written for Linux as it is: a `without` of its unit.)
 export const implicitImports = ['Foundation', 'FoundationNetworking', 'FoundationXML', 'CoreData', 'Observation', 'AppleAdditions', 'MotuCombine'];
 /** How far the compiler looks for an expression's types: twenty times its own limit, which plain Foundation arithmetic reaches
  *  on Linux (`x + (k <= 7 ? Double(k) * 95 : 665 + Double(k - 7) * 140)`) and does not in Xcode. */
@@ -142,7 +143,7 @@ export async function appUnits(app, { appsDir, work, have, codegen, swiftc }) {
   const units = [], cUnit = (name, c, more = {}) => ({ name, files: [], resources: [], defines: [], c, imports: new Map(c.needs.map((n) => [n, 1])), ...more });
   walk(root, (p, dir) => { if (dir) return !/\/(Pods|Carthage)$/.test(p); if (basename(p) !== 'Package.swift') return;
     const given = new Set();
-    for (const t of manifest(readFileSync(p, 'utf8')).targets) { const id = identifier(t.name), s = sources(dirname(p), t); if (s.macro) macros.set(id, { ...s.macro, from: 'app' }); if (s.why || units.some((u) => u.name === id)) continue;
+    for (const t of manifest(readFileSync(p, 'utf8')).targets) { const s = sources(dirname(p), t), id = s.named ?? identifier(t.name); if (s.macro) macros.set(id, { ...s.macro, from: 'app' }); if (s.why || units.some((u) => u.name === id)) continue;
       if (s.c) { units.push(cUnit(id, s.c)); continue; }
       s.files.forEach((f) => given.add(f));
       const u = { name: id, files: copy(s.files, join(work, id)), resources: s.resources, own: ['SWIFT_PACKAGE', ...s.defines], features: s.features }; generated(u); units.push(u); }
@@ -177,7 +178,7 @@ export async function appUnits(app, { appsDir, work, have, codegen, swiftc }) {
     const standin = join(here, '../Standins', `${name}.swift`);
     const m = existsSync(standin) ? { files: [standin], from: 'stand-in' } : third.modules.get(name); if (!m || (have.has(name) && !stubs.has(name)) || units.some((u) => u.name === name)) continue;
     if (m.c) { units.push(cUnit(name, m.c, { third: m.from })); continue; }
-    const u = { name, from: m.from, files: copy(m.files, join(work, name), m.beside), resources: m.resources ?? [], third: m.from, features: m.features, defines: [...new Set(['DEBUG', ...(m.from?.startsWith('pod ') ? [] : ['SWIFT_PACKAGE']), ...(m.defines ?? [])])] };
+    const u = { name, from: m.from, files: copy(m.files, join(work, name), m.beside), resources: m.resources ?? [], third: m.from, features: m.features, without: m.beside ? ['MotuCombine'] : [], defines: [...new Set(['DEBUG', ...(m.from?.startsWith('pod ') ? [] : ['SWIFT_PACKAGE']), ...(m.defines ?? [])])] };
     generated(u); u.imports = imports(u); units.push(u);
   }
   // The compiler's own, by a feature it turns on.
