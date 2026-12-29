@@ -2,6 +2,7 @@
 // is shown here (TipView is empty, a popover does not open): none is asked whether it should be.
 import Foundation
 import SwiftUI
+import UIKit
 
 public protocol TipOption: Sendable {}
 
@@ -72,6 +73,7 @@ public protocol Tip: Identifiable, Sendable {
     @Tips.RuleBuilder var rules: [Self.Rule] { get }
     @Tips.OptionsBuilder var options: [any TipOption] { get }
     typealias Action = Tips.Action
+    typealias Option = TipOption
     typealias Rule = Tips.Rule
     typealias Event = Tips.Event
     typealias IgnoresDisplayFrequency = Tips.IgnoresDisplayFrequency
@@ -181,4 +183,19 @@ public struct AnyTip: Tip, @unchecked Sendable {
     public var actions: [Tips.Action] { tip.actions }
     public var rules: [Tips.Rule] { tip.rules }
     public var options: [any TipOption] { tip.options }
+}
+
+// MARK: - In UIKit
+
+/// A tip's own card, which is empty as TipView is.
+@MainActor @preconcurrency public final class TipUIView: UIView {
+    public var cornerRadius: CGFloat = 13, imageSize = CGSize(width: 44, height: 44), imageStyle: Color?, viewStyle: (any TipViewStyle)?
+    public init(_ tip: any Tip, arrowEdge: Edge? = nil, actionHandler: @escaping (Tips.Action) -> Void = { _ in }) { super.init(frame: .zero) }
+    public required init?(coder: NSCoder) { super.init(coder: coder) }
+}
+/// Its popover, for an app to present once its tip asks to be shown: none does.
+@MainActor @preconcurrency public final class TipUIPopoverViewController: UIViewController {
+    public var backgroundColor: UIColor?, imageSize = CGSize(width: 44, height: 44), imageStyle: Color?, viewStyle: (any TipViewStyle)?
+    public init(_ tip: any Tip, sourceItem: any UIPopoverPresentationControllerSourceItem, actionHandler: @escaping (Tips.Action) -> Void = { _ in }) { super.init(nibName: nil, bundle: nil); modalPresentationStyle = .popover }
+    public required init?(coder: NSCoder) { super.init(coder: coder) }
 }

@@ -293,14 +293,6 @@ public struct ControlPushInfo {
     public var token: Data = Stub.value("WidgetKit.ControlPushInfo.token")
 }
 extension ControlPushInfo: StubDefault { public static var stubDefault: ControlPushInfo { ControlPushInfo() } }
-@MainActor @preconcurrency public struct ControlWidgetToggle<Label, ValueLabel, Action> where Label : View, ValueLabel : View {
-    public init() {}
-}
-@MainActor @preconcurrency public struct ControlWidgetToggleDefaultLabel {
-    public init() {}
-    @MainActor @preconcurrency public var body: some View { EmptyView() }
-}
-extension ControlWidgetToggleDefaultLabel: StubDefault { public static var stubDefault: ControlWidgetToggleDefaultLabel { ControlWidgetToggleDefaultLabel() } }
 @MainActor @preconcurrency public struct IntentConfiguration<Intent, Content> where Intent : INIntent, Content : View {
     public init() {}
 }
@@ -310,14 +302,6 @@ public struct IntentRecommendation<T> where T : INIntent {
     public init(intent: T, description: LocalizedStringKey) {}
     public init<S>(intent: T, description: S) where S : StringProtocol {}
 }
-@MainActor @preconcurrency public struct ControlWidgetButton<Label, ActionLabel, Action> where Label : View, ActionLabel : View {
-    public init() {}
-}
-@MainActor @preconcurrency public struct ControlWidgetButtonDefaultActionLabel {
-    public init() {}
-    @MainActor @preconcurrency public var body: some View { EmptyView() }
-}
-extension ControlWidgetButtonDefaultActionLabel: StubDefault { public static var stubDefault: ControlWidgetButtonDefaultActionLabel { ControlWidgetButtonDefaultActionLabel() } }
 public struct Timeline<EntryType> where EntryType : TimelineEntry {
     public init() {}
     public var entries: [EntryType] = Stub.value("WidgetKit.Timeline.entries")
@@ -519,13 +503,6 @@ extension ActivityKit.ActivityAttributes {
 }
 extension IntentConfiguration {
     @preconcurrency public init<Provider>(kind: Swift.String, intent: Intent.Type, provider: Provider, @SwiftUI.ViewBuilder content: @escaping (Provider.Entry) -> Content) where Intent == Provider.Intent, Provider : WidgetKit.IntentTimelineProvider { self = Stub.value("WidgetKit.IntentConfiguration.init(kind:intent:provider:content:)") }
-}
-extension ControlWidgetButton {
-    @preconcurrency public init(action: Action, @SwiftUI.ViewBuilder label: @escaping () -> Label, @SwiftUI.ViewBuilder actionLabel: @escaping (Swift.Bool) -> ActionLabel) where Action : AppIntents.AppIntent { self = Stub.value("WidgetKit.ControlWidgetButton.init(action:label:actionLabel:)") }
-}
-extension ControlWidgetButton where Label == SwiftUI.Text {
-    @preconcurrency public init(_ titleKey: SwiftUI.LocalizedStringKey, action: Action, @SwiftUI.ViewBuilder actionLabel: @escaping (Swift.Bool) -> ActionLabel) where Action : AppIntents.AppIntent { self = Stub.value("WidgetKit.ControlWidgetButton.init(_:action:actionLabel:)") }
-    @preconcurrency public init(_ title: some StringProtocol, action: Action, @SwiftUI.ViewBuilder actionLabel: @escaping (Swift.Bool) -> ActionLabel) where Action : AppIntents.AppIntent { self = Stub.value("WidgetKit.ControlWidgetButton.init(_:action:actionLabel:)") }
 }
 extension SwiftUI.View {
     @preconcurrency public func activityBackgroundTint(_ color: SwiftUI.Color?) -> some SwiftUI.View { EmptyView() }

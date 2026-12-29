@@ -2,6 +2,7 @@
 // as it does with no network.
 @_exported import FirebaseCore
 import Foundation
+@_exported import UIKit
 
 public let AuthErrorDomain = "FIRAuthErrorDomain"
 public struct AuthErrorCode: Error, Equatable, Sendable {
@@ -89,6 +90,7 @@ public final class PhoneAuthProvider: NSObject {
     public func credential(withVerificationID id: String, verificationCode: String) -> PhoneAuthCredential { PhoneAuthCredential(Self.id) }
 }
 public final class ActionCodeSettings: NSObject { public var url: URL?, handleCodeInApp = false, dynamicLinkDomain: String?; public func setIOSBundleID(_ id: String) {} }
+public typealias AuthDataResultCallback = (AuthDataResult?, (any Error)?) -> Void
 public typealias AuthStateDidChangeListenerHandle = NSObjectProtocol
 public typealias IDTokenDidChangeListenerHandle = NSObjectProtocol
 extension NSNotification.Name { public static let AuthStateDidChange = NSNotification.Name("FIRAuthStateDidChangeNotification") }

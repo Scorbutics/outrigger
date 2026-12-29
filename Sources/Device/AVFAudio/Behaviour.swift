@@ -92,3 +92,7 @@ enum Behaviour {
         }
     }
 }
+extension AVAudioSession.CategoryOptions {
+    /// `allowBluetooth` by its newer name.
+    public static var allowBluetoothHFP: AVAudioSession.CategoryOptions { .allowBluetooth }
+}

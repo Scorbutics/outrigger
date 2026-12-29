@@ -441,3 +441,49 @@ public func vDSP_DFT_ExecuteD(_ setup: vDSP_DFT_SetupD, _ ir: UnsafePointer<Doub
     let out = transform((0..<n).map { ir[$0] }, (0..<n).map { ii[$0] }, inverse: plan.inverse)
     for i in 0..<n { or[i] = out.0[i]; oi[i] = out.1[i] }
 }
+
+// The same, into what the caller has: as many as both hold.
+extension vDSP {
+    private static func put<T, C: MutableCollection>(_ values: [T], into result: inout C) where C.Element == T { var at = result.startIndex; for v in values { guard at != result.endIndex else { return }; result[at] = v; result.formIndex(after: &at) } }
+    public static func add(_ a: some Collection<Float>, _ b: some Collection<Float>, result: inout some MutableCollection<Float>) { put(add(a, b), into: &result) }
+    public static func add(_ a: Float, _ b: some Collection<Float>, result: inout some MutableCollection<Float>) { put(add(a, b), into: &result) }
+    public static func subtract(_ a: some Collection<Float>, _ b: some Collection<Float>, result: inout some MutableCollection<Float>) { put(subtract(a, b), into: &result) }
+    public static func multiply(_ a: some Collection<Float>, _ b: some Collection<Float>, result: inout some MutableCollection<Float>) { put(multiply(a, b), into: &result) }
+    public static func multiply(_ a: Float, _ b: some Collection<Float>, result: inout some MutableCollection<Float>) { put(multiply(a, b), into: &result) }
+    public static func divide(_ a: some Collection<Float>, _ b: some Collection<Float>, result: inout some MutableCollection<Float>) { put(divide(a, b), into: &result) }
+    public static func divide(_ a: some Collection<Float>, _ b: Float, result: inout some MutableCollection<Float>) { put(divide(a, b), into: &result) }
+    public static func absolute(_ v: some Collection<Float>, result: inout some MutableCollection<Float>) { put(absolute(v), into: &result) }
+    public static func square(_ v: some Collection<Float>, result: inout some MutableCollection<Float>) { put(square(v), into: &result) }
+    public static func clip(_ v: some Collection<Float>, to bounds: ClosedRange<Float>, result: inout some MutableCollection<Float>) { put(clip(v, to: bounds), into: &result) }
+    public static func amplitudeToDecibels(_ v: some Collection<Float>, zeroReference zero: Float, result: inout some MutableCollection<Float>) { put(amplitudeToDecibels(v, zeroReference: zero), into: &result) }
+    public static func powerToDecibels(_ v: some Collection<Float>, zeroReference zero: Float, result: inout some MutableCollection<Float>) { put(powerToDecibels(v, zeroReference: zero), into: &result) }
+    public static func add(_ a: some Collection<Double>, _ b: some Collection<Double>, result: inout some MutableCollection<Double>) { put(add(a, b), into: &result) }
+    public static func add(_ a: Double, _ b: some Collection<Double>, result: inout some MutableCollection<Double>) { put(add(a, b), into: &result) }
+    public static func subtract(_ a: some Collection<Double>, _ b: some Collection<Double>, result: inout some MutableCollection<Double>) { put(subtract(a, b), into: &result) }
+    public static func multiply(_ a: some Collection<Double>, _ b: some Collection<Double>, result: inout some MutableCollection<Double>) { put(multiply(a, b), into: &result) }
+    public static func multiply(_ a: Double, _ b: some Collection<Double>, result: inout some MutableCollection<Double>) { put(multiply(a, b), into: &result) }
+    public static func divide(_ a: some Collection<Double>, _ b: some Collection<Double>, result: inout some MutableCollection<Double>) { put(divide(a, b), into: &result) }
+    public static func divide(_ a: some Collection<Double>, _ b: Double, result: inout some MutableCollection<Double>) { put(divide(a, b), into: &result) }
+    public static func absolute(_ v: some Collection<Double>, result: inout some MutableCollection<Double>) { put(absolute(v), into: &result) }
+    public static func square(_ v: some Collection<Double>, result: inout some MutableCollection<Double>) { put(square(v), into: &result) }
+    public static func clip(_ v: some Collection<Double>, to bounds: ClosedRange<Double>, result: inout some MutableCollection<Double>) { put(clip(v, to: bounds), into: &result) }
+    public static func amplitudeToDecibels(_ v: some Collection<Double>, zeroReference zero: Double, result: inout some MutableCollection<Double>) { put(amplitudeToDecibels(v, zeroReference: zero), into: &result) }
+    public static func powerToDecibels(_ v: some Collection<Double>, zeroReference zero: Double, result: inout some MutableCollection<Double>) { put(powerToDecibels(v, zeroReference: zero), into: &result) }
+}
+
+/// The largest magnitude, and where it is.
+public func vDSP_maxmgvi(_ a: UnsafePointer<Float>, _ ia: vDSP_Stride, _ c: UnsafeMutablePointer<Float>, _ at: UnsafeMutablePointer<vDSP_Length>, _ n: vDSP_Length) { var s: Float = 0, k = 0; for i in 0..<Int(n) where Swift.abs(a[i * ia]) > s { s = Swift.abs(a[i * ia]); k = i * ia }; c.pointee = s; at.pointee = vDSP_Length(k) }
+/// The first's conjugate by the second.
+public func vDSP_zvcmul(_ a: UnsafePointer<DSPSplitComplex>, _ ia: vDSP_Stride, _ b: UnsafePointer<DSPSplitComplex>, _ ib: vDSP_Stride, _ c: UnsafePointer<DSPSplitComplex>, _ ic: vDSP_Stride, _ n: vDSP_Length) { vDSP_zvmul(a, ia, b, ib, c, ic, n, -1) }
+/// Between a table's values, by the parabola through the three about each index.
+public func vDSP_vqint(_ a: UnsafePointer<Float>, _ b: UnsafePointer<Float>, _ ib: vDSP_Stride, _ c: UnsafeMutablePointer<Float>, _ ic: vDSP_Stride, _ n: vDSP_Length, _ m: vDSP_Length) {
+    for i in 0..<Int(n) { let k = Swift.max(Int(b[i * ib]), 1), x = b[i * ib] - Float(k), left = a[k - 1] * (x * x - x), mid = a[k] * (2 - 2 * x * x), right = a[k + 1] * (x * x + x); c[i * ic] = (left + mid + right) / 2 }
+}
+/// The largest magnitude, and where it is.
+public func vDSP_maxmgviD(_ a: UnsafePointer<Double>, _ ia: vDSP_Stride, _ c: UnsafeMutablePointer<Double>, _ at: UnsafeMutablePointer<vDSP_Length>, _ n: vDSP_Length) { var s: Double = 0, k = 0; for i in 0..<Int(n) where Swift.abs(a[i * ia]) > s { s = Swift.abs(a[i * ia]); k = i * ia }; c.pointee = s; at.pointee = vDSP_Length(k) }
+/// The first's conjugate by the second.
+public func vDSP_zvcmulD(_ a: UnsafePointer<DSPDoubleSplitComplex>, _ ia: vDSP_Stride, _ b: UnsafePointer<DSPDoubleSplitComplex>, _ ib: vDSP_Stride, _ c: UnsafePointer<DSPDoubleSplitComplex>, _ ic: vDSP_Stride, _ n: vDSP_Length) { vDSP_zvmulD(a, ia, b, ib, c, ic, n, -1) }
+/// Between a table's values, by the parabola through the three about each index.
+public func vDSP_vqintD(_ a: UnsafePointer<Double>, _ b: UnsafePointer<Double>, _ ib: vDSP_Stride, _ c: UnsafeMutablePointer<Double>, _ ic: vDSP_Stride, _ n: vDSP_Length, _ m: vDSP_Length) {
+    for i in 0..<Int(n) { let k = Swift.max(Int(b[i * ib]), 1), x = b[i * ib] - Double(k), left = a[k - 1] * (x * x - x), mid = a[k] * (2 - 2 * x * x), right = a[k + 1] * (x * x + x); c[i * ic] = (left + mid + right) / 2 }
+}

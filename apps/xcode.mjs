@@ -84,6 +84,9 @@ function targetsOf(projectDir, type) {
         ...Object.entries(e.platformFiltersByRelativePath ?? {}).filter(([, only]) => !only.includes('ios')).map(([p]) => p)]));
       walk(dir, (p, isDir) => { if (out.has(relative(dir, p))) return false; if (isDir && /\.(xcassets|xcdatamodeld)$/.test(p)) { files.push(p); return false; } if (!isDir) files.push(p); });
     }
+    // Files of another target's synchronized folder that this one takes too.
+    for (const [g, o] of Object.entries(O)) if (o.isa === 'PBXFileSystemSynchronizedRootGroup' && !(t.fileSystemSynchronizedGroups ?? []).includes(g) && paths.get(g))
+      for (const e of (o.exceptions ?? []).map((e) => O[e])) if (e?.target && O[e.target] === t) files.push(...(e.membershipExceptions ?? []).map((p) => join(paths.get(g), p)));
     const present = [...new Set(files)].filter((p) => existsSync(p));
     return {
       name: t.name, module: (setting('PRODUCT_MODULE_NAME') ?? t.name).replace(/\$\(\w+(?::\w+)?\)/g, t.name).replace(/\W/g, '_'), sdk: setting('SDKROOT'), platforms: setting('SUPPORTED_PLATFORMS'), swift: setting('SWIFT_VERSION'),

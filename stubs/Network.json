@@ -11,7 +11,7 @@
   "Network.swiftinterface",
   "Network.synthesized.swift"
  ],
- "summary": "Network (whole): 165 types, 1572 declarations written of 166 types",
+ "summary": "Network (whole): 164 types, 1539 declarations written of 166 types",
  "whole": true,
  "used": 15,
  "dropped": {
@@ -21,9 +21,7 @@
   "NWProtocolFramerImplementation.init(framer:)": "cannot assign to value: 'self' is immutable",
   "NWProtocolTLS.Metadata.securityProtocolMetadata": "invalid redeclaration of 'securityProtocolMetadata'",
   "NWProtocolTLS.Options.securityProtocolOptions": "invalid redeclaration of 'securityProtocolOptions'",
-  "NWTXTRecord.Indices": "type 'NWTXTRecord' does not conform to protocol 'Collection'",
-  "NWTXTRecord.Iterator": "type 'NWTXTRecord' does not conform to protocol 'Collection'",
-  "NWTXTRecord.SubSequence": "type 'NWTXTRecord' does not conform to protocol 'Collection'",
+  "NWTXTRecord": "motu declares it (frameworks.json leave)",
   "again: NWConnection.init(from:to:using:)": "invalid redeclaration of 'init(from:to:using:)'",
   "again: NWConnection.init(message:)": "invalid redeclaration of 'init(message:)'",
   "again: NWPathMonitor.makeAsyncIterator()": "invalid redeclaration of 'makeAsyncIterator()'",

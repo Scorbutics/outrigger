@@ -355,6 +355,10 @@ private final class StreamFunctions {
          _ s: (@convention(c) (UnsafeMutableRawPointer?, Int64, Int32) -> Int64)?, _ x: (@convention(c) (UnsafeMutableRawPointer?) -> Int32)?) { cookie = c; read = r; write = w; seek = s; close = x }
     static func of(_ p: UnsafeMutableRawPointer?) -> StreamFunctions { Unmanaged<StreamFunctions>.fromOpaque(p!).takeUnretainedValue() }
 }
+/// A file as Darwin's C takes it: one that did not open is let through to C, which answers it with an error here.
+@discardableResult public func fseeko(_ file: UnsafeMutablePointer<FILE>?, _ offset: Int, _ whence: Int32) -> Int32 { file.map { Foundation.fseeko($0, offset, whence) } ?? -1 }
+public func ftello(_ file: UnsafeMutablePointer<FILE>?) -> Int { file.map { Foundation.ftello($0) } ?? -1 }
+@discardableResult public func fclose(_ file: UnsafeMutablePointer<FILE>?) -> Int32 { file.map { Foundation.fclose($0) } ?? -1 }
 /// Darwin's, made of Linux's `fopencookie`.
 public func funopen(_ cookie: UnsafeRawPointer?, _ read: (@convention(c) (UnsafeMutableRawPointer?, UnsafeMutablePointer<CChar>?, Int32) -> Int32)?, _ write: (@convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?, Int32) -> Int32)?,
                     _ seek: (@convention(c) (UnsafeMutableRawPointer?, Int64, Int32) -> Int64)?, _ close: (@convention(c) (UnsafeMutableRawPointer?) -> Int32)?) -> UnsafeMutablePointer<FILE>? {
@@ -444,4 +448,9 @@ public func CFStringConvertEncodingToNSStringEncoding(_ encoding: CFStringEncodi
     case 0x0100: 10 // UTF-16
     default: UInt(encoding) | 0x8000_0000
     }
+}
+
+extension NSValue {
+    /// A number kept as an address is that address.
+    public var pointerValue: UnsafeMutableRawPointer? { (self as? NSNumber).flatMap { UnsafeMutableRawPointer(bitPattern: $0.uintValue) } }
 }

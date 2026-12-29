@@ -8,6 +8,9 @@ public import Foundation
 open class MotuNumberFormatter: Foundation.NumberFormatter, @unchecked Sendable {
     public override init() { super.init() }
     public required init?(coder: NSCoder) { super.init(coder: coder) }
+    public enum Behavior: UInt, Sendable { case `default` = 0, behavior10_4 = 1040 }
+    /// (The only behaviour there is since iOS 4.)
+    open var formatterBehavior = Behavior.behavior10_4
 
     /// Whether the app said how many decimals, and whether the pattern in place is ours, not the app's.
     private var isSaid = false, isPatterned = false

@@ -80,3 +80,8 @@ extension URLCredential {
 }
 #endif
 public func SecIdentityGetTypeID() -> UInt { 1 }
+/// The same answer, told on the queue the caller names.
+@discardableResult public func SecTrustEvaluateAsyncWithError(_ trust: SecTrust, _ queue: DispatchQueue, _ result: @escaping (SecTrust, Bool, CFError?) -> Void) -> OSStatus {
+    queue.async { var error: CFError?; let trusted = SecTrustEvaluateWithError(trust, &error); result(trust, trusted, error) }
+    return errSecSuccess
+}

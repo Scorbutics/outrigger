@@ -186,6 +186,11 @@ private func same<T: Equatable>(_ a: T, _ b: Any) -> Bool { (b as? T) == a }
 // MARK: - What code asks of the runtime, libc and Foundation by Apple's names
 
 public typealias dispatch_queue_t = DispatchQueue
+/// An object, as every one of Objective-C's: the same if it is the same one.
+extension DispatchQueue: @retroactive Hashable {
+    public static func == (a: DispatchQueue, b: DispatchQueue) -> Bool { a === b }
+    public func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+}
 extension NSObject {
     /// Nothing is found by name: what a class is asked for this way, it does not have.
     public class func responds(to selector: Selector!) -> Bool { false }
@@ -195,6 +200,13 @@ extension NSObject {
 extension sockaddr {
     /// BSD's length of an address, which Linux does not keep.
     public var sa_len: UInt8 { get { UInt8(MemoryLayout<sockaddr>.size) } set {} }
+}
+/// What an interface has carried, by BSD's names (Linux keeps it elsewhere: every count is zero unless one is set).
+public struct if_data: Sendable {
+    public var ifi_type: UInt8 = 0, ifi_mtu: UInt32 = 0, ifi_metric: UInt32 = 0, ifi_baudrate: UInt32 = 0
+    public var ifi_ipackets: UInt32 = 0, ifi_ierrors: UInt32 = 0, ifi_opackets: UInt32 = 0, ifi_oerrors: UInt32 = 0, ifi_collisions: UInt32 = 0
+    public var ifi_ibytes: UInt32 = 0, ifi_obytes: UInt32 = 0, ifi_imcasts: UInt32 = 0, ifi_omcasts: UInt32 = 0, ifi_iqdrops: UInt32 = 0
+    public init() {}
 }
 /// No name is known: what asks reads an empty answer.
 @discardableResult public func sysctlbyname(_ name: UnsafePointer<CChar>!, _ old: UnsafeMutableRawPointer!, _ oldSize: UnsafeMutablePointer<Int>!, _ new: UnsafeMutableRawPointer!, _ newSize: Int) -> Int32 { oldSize?.pointee = 1; old?.storeBytes(of: 0, as: CChar.self); return 0 }

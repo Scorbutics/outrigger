@@ -57,7 +57,7 @@
     { "name": "CoreHaptics", "kind": "B", "apps": 2 },
     { "name": "CoreTransferable", "kind": "C", "apps": 2 },
     { "name": "AudioToolbox", "imports": ["CoreAudioTypes"], "kind": "B", "apps": 2 },
-    { "name": "Network", "leave": ["NWEndpoint.Port"], "kind": "B", "apps": 2 },
+    { "name": "Network", "leave": ["NWEndpoint.Port", "NWTXTRecord"], "kind": "B", "apps": 2 },
     { "name": "QuickLook", "swiftUI": true, "kind": "A", "apps": 2 },
     { "name": "GameKit", "kind": "B", "apps": 0, "heldOut": true },
     { "name": "Speech", "kind": "B", "apps": 0, "heldOut": true, "imports": ["AVFAudio"], "importsWhy": "its API names AVFAudio's AVAudioPCMBuffer and AVAudioFormat, which its synthesized interface does not import" },

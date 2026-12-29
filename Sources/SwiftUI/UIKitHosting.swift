@@ -50,7 +50,7 @@ extension UIViewRepresentable {
     }) }
 }
 
-@MainActor
+@preconcurrency @MainActor
 public struct UIViewRepresentableContext<Representable: UIViewRepresentable> {
     public let coordinator: Representable.Coordinator
     public var transaction = Transaction()
@@ -90,7 +90,7 @@ extension UIViewControllerRepresentable {
     }) }
 }
 
-@MainActor
+@preconcurrency @MainActor
 public struct UIViewControllerRepresentableContext<Representable: UIViewControllerRepresentable> {
     public let coordinator: Representable.Coordinator
     public var transaction = Transaction()

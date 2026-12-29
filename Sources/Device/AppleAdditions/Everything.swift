@@ -180,6 +180,29 @@ extension UUID {
     public init(uuidBytes bytes: UnsafePointer<UInt8>?) { self = bytes.map { $0.withMemoryRebound(to: uuid_t.self, capacity: 1) { UUID(uuid: $0.pointee) } } ?? UUID() }
 }
 public func CFArrayGetCount(_ array: NSArray?) -> Int { array?.count ?? 0 }
+/// An element as its address, for the caller to say what it is: held by the array.
+public func CFArrayGetValueAtIndex(_ array: NSArray?, _ index: Int) -> UnsafeRawPointer! { array.flatMap { held(in: $0, at: index) } }
+/// What a collection holds, itself: asked for by Foundation's calls, one comes back as a copy nobody holds.
+private func held(in array: NSArray, at index: Int) -> UnsafeRawPointer? {
+    guard index >= 0, index < array.count else { return nil }
+    let all = Mirror(reflecting: array).children
+    return UnsafeRawPointer(Unmanaged.passUnretained(all[all.index(all.startIndex, offsetBy: index)].value as AnyObject).toOpaque())
+}
+public func CFDictionarySetValue(_ dictionary: NSMutableDictionary?, _ key: UnsafeRawPointer!, _ value: UnsafeRawPointer!) {
+    let object = { (p: UnsafeRawPointer) in Unmanaged<AnyObject>.fromOpaque(p).takeUnretainedValue() }
+    guard let dictionary, let name = object(key) as? NSString else { return }
+    dictionary[name] = object(value)
+}
+/// A value as its address, held by the dictionary.
+public func CFDictionaryGetValue(_ dictionary: NSDictionary?, _ key: UnsafeRawPointer!) -> UnsafeRawPointer! {
+    guard let dictionary, let key, let name = Unmanaged<AnyObject>.fromOpaque(key).takeUnretainedValue() as? NSObject else { return nil }
+    for case let (each, value) as (NSObject, AnyObject) in Mirror(reflecting: dictionary).children.lazy.map(\.value) where each == name { return UnsafeRawPointer(Unmanaged.passUnretained(value).toOpaque()) }
+    return nil
+}
+public func CFDictionaryGetValueIfPresent(_ dictionary: NSDictionary?, _ key: UnsafeRawPointer!, _ value: UnsafeMutablePointer<UnsafeRawPointer?>?) -> Bool {
+    guard let found = CFDictionaryGetValue(dictionary, key) else { return false }
+    value?.pointee = found; return true
+}
 
 extension CGFloat {
     public init(truncating number: NSNumber) { self.init(number.doubleValue) }
@@ -196,4 +219,11 @@ extension Formatter {
 extension NSMutableDictionary {
     /// Written by a key that is copied, as in Objective-C.
     public subscript(key: any NSCopying) -> Any? { get { object(forKey: key) } set { if let newValue { setObject(newValue, forKey: key as! NSObject) } else { removeObject(forKey: key) } } }
+}
+
+/// A set written as a list, `[one, two]`, as Objective-C's is on iOS.
+public protocol _MotuListedSet: ExpressibleByArrayLiteral where ArrayLiteralElement == Any { static func _listed(_ elements: [Any]) -> Any }
+extension _MotuListedSet { public init(arrayLiteral elements: Any...) { self = Self._listed(elements) as! Self } }
+extension NSSet: _MotuListedSet {
+    public static func _listed(_ elements: [Any]) -> Any { self == NSSet.self ? NSSet(array: elements) : NSMutableSet(array: elements) }
 }

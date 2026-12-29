@@ -6,7 +6,7 @@
 // binary one, is not given: `without` says why. Clones are kept in <cache>, one per package and revision.
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { parsePlist, walk } from './xcode.mjs';
 
 const git = (...a) => new Promise((done, fail) => execFile('git', a, { timeout: 120000, maxBuffer: 1 << 26, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1' } }, (e, out) => (e ? fail(new Error(String(e.message).split('\n').slice(0, 2).join(' '))) : done(out))));
@@ -52,8 +52,10 @@ export function manifest(source) {
     .sort((a, b) => a.body.length - b.body.length)
     .map(({ body, binary, macro, system }) => ({ system, name: string(body, 'name'), path: string(body, 'path'), exclude: list(body, 'exclude') ?? [], sources: list(body, 'sources'), defines: defines(settings(body)), features: [...features(text), ...(/\.defaultIsolation\(\s*MainActor/.test(settings(body)) ? ['-default-isolation MainActor'] : []), ...(swift6(text) ? ['-enable-bare-slash-regex', ...swift6Features] : [])], binary, macro, include: string(body, 'publicHeadersPath'), needs: targetNames(body), search: [...body.matchAll(/\.headerSearchPath\(\s*"([^"]+)"/g)].map((m) => m[1]) }))
     .filter((t) => t.name);
-  const packages = calls('package').map((b) => ({ url: string(b, 'url'), from: /(?:from:|upToNextMajor\(from:)\s*"([^"]+)"/.exec(b)?.[1], minor: /upToNextMinor\(from:\s*"([^"]+)"/.exec(b)?.[1], exact: /(?:exact:|\.exact\()\s*"([^"]+)"/.exec(b)?.[1], branch: /(?:branch:|\.branch\()\s*"([^"]+)"/.exec(b)?.[1], revision: /(?:revision:|\.revision\()\s*"([^"]+)"/.exec(b)?.[1], range: /"([\d.]+)"\s*\.\.[.<]/.exec(b)?.[1] })).filter((p) => p.url);
-  return { targets: [...new Map(targets.map((t) => [t.name, t])).values()], packages };
+  const packages = calls('package').map((b) => ({ url: string(b, 'url'), from: /(?:from:|upToNextMajor\(from:)\s*"([^"]+)"/.exec(b)?.[1], minor: /upToNextMinor\(from:\s*"([^"]+)"/.exec(b)?.[1], exact: /(?:exact:|\.exact\()\s*"([^"]+)"/.exec(b)?.[1], branch: /(?:branch:|\.branch\()\s*"([^"]+)"/.exec(b)?.[1], revision: /(?:revision:|\.revision\()\s*"([^"]+)"/.exec(b)?.[1], traits: list(b, 'traits') ?? [], range: /"([\d.]+)"\s*\.\.[.<]/.exec(b)?.[1] })).filter((p) => p.url);
+  // Its traits on unless told otherwise, each a condition its sources can ask for.
+  const traits = list(/\.default\(([^)]*)\)/s.exec(text)?.[1] ?? '', 'enabledTraits') ?? [];
+  return { traits, targets: [...new Map(targets.map((t) => [t.name, t])).values()], packages };
 }
 
 async function revision(url, need) {
@@ -120,12 +122,21 @@ const podPackages = Object.fromEntries(['Alamofire/Alamofire', 'onevcat/Kingfish
 export async function packageModules(root, projects, cache) {
   const modules = new Map(), without = new Map(), macros = new Map(), pins = new Map(), queue = [];
   walkResolved(root, pins);
-  const seen = new Set();
-  const want = (url, need) => { if (!seen.has(key(url))) { seen.add(key(url)); queue.push([url, need]); } };
+  const seen = new Set(), traits = new Map();
+  const want = (url, need) => { traits.set(key(url), [...traits.get(key(url)) ?? [], ...need.traits ?? []]); if (!seen.has(key(url))) { seen.add(key(url)); queue.push([url, need]); } };
   for (const p of projects) for (const o of Object.values(parsePlist(readFileSync(join(p, 'project.pbxproj'), 'utf8')).objects)) {
     if (o.isa !== 'XCRemoteSwiftPackageReference') continue;
     const r = o.requirement ?? {};
-    want(o.repositoryURL, { exact: r.kind === 'exactVersion' ? r.version : undefined, minor: r.kind === 'upToNextMinorVersion' ? r.minimumVersion : undefined, from: r.minimumVersion, branch: r.branch, revision: r.revision });
+    want(o.repositoryURL, { exact: r.kind === 'exactVersion' ? r.version : undefined, minor: r.kind === 'upToNextMinorVersion' ? r.minimumVersion : undefined, from: r.minimumVersion, branch: r.branch, revision: r.revision, traits: o.traits });
+  }
+  // A pod by its path, a library beside its own example: the Swift files of its folder that are no example's and no test's.
+  const beside = [];
+  walk(root, (p, dir) => { if (dir) return !/\/(Pods|Carthage)$/.test(p); if (basename(p) === 'Podfile') beside.push(p); });
+  for (const f of beside) for (const m of readFileSync(f, 'utf8').matchAll(/^\s*pod\s+['"]([^'"\/]+)['"]\s*,\s*(?::path\s*=>|path:)\s*['"]([^'"]+)['"]/gm)) {
+    const at = resolve(dirname(f), m[2]), id = m[1].replace(/\W/g, '_'), files = [];
+    if (at !== root && !at.startsWith(`${root}/`) || !existsSync(at) || modules.has(id)) continue;
+    walk(at, (p, dir) => { if (dir) return !/\/(Pods|Carthage|Tests?|Examples?|Demos?|\w+Tests)$/i.test(p); if (p.endsWith('.swift') && basename(p) !== 'Package.swift') files.push(p); });
+    if (files.length) modules.set(id, { files, defines: [], from: `pod ${m[1]}` }); else without.set(id, 'C or Objective-C, or a binary');
   }
   // Its pods, where they are packages too, at the version it was made with.
   const podfiles = [], locks = []; let carried = false;
@@ -147,14 +158,16 @@ export async function packageModules(root, projects, cache) {
         const rev = pins.get(key(url)) ?? await revision(normal(url), need); const dir = await clone(url, rev, cache);
         if (!existsSync(join(dir, 'Package.swift'))) { without.set(name, 'no Package.swift'); return; }
         const m = manifest(readFileSync(join(dir, 'Package.swift'), 'utf8'));
+        traits.set(key(url), [...traits.get(key(url)) ?? [], ...m.traits]);
         const read = m.targets.map((t) => [t, sources(dir, t)]);
         // Half in C, and none of it a view's: what its Swift is told of the system, its C is.
         const beside = read.some(([, s]) => s.c) && !read.some(([, s]) => s.files?.some((f) => /^\s*(?:@\w+\s+)*import\s+(?:UIKit|SwiftUI)\b/m.test(readFileSync(f, 'utf8'))));
-        for (const [t, s] of read) { const id = t.name.replace(/\W/g, '_'); if (s.files) modules.set(id, { ...s, beside, from: `${name}@${rev.slice(0, 12)}` }); else { without.set(id, s.why); if (s.macro) macros.set(id, { ...s.macro, from: `${name}@${rev.slice(0, 12)}` }); } }
+        for (const [t, s] of read) { const id = t.name.replace(/\W/g, '_'); if (s.files) modules.set(id, { ...s, beside, package: key(url), from: `${name}@${rev.slice(0, 12)}` }); else { without.set(id, s.why); if (s.macro) macros.set(id, { ...s.macro, from: `${name}@${rev.slice(0, 12)}` }); } }
         for (const d of m.packages) want(d.url, d);
       } catch (e) { without.set(name, e.message); }
     }));
   }
+  for (const m of modules.values()) if (m.package) m.defines = [...new Set([...m.defines, ...traits.get(m.package).filter((t) => /^\w+$/.test(t))])];
   // Pods the app carries: a module is its folder's Swift files, named by its module map.
   walk(root, (p, dir) => {
     if (!dir || basename(p) !== 'Pods') return;

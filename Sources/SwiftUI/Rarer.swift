@@ -155,6 +155,43 @@ public struct Table<Value: Identifiable>: View {
     nonisolated private init(_ rows: [Value], _ columns: [_TableColumn<Value>], _ selection: Binding<Set<Value.ID>>?) { self.rows = rows; self.columns = columns; self.selection = selection }
 }
 
+/// A row the app names itself, or several.
+@MainActor @preconcurrency public protocol TableRowContent<TableRowValue> {
+    associatedtype TableRowValue: Identifiable = TableRowBody.TableRowValue
+    associatedtype TableRowBody: TableRowContent
+    nonisolated var tableRowBody: TableRowBody { get }
+    nonisolated var _rows: [TableRowValue] { get }
+}
+extension TableRowContent { nonisolated public var _rows: [TableRowValue] { [] } }
+extension TableRowContent where TableRowBody.TableRowValue == TableRowValue { nonisolated public var _rows: [TableRowValue] { tableRowBody._rows } }
+extension Never: TableRowContent { public typealias TableRowValue = _NoRow; nonisolated public var tableRowBody: Never { return fatalError() } }
+public struct _NoRow: Identifiable { public var id: Never { fatalError() } }
+public struct TableRow<Value: Identifiable>: TableRowContent {
+    public typealias TableRowValue = Value
+    let value: Value
+    nonisolated public init(_ value: Value) { self.value = value }
+    nonisolated public var tableRowBody: Never { return fatalError() }
+    nonisolated public var _rows: [Value] { [value] }
+}
+public struct _TableRows<Value: Identifiable>: TableRowContent {
+    public typealias TableRowValue = Value
+    public let _rows: [Value]
+    nonisolated public var tableRowBody: Never { return fatalError() }
+}
+@resultBuilder public struct TableRowBuilder<Value: Identifiable> {
+    public static func buildExpression<C: TableRowContent>(_ row: C) -> C where C.TableRowValue == Value { row }
+    public static func buildBlock<C: TableRowContent>(_ row: C) -> C where C.TableRowValue == Value { row }
+    public static func buildPartialBlock<C: TableRowContent>(first: C) -> C where C.TableRowValue == Value { first }
+    public static func buildPartialBlock<A: TableRowContent, C: TableRowContent>(accumulated: A, next: C) -> _TableRows<Value> where A.TableRowValue == Value, C.TableRowValue == Value { _TableRows(_rows: accumulated._rows + next._rows) }
+    public static func buildIf<C: TableRowContent>(_ row: C?) -> _TableRows<Value> where C.TableRowValue == Value { _TableRows(_rows: row?._rows ?? []) }
+    public static func buildEither<C: TableRowContent>(first: C) -> _TableRows<Value> where C.TableRowValue == Value { _TableRows(_rows: first._rows) }
+    public static func buildEither<C: TableRowContent>(second: C) -> _TableRows<Value> where C.TableRowValue == Value { _TableRows(_rows: second._rows) }
+}
+extension Table {
+    nonisolated public init<C: TableColumnContent, R: TableRowContent>(of type: Value.Type = Value.self, @TableColumnBuilder<Value, Never> columns: () -> C, @TableRowBuilder<Value> rows: () -> R) where C.TableRowValue == Value, R.TableRowValue == Value { self.init(rows()._rows, columns()._columns, nil) }
+    nonisolated public init<C: TableColumnContent, R: TableRowContent>(of type: Value.Type = Value.self, selection: Binding<Set<Value.ID>>, @TableColumnBuilder<Value, Never> columns: () -> C, @TableRowBuilder<Value> rows: () -> R) where C.TableRowValue == Value, R.TableRowValue == Value { self.init(rows()._rows, columns()._columns, selection) }
+}
+
 // MARK: - Windows
 
 public struct PresentedWindowContent<Data: Codable & Hashable, Content: View>: View {
@@ -231,6 +268,9 @@ extension TextEditorStyle where Self == PlainTextEditorStyle { public static var
 extension Text {
     public func accessibilityHeading(_ level: AccessibilityHeadingLevel) -> Text { self }
     public func speechSpellsOutCharacters(_ value: Bool = true) -> Text { self }
+    public func speechAlwaysIncludesPunctuation(_ value: Bool = true) -> Text { self }
+    public func speechAdjustedPitch(_ value: Double) -> Text { self }
+    public func speechAnnouncementsQueued(_ value: Bool = true) -> Text { self }
 }
 
 // MARK: - Controls of Control Centre, which no app draws

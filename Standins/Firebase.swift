@@ -7,3 +7,4 @@
 @_exported import FirebaseMessaging
 @_exported import FirebaseRemoteConfig
 @_exported import FirebaseStorage
+@_exported import FirebaseAppCheck

@@ -20,10 +20,47 @@ export const identifier = (s) => s.replace(/\W/g, '_').replace(/^(\d)/, '_$1');
 /** What every file of an app gets without asking (what Foundation, SwiftUI and UIKit bring on iOS), and the
  *  modules that go by another name on Linux. */
 export const implicitImports = ['Foundation', 'FoundationNetworking', 'FoundationXML', 'CoreData', 'Observation', 'AppleAdditions', 'MotuCombine'];
+/** How far the compiler looks for an expression's types: twenty times its own limit, which plain Foundation arithmetic reaches
+ *  on Linux (`x + (k <= 7 ? Double(k) * 95 : 665 + Double(k - 7) * 140)`) and does not in Xcode. */
+export const solverLimits = ['-Xfrontend', '-solver-scope-threshold=20000000'];
 export const aliases = { Combine: 'MotuCombine', os: 'MotuOS', OSLog: 'MotuOSLog', CryptoKit: 'Crypto', CoreGraphics: 'MotuCoreGraphics', QuartzCore: 'MotuQuartzCore', CoreText: 'MotuCoreText', ImageIO: 'MotuImageIO', simd: 'MotuSimd', CommonCrypto: 'MotuCommonCrypto', Accessibility: 'MotuAccessibility' };
 
 // The colours SwiftUI and UIKit name themselves: Xcode writes no extension over them.
-const systemColors = new Set(['red', 'orange', 'yellow', 'green', 'mint', 'teal', 'cyan', 'blue', 'indigo', 'purple', 'pink', 'brown', 'white', 'gray', 'black', 'clear', 'primary', 'secondary', 'accentColor', 'magenta', 'darkGray', 'lightGray', 'link', 'label', 'separator', 'tintColor']);
+const swiftUIColors = new Set(['red', 'orange', 'yellow', 'green', 'mint', 'teal', 'cyan', 'blue', 'indigo', 'purple', 'pink', 'brown', 'white', 'gray', 'black', 'clear', 'primary', 'secondary', 'accentColor']);
+const uiColors = new Set(['red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple', 'brown', 'white', 'gray', 'black', 'clear', 'magenta', 'darkGray', 'lightGray', 'link', 'label', 'separator', 'tintColor']);
+
+/** The names Xcode generates for string catalogs (a key the app wrote in the catalog itself, `LocalizedStringResource.appTitle`;
+ *  a function of what its text holds, where it holds any): the Swift source of those `texts` say, or null. */
+export function stringSymbols(catalogs, bundle, texts) {
+  const said = new Set(texts.flatMap((t) => t.match(/(?<=\.)[A-Za-z_]\w*/g) ?? [])), tables = new Map();
+  const types = { '@': 'String', d: 'Int', i: 'Int', u: 'UInt', f: 'Double', g: 'Double', e: 'Double' };
+  for (const file of catalogs) {
+    let catalog; try { catalog = JSON.parse(readFileSync(file, 'utf8')); } catch { continue; }
+    const table = basename(file, '.xcstrings'); if (table === 'InfoPlist') continue;
+    for (const [key, entry] of Object.entries(catalog.strings ?? {})) {
+      if (entry.extractionState !== 'manual') continue;
+      const words = key.replace(/%(?:\d+\$)?(?:#@\w+@|[-+ #0]*[\d.]*(?:hh|h|ll|l|q|z)?[@a-zA-Z])/g, ' ').split(/[^\p{L}\p{N}]+/u).filter(Boolean); if (!words.length) continue;
+      const name = words.map((w, i) => (i ? w[0].toUpperCase() + w.slice(1) : w.replace(/^[A-Z]+(?=[A-Z][a-z])|^[A-Z]+$|^[A-Z]/, (h) => h.toLowerCase()))).join('').replace(/^(?=\d)/, '_');
+      if (!said.has(name)) continue;
+      const local = entry.localizations?.[catalog.sourceLanguage] ?? {};
+      const forms = (v) => v?.stringUnit?.value ?? Object.values(v?.variations ?? {}).flatMap((k) => [k.other, ...Object.values(k)]).map(forms).find((x) => x !== undefined);
+      const value = forms(local) ?? key, args = []; let next = 0, made = '', from = 0;
+      for (const m of value.matchAll(/%%|%(?:(\d+)\$)?(?:#@(\w+)@|[-+ #0]*[\d.]*(?:hh|h|ll|l|q|z)?([@a-zA-Z]))/g)) {
+        made += JSON.stringify(value.slice(from, m.index)).slice(1, -1).replace(/\\u([0-9a-f]{4})/g, '\\u{$1}'); from = m.index + m[0].length;
+        if (m[0] === '%%') { made += '%'; continue; }
+        const at = m[1] ? m[1] - 1 : next++, of = m[2] && local.substitutions?.[m[2]]?.formatSpecifier;
+        args[at] = [m[2] ?? '_', types[(m[3] ?? of ?? 'd').slice(-1)] ?? 'Int']; made += `\\(arg${at + 1})`;
+      }
+      made += JSON.stringify(value.slice(from)).slice(1, -1).replace(/\\u([0-9a-f]{4})/g, '\\u{$1}');
+      const resource = `LocalizedStringResource(${JSON.stringify(key).replace(/\\u([0-9a-f]{4})/g, '\\u{$1}')}, defaultValue: "${made}", table: ${JSON.stringify(table)}, bundle: ${bundle})`;
+      const head = args.length ? `func ${name}(${Array.from(args, (a, i) => `${a?.[0] ?? '_'} arg${i + 1}: ${a?.[1] ?? 'String'}`).join(', ')}) -> LocalizedStringResource` : `var ${name}: LocalizedStringResource`;
+      if (!tables.has(table)) tables.set(table, new Map()); tables.get(table).set(name, `static ${head} { ${resource} }`);
+    }
+  }
+  if (!tables.size) return null;
+  const out = [...tables].map(([table, members]) => { const lines = [...members.values()].map((l) => `    ${l}`).join('\n'); return table === 'Localizable' ? lines : `    enum ${table.replace(/\W+/g, '_')} {\n${lines}\n    }`; });
+  return `import Foundation\n\nextension LocalizedStringResource {\n${out.join('\n')}\n}\n`;
+}
 
 /** The names Xcode generates for asset catalogs (GeneratedAssetSymbols.swift): their Swift source, or null. */
 export function assetSymbols(catalogs, bundle, extensions) {
@@ -56,10 +93,10 @@ export function assetSymbols(catalogs, bundle, extensions) {
   if (!out) return null;
   if (extensions) {
     // (At the top only: a namespaced colour is reached by its resource.)
-    const top = (t) => ({ names: new Map([...t.names].filter(([n]) => !systemColors.has(n))), under: new Map() });
-    for (const head of ['Color', 'ShapeStyle where Self == Color']) block(head, top(found.colorset), (n) => `static var ${n}: Color { Color(ColorResource.${n}) }`);
-    block('UIColor', top(found.colorset), (n) => `static var ${n}: UIColor { UIColor(resource: ColorResource.${n}) }`);
-    block('UIImage', top(found.imageset), (n) => `static var ${n}: UIImage { UIImage(resource: ImageResource.${n}) }`);
+    const top = (t, taken) => ({ names: new Map([...t.names].filter(([n]) => !taken.has(n))), under: new Map() });
+    for (const head of ['Color', 'ShapeStyle where Self == Color']) block(head, top(found.colorset, swiftUIColors), (n) => `static var ${n}: Color { Color(ColorResource.${n}) }`);
+    block('UIColor', top(found.colorset, uiColors), (n) => `static var ${n}: UIColor { UIColor(resource: ColorResource.${n}) }`);
+    block('UIImage', top(found.imageset, uiColors), (n) => `static var ${n}: UIImage { UIImage(resource: ImageResource.${n}) }`);
   }
   return `import Foundation\nimport SwiftUI\nimport UIKit\n\n${out}`;
 }
@@ -82,6 +119,10 @@ export async function appUnits(app, { appsDir, work, have, codegen, swiftc }) {
     return texts.map(([to]) => to);
   };
   const add = (u, name, text) => { const f = join(work, u.name, name); writeFileSync(f, text); u.files.push(f); };
+  const strings = (u, texts) => {
+    const declared = texts.join('\n').match(/extension\s+LocalizedStringResource\b/); if (declared) return;
+    const s = stringSymbols(u.resources.filter((r) => r.endsWith('.xcstrings')), '.main', texts); if (s) add(u, 'String~symbols.swift', s);
+  };
   // What SwiftPM and Xcode generate for a package's resources.
   const generated = (u) => {
     const symbols = assetSymbols(u.resources.filter((r) => r.endsWith('.xcassets')), 'Bundle.module', false);
@@ -91,7 +132,9 @@ export async function appUnits(app, { appsDir, work, have, codegen, swiftc }) {
     const declared = texts.some((t) => /\bstatic\s+(?:let|var)\s+module\b/.test(t));
     if (!declared && (symbols || texts.some((t) => /\bBundle\.module\b|bundle: \.module|\bBundle\s*=\s*\.module|\breturn\s+\.module\b/.test(t)))) add(u, 'Bundle~module.swift', 'import Foundation\nextension Bundle { static let module = Bundle.main }\n');
     if (symbols) add(u, 'Asset~symbols.swift', symbols);
+    strings(u, texts);
   };
+
 
   // The app's local packages, and the package an example app is the example of: each target its manifest names, else each
   // Sources/<Module>.
@@ -119,6 +162,7 @@ export async function appUnits(app, { appsDir, work, have, codegen, swiftc }) {
   units.push(main);
   for (const d of target.resources.filter((r) => r.endsWith('.intentdefinition'))) add(main, `${basename(d, '.intentdefinition')}~Intents.swift`, intentClasses(d));
   const symbols = assetSymbols(target.assets, 'Bundle.main', target.assetExtensions); if (symbols) add(main, 'Asset~symbols.swift', symbols);
+  strings(main, main.files.map((f) => readFileSync(f, 'utf8')));
 
   // The packages' modules it reaches, each after what imports it.
   const third = await packageModules(root, projects, resolve(appsDir, '../packages'));
@@ -131,7 +175,7 @@ export async function appUnits(app, { appsDir, work, have, codegen, swiftc }) {
   for (let i = 0; i < units.length; i++) for (const name of units[i].imports.keys()) {
     // One in C or Objective-C, or a binary, by what stands for it here (../Standins): its names, and nothing it does.
     const standin = join(here, '../Standins', `${name}.swift`);
-    const m = existsSync(standin) && (third.without.has(name) || third.modules.has(name) || units[i].from === 'stand-in') ? { files: [standin], from: 'stand-in' } : third.modules.get(name); if (!m || (have.has(name) && !stubs.has(name)) || units.some((u) => u.name === name)) continue;
+    const m = existsSync(standin) ? { files: [standin], from: 'stand-in' } : third.modules.get(name); if (!m || (have.has(name) && !stubs.has(name)) || units.some((u) => u.name === name)) continue;
     if (m.c) { units.push(cUnit(name, m.c, { third: m.from })); continue; }
     const u = { name, from: m.from, files: copy(m.files, join(work, name), m.beside), resources: m.resources ?? [], third: m.from, features: m.features, defines: [...new Set(['DEBUG', ...(m.from?.startsWith('pod ') ? [] : ['SWIFT_PACKAGE']), ...(m.defines ?? [])])] };
     generated(u); u.imports = imports(u); units.push(u);

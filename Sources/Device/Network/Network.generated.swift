@@ -969,37 +969,6 @@ final public class NWConnectionGroup: CustomDebugStringConvertible {
 }
 extension NWConnectionGroup.State: StubFirstCase { public static var stubDefault: NWConnectionGroup.State { .setup } }
 extension NWConnectionGroup: _StubMakeable {}
-public struct NWTXTRecord: Sendable {
-    public init() {}
-    public init(_ dictionary: [String : String] = [:]) {}
-    public init(_ data: Data) {}
-    @discardableResult public mutating func removeEntry(key: String) -> Bool { Stub.answer(Behaviour.value("Network.NWTXTRecord.removeEntry(key:)", [self, key]), "Network.NWTXTRecord.removeEntry(key:)") }
-    public func getEntry(for key: String) -> NWTXTRecord.Entry? { Stub.answer(Behaviour.value("Network.NWTXTRecord.getEntry(for:)", [self, key]), "Network.NWTXTRecord.getEntry(for:)") }
-    public var data: Data { get { Stub.answer(Behaviour.value("Network.NWTXTRecord.data", [self]), "Network.NWTXTRecord.data") } }
-    @discardableResult public mutating func setEntry(_ entry: NWTXTRecord.Entry, for key: String) -> Bool { Stub.answer(Behaviour.value("Network.NWTXTRecord.setEntry(_:for:)", [self, entry, key]), "Network.NWTXTRecord.setEntry(_:for:)") }
-    public subscript(key: String) -> String? { get { Stub.value("Network.NWTXTRecord.subscript(key:)") } }
-    public var dictionary: [String : String] { get { Stub.answer(Behaviour.value("Network.NWTXTRecord.dictionary", [self]), "Network.NWTXTRecord.dictionary") } }
-    public enum Entry: Hashable, CustomDebugStringConvertible, Sendable {
-        case none
-        case empty
-        case string(String)
-        case data(Data)
-        public var data: Data? { get { Stub.answer(Behaviour.value("Network.NWTXTRecord.Entry.data", [self]), "Network.NWTXTRecord.Entry.data") } }
-        public init(_ data: Data?) { self = Stub.answer(Behaviour.value("Network.NWTXTRecord.Entry.init(_:)", [data]), "Network.NWTXTRecord.Entry.init(_:)") }
-        public func hash(into hasher: inout Hasher) { Behaviour.call("Network.NWTXTRecord.Entry.hash(into:)", [self, hasher]) }
-        public static func ==(lhs: NWTXTRecord.Entry, rhs: NWTXTRecord.Entry) -> Bool { Stub.equal(Behaviour.value("Network.NWTXTRecord.Entry.==(lhs:rhs:)", [lhs, rhs]), [lhs, rhs]) }
-        public var debugDescription: String { get { Stub.answer(Behaviour.value("Network.NWTXTRecord.Entry.debugDescription", [self]), "Network.NWTXTRecord.Entry.debugDescription") } }
-        public var hashValue: Int { get { Stub.answer(Behaviour.value("Network.NWTXTRecord.Entry.hashValue", [self]), "Network.NWTXTRecord.Entry.hashValue") } }
-    }
-    public struct Index: Comparable {
-        public init() {}
-        public static func ==(lhs: NWTXTRecord.Index, rhs: NWTXTRecord.Index) -> Bool { Stub.equal(Behaviour.value("Network.NWTXTRecord.Index.==(lhs:rhs:)", [lhs, rhs]), [lhs, rhs]) }
-        public static func <(lhs: NWTXTRecord.Index, rhs: NWTXTRecord.Index) -> Bool { Stub.answer(Behaviour.value("Network.NWTXTRecord.Index.<(lhs:rhs:)", [lhs, rhs]), "Network.NWTXTRecord.Index.<(lhs:rhs:)") }
-    }
-}
-extension NWTXTRecord.Entry: StubFirstCase { public static var stubDefault: NWTXTRecord.Entry { .none } }
-extension NWTXTRecord.Index: StubDefault { public static var stubDefault: NWTXTRecord.Index { NWTXTRecord.Index() } }
-extension NWTXTRecord: StubDefault { public static var stubDefault: NWTXTRecord { NWTXTRecord() } }
 final public class NWParameters: CustomDebugStringConvertible {
     public let _stubValues = StubValues()
     public init() {}
@@ -1338,19 +1307,6 @@ extension NWPathMonitor {
 extension NWConnection {
     convenience public init?(message: Network.NWConnectionGroup.Message) { self.init(); Behaviour.call("Network.NWConnection.init(message:)", [self, message]) }
     convenience public init?(from: Network.NWConnectionGroup, to: Network.NWEndpoint? = nil, using: Network.NWProtocolOptions? = nil) { self.init(); Behaviour.call("Network.NWConnection.init(from:to:using:)", [self, from, to, using]) }
-}
-extension NWTXTRecord {
-    public static func ==(lhs: Network.NWTXTRecord, rhs: Network.NWTXTRecord) -> Swift.Bool { Stub.equal(Behaviour.value("Network.NWTXTRecord.==(lhs:rhs:)", [lhs, rhs]), [lhs, rhs]) }
-}
-extension NWTXTRecord {
-    public typealias Element = (key: Swift.String, value: Network.NWTXTRecord.Entry)
-    public subscript(position: Network.NWTXTRecord.Index) -> Network.NWTXTRecord.Element { get { Stub.value("Network.NWTXTRecord.subscript(position:)") } }
-    public var startIndex: Network.NWTXTRecord.Index { get { Stub.answer(Behaviour.value("Network.NWTXTRecord.startIndex", [self]), "Network.NWTXTRecord.startIndex") } }
-    public var endIndex: Network.NWTXTRecord.Index { get { Stub.answer(Behaviour.value("Network.NWTXTRecord.endIndex", [self]), "Network.NWTXTRecord.endIndex") } }
-    public func index(after i: Network.NWTXTRecord.Index) -> Network.NWTXTRecord.Index { Stub.answer(Behaviour.value("Network.NWTXTRecord.index(after:)", [self, i]), "Network.NWTXTRecord.index(after:)") }
-}
-extension NWTXTRecord {
-    public var debugDescription: Swift.String { get { Stub.answer(Behaviour.value("Network.NWTXTRecord.debugDescription", [self]), "Network.NWTXTRecord.debugDescription") } }
 }
 public typealias nw_object_t = any OS_nw_object
 public typealias nw_txt_record_t = any OS_nw_txt_record

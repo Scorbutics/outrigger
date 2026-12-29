@@ -94,8 +94,28 @@ enum SortKeys {
     }
 }
 
+/// An object that gives its properties by name (key-value coding, where the class says so itself).
+public protocol MotuKeyedValues { func value(forKey key: String) -> Any? }
+/// A collection of another kind than Foundation's.
+public protocol MotuElements { var motuElements: [Any] { get } }
+/// For a database's stand-in, which sorts by name as Core Data does.
+public enum MotuValues { public static func compare(_ a: Any?, _ b: Any?) -> ComparisonResult { Values.compare(a, b) } }
+
 /// Values as a predicate and a sort compare them: numbers as numbers, strings as strings, dates as dates.
 enum Values {
+    /// A managed object's, one that gives them by name, else what is stored under that name (an array of an app's own objects).
+    static func property(_ name: String, of object: Any?) -> Any? {
+        if let o = object as? NSManagedObject { return o.value(forKey: name) }
+        if let o = object as? any MotuKeyedValues { return o.value(forKey: name) }
+        if let o = object as? NSDictionary { return o[name] }
+        guard let object else { return nil }
+        var mirror: Mirror? = Mirror(reflecting: object)
+        while let m = mirror {
+            if let v = m.children.first(where: { $0.label == name })?.value { let inner = Mirror(reflecting: v); return inner.displayStyle == .optional ? inner.children.first?.value : v }
+            mirror = m.superclassMirror
+        }
+        return nil
+    }
     static func number(_ value: Any?) -> Double? {
         switch value {
         case let v as Int: return Double(v)
@@ -163,6 +183,7 @@ enum Values {
         case let set as NSOrderedSet: return set.array
         case let array as NSArray: return array.map { $0 }
         case let array as [Any]: return array
+        case let all as any MotuElements: return all.motuElements
         case let set as Set<AnyHashable>: return Array(set)
         default:
             let mirror = Mirror(reflecting: value as Any)
@@ -225,9 +246,9 @@ indirect enum PredicateFormat {
                 if part == "@count" { current = Values.elements(current)?.count ?? 0; continue }
                 if part == "SELF" { continue }
                 if let items = Values.elements(current), !(current is String) {
-                    current = items.compactMap { ($0 as? NSManagedObject)?.value(forKey: part) }
+                    current = items.compactMap { Values.property(part, of: $0) }
                 } else {
-                    current = (current as? NSManagedObject)?.value(forKey: part)
+                    current = Values.property(part, of: current)
                 }
             }
             return current

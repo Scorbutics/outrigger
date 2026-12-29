@@ -3,7 +3,7 @@
 import { stripped } from '../objc-free.mjs';
 import { asOf } from '../availability.mjs';
 
-const coreFoundation = [...['CFTypeRef', 'CFString', 'CFDictionary', 'CFMutableDictionary', 'CFArray', 'CFMutableArray', 'CFData', 'CFMutableData', 'CFURL', 'CFNumber', 'CFBoolean', 'CFError', 'CFDate', 'CFPropertyList', 'CFUUID', 'CFAttributedString', 'CFNotificationCallback'].map((n) => ['typealias', n]), ['typealias', 'fpos_t'], ['typealias', 'CFStringEncoding'], ['enum', 'CFStringEncodings'], ['class', 'MeasurementFormatter'], ['class', 'NumberFormatter'], ['class', 'CFNotificationCenter'], ['struct', 'CFNotificationName'], ['enum', 'CFNotificationSuspensionBehavior'], ...['kCFBundleVersionKey', 'kCFBundleNameKey', 'kCFBundleIdentifierKey', 'kCFBundleExecutableKey', 'kCFBooleanTrue', 'kCFBooleanFalse', 'NSURLAuthenticationMethodServerTrust'].map((n) => ['let', n]), ...['CFDataCreateMutable', 'CFURLCreateWithString', 'sysctlbyname'].map((n) => ['func', n]), ['class', 'DateComponentsFormatter']];
+const coreFoundation = [...['CFTypeRef', 'CFString', 'CFDictionary', 'CFMutableDictionary', 'CFArray', 'CFMutableArray', 'CFData', 'CFMutableData', 'CFURL', 'CFNumber', 'CFBoolean', 'CFError', 'CFDate', 'CFPropertyList', 'CFUUID', 'CFAttributedString', 'CFNotificationCallback'].map((n) => ['typealias', n]), ['typealias', 'fpos_t'], ['typealias', 'CFReadStream'], ['typealias', 'CFWriteStream'], ['struct', 'CFStreamPropertyKey'], ['typealias', 'CFStringEncoding'], ['enum', 'CFStringEncodings'], ['class', 'MeasurementFormatter'], ['class', 'NumberFormatter'], ['class', 'CFNotificationCenter'], ['struct', 'CFNotificationName'], ['enum', 'CFNotificationSuspensionBehavior'], ...['kCFBundleVersionKey', 'kCFBundleNameKey', 'kCFBundleIdentifierKey', 'kCFBundleExecutableKey', 'kCFBooleanTrue', 'kCFBooleanFalse', 'NSURLAuthenticationMethodServerTrust', 'kCFPreferencesCurrentApplication', 'kCFPreferencesAnyHost', 'kCFPreferencesCurrentHost', 'kCFPreferencesAnyUser', 'kCFPreferencesCurrentUser'].map((n) => ['let', n]), ...['CFDataCreateMutable', 'CFURLCreateWithString', 'sysctlbyname', 'CFErrorCreate', 'CFStreamCreatePairWithSocketToHost', 'CFReadStreamSetProperty', 'CFWriteStreamSetProperty', 'CFReadStreamCopyProperty', 'CFWriteStreamCopyProperty', 'CFReadStreamSetDispatchQueue', 'CFWriteStreamSetDispatchQueue', 'CFPreferencesCopyAppValue', 'CFPreferencesSetAppValue', 'CFPreferencesAppSynchronize', 'CFDictionaryGetValue', 'CFDictionaryGetValueIfPresent'].map((n) => ['func', n]), ['class', 'DateComponentsFormatter']];
 
 /** The source rewritten: no Objective-C names, submodules as their framework, `os(iOS)` read as true. */
 export function linuxSource(text, { beside = false } = {}) {
@@ -34,6 +34,8 @@ export function linuxSource(text, { beside = false } = {}) {
   text = text.replace(/(?<![\w.])Darwin\.(?=[a-z_])/g, 'Glibc.');
   // Threads by Linux's names: a mutex's kinds are an Int32 to what takes one, and a turn is yielded so.
   text = text.replace(/(?<![\w.])PTHREAD_MUTEX_(NORMAL|RECURSIVE|ERRORCHECK|DEFAULT)\b/g, 'Int32(Glibc.PTHREAD_MUTEX_$1)').replace(/(?<![\w.])pthread_yield_np\(/g, 'sched_yield(');
+  // An interface's flags are an Int32 to Darwin and an Int here; what it has carried is AppleAdditions' `if_data`.
+  text = text.replace(/(?<![\w.])IFF_(UP|BROADCAST|DEBUG|LOOPBACK|POINTOPOINT|NOTRAILERS|RUNNING|NOARP|PROMISC|ALLMULTI|MULTICAST)\b/g, 'Int32(Glibc.IFF_$1)');
   // A file's times in `stat`, by Linux's names.
   text = text.replace(/\bst_([amc])timespec\b/g, 'st_$1tim');
   // Linux's ProcessInfo has the one process's, and its DateFormatter's names are never nil.
@@ -134,12 +136,14 @@ export function linuxSource(text, { beside = false } = {}) {
   // UIKit brings CoreImage, ImageIO and Security on iOS; here CoreImage is made with UIKit.
   // (UserNotifications too; CoreSpotlight brings UniformTypeIdentifiers, and TipKit SwiftUI.)
   const imports = (names) => new RegExp(`^\\s*(?:@\\w+\\s+)*import\\s+(?:${names})\\b`, 'm').test(ios);
-  const also = [['AudioToolbox', 'AVFoundation|AVFAudio|AVKit|UIKit', /\bAudioServices[A-Z]\w+\(|\bSystemSoundID\b/], ['CoreText', 'UIKit|SwiftUI', /\bk?CT(?:Font|Line|Frame|Run|Paragraph)[A-Z]?/], ['CoreGraphics', 'Foundation', /\bCG(?:AffineTransform|Color|ColorSpace|Image|Path|MutablePath|Context)\b/], ['UserNotifications', 'UIKit', /\bUN[A-Z]\w+/], ['UniformTypeIdentifiers', 'CoreSpotlight|SwiftUI', /\bUTType\b/], ['SwiftUI', 'TipKit', /\bView\b/], ['Security', 'Foundation|CommonCrypto|CryptoKit', /\bSec[A-Z]\w+\(|\berrSec[A-Z]|\bkSec[A-Z]|\bSec(?:Trust|Policy|Certificate|Key|Identity)\b/]].filter(([m, by, r]) => imports(by) && !imports(m) && r.test(ios)).map(([m]) => `import ${m}; `).join('');
+  const also = [['CloudKit', 'CoreData', /\bCK[A-Z]\w+|\brecordIDs?\(for:/], ['AudioToolbox', 'AVFoundation|AVFAudio|AVKit|UIKit', /\bAudioServices[A-Z]\w+\(|\bSystemSoundID\b/], ['CoreText', 'UIKit|SwiftUI', /\bk?CT(?:Font|Line|Frame|Run|Paragraph)[A-Z]?/], ['CoreGraphics', 'Foundation', /\bCG(?:AffineTransform|Color|ColorSpace|Image|Path|MutablePath|Context)\b/], ['UserNotifications', 'UIKit', /\bUN[A-Z]\w+/], ['UniformTypeIdentifiers', 'CoreSpotlight|SwiftUI', /\bUTType\b/], ['SwiftUI', 'TipKit', /\b(?:View|Text|Image)\b/], ['Security', 'Foundation|CommonCrypto|CryptoKit', /\bSec[A-Z]\w+\(|\berrSec[A-Z]|\bkSec[A-Z]|\bSec(?:Trust|Policy|Certificate|Key|Identity)\b/]].filter(([m, by, r]) => imports(by) && !imports(m) && r.test(ios)).map(([m]) => `import ${m}; `).join('');
   const orientation = !imports('ImageIO') && imports('CoreImage|Vision|AVFoundation') && /\bCGImagePropertyOrientation\b/.test(ios) ? 'import ImageIO; ' : '';
-  const brought = also + (imports('SwiftUI|UIKit') ? [['CoreImage', /\bCI(?:Image|Filter|Context|Color|Vector)\b/], ['ImageIO', /\bk?CGImage(?:Source|Destination|Property)/], ['Security', /\bSec[A-Z]\w+\(|\bkSec[A-Z]/]].filter(([m]) => !also.includes(`import ${m};`)).filter(([, r]) => r.test(ios)).map(([m]) => `import ${m}; `).join('') : '');
+  const brought = also + (imports('SwiftUI|UIKit|MetalKit') || !imports('\\w+') ? [['CoreImage', /\bCI(?:Image|Filter|Context|Color|Vector)\b/], ['ImageIO', /\bk?CGImage(?:Source|Destination|Property)/], ['Security', /\bSec[A-Z]\w+\(|\bkSec[A-Z]/]].filter(([m]) => !also.includes(`import ${m};`)).filter(([, r]) => r.test(ios)).map(([m]) => `import ${m}; `).join('') : '');
   // Core Text's font, where the engine's own of that name is seen too.
   const font = /\bCTFont\b/.test(ios) && (imports('CoreText') || also.includes('CoreText')) ? 'import class CoreText.CTFont; ' : '';
-  const head = brought + (brought.includes('ImageIO;') ? '' : orientation) + font + cf;
+  // RxSwift's Observable, where Observation's own is seen in every file.
+  const rx = imports('RxSwift') && /\bObservable\b/.test(ios) ? 'import class RxSwift.Observable; ' : '';
+  const head = brought + (brought.includes('ImageIO;') ? '' : orientation) + font + rx + cf;
   if (head) return { text: head + (/^\s*#/.test(ios) ? '\n' : '') + ios, objc, osIOS: ios !== text };
   return { text: ios, objc, osIOS: ios !== text };
 }
@@ -220,7 +224,18 @@ export function moduleSources(files) {
   files = foldedExtensions(files);
   files = plainInits(files);
   files = observers(files);
+  files = importLevels(files);
   return extensionOverrides(files);
+}
+
+/** An import whose level one file says and another leaves out: Swift 6's reading of it is public, and Swift 5's an error. */
+function importLevels(files) {
+  const line = /(^[ \t]*|; )((?:@\w+(?:\([^)]*\))?\s+)*)(public|package|internal|fileprivate|private)?([ \t]*)import\s+((?:(?:struct|class|enum|protocol|typealias|func|let|var)\s+)?)(\w+)/gm;
+  const said = new Set(); for (const [, text] of files) for (const m of text.matchAll(line)) if (m[3]) said.add(m[6]);
+  if (!said.size) return files;
+  // (One written in a string of several lines is the string's.)
+  const written = (text, at) => (text.slice(0, at).match(/"""/g)?.length ?? 0) % 2 === 1;
+  return files.map(([f, text]) => [f, text.replace(line, (all, indent, marks, level, _, kind, name, at) => level || !said.has(name) || written(text, at) ? all : `${indent}${marks}public import ${kind}${name}`)]);
 }
 
 /** A managed object's property of the app's own enumeration, which Core Data keeps as its raw number: read and written by
@@ -342,9 +357,9 @@ function plainInits(files) {
   for (const c of classes.values()) {
     const chain = above(c), last = (chain.at(-1) ?? c).base, root = named.get(last) ?? last;
     if (c.plain) {
-      // Its own designated `init()`, under UIKit's.
+      // Its own `init()`, under UIKit's.
       const word = /(?<![.\w])init\s*\(\s*\)$/.exec(c.plain[0]);
-      if (/^UI(?!HostingController)[A-Z]/.test(root) && !/\b(override|convenience)\b/.test(c.plain[0]) && !chain.some((b) => b.args && !b.plain)) edit(c.f, c.start + c.plain.index + word.index, 0, 'override ');
+      if (/^UI(?!HostingController)[A-Z]/.test(root) && !/\boverride\b/.test(c.plain[0]) && !chain.some((b) => (b.plain ? /\bconvenience\b/.test(b.plain[0]) : b.args))) edit(c.f, c.start + c.plain.index + word.index, 0, 'override ');
     } else if (c.args && !chain.some((b) => b.plain || b.args)) edit(c.f, c.start, 0, ` ${c.open ? 'public ' : ''}override convenience init() { self.init(${c.args}) }; `);
   }
   return files.map(([f, text]) => [f, (edits.get(f) ?? []).sort((a, b) => b[0] - a[0]).reduce((t, [at, n, code]) => t.slice(0, at) + code + t.slice(at + n), text)]);

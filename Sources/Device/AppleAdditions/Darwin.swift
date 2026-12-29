@@ -16,6 +16,8 @@ public typealias mach_port_t = UInt32
 public typealias task_flavor_t = UInt32
 public typealias mach_msg_type_number_t = UInt32
 public typealias mach_vm_size_t = UInt64
+/// (A file opened only to be watched: Linux reads it.)
+public let O_EVTONLY: Int32 = 0
 public let KERN_SUCCESS: kern_return_t = 0, KERN_FAILURE: kern_return_t = 5
 public let TASK_VM_INFO: Int32 = 22, MACH_TASK_BASIC_INFO: Int32 = 20
 public let mach_task_self_: mach_port_t = 0

@@ -16,8 +16,8 @@ public final class CTFont: NSObject, MotuFont, @unchecked Sendable {
     var metrics: MotuFontMetrics { MotuText.metrics(motuFace) }
 }
 public final class CTFontDescriptor: NSObject, @unchecked Sendable {
-    let name: String?, size: CGFloat
-    init(name: String?, size: CGFloat) { self.name = name; self.size = size }
+    let name: String?, size: CGFloat, file: FontFile?, given: [String: Any]
+    init(name: String?, size: CGFloat, file: FontFile? = nil, given: [String: Any] = [:]) { self.name = name; self.size = size; self.file = file; self.given = given }
 }
 public enum CTFontUIFontType: UInt32, Sendable { case none = 0xFFFF_FFFF, user = 0, userFixedPitch, system, emphasizedSystem, smallSystem, smallEmphasizedSystem, label = 10 }
 
@@ -169,7 +169,7 @@ public let kCTParagraphStyleAttributeName: CFString = NSString(string: "NSParagr
 
 public enum CTFontManagerScope: UInt32, Sendable { case none = 0, process, persistent, session; public static var user: Self { .persistent } }
 public let kCTFontManagerErrorDomain: CFString = NSString(string: "com.apple.CoreText.CTFontManagerErrorDomain")
-public enum CTFontManagerError: Int, Sendable { case fileNotFound = 101, insufficientPermissions = 102, unrecognizedFormat = 103, invalidFontData = 104, alreadyRegistered = 105, notRegistered = 201, inUse = 202, systemRequired = 203 }
+public enum CTFontManagerError: Int, Sendable { case fileNotFound = 101, insufficientPermissions = 102, unrecognizedFormat = 103, invalidFontData = 104, alreadyRegistered = 105, notRegistered = 201, inUse = 202, systemRequired = 203, registrationFailed = 301, duplicatedName = 305 }
 
 /// The engine's list of the app's own fonts (`OPENSWIFTUI_FONTS`, by file), read whenever a font is asked for by name.
 private enum AppFonts {

@@ -159,4 +159,12 @@ public struct OSAllocatedUnfairLock<State>: @unchecked Sendable {
     public func withLockUnchecked<R>(_ body: (inout State) throws -> R) rethrows -> R { try withLock(body) }
     public func withLockIfAvailable<R>(_ body: (inout State) throws -> R) rethrows -> R? { guard box.lock.try() else { return nil }; defer { box.lock.unlock() }; return try body(&box.state) }
 }
-extension OSAllocatedUnfairLock where State == Void { public init() { self.init(initialState: ()) } }
+extension OSAllocatedUnfairLock where State == Void {
+    public init() { self.init(initialState: ()) }
+    public func withLock<R>(_ body: () throws -> R) rethrows -> R { box.lock.lock(); defer { box.lock.unlock() }; return try body() }
+    public func withLockUnchecked<R>(_ body: () throws -> R) rethrows -> R { try withLock(body) }
+    public func withLockIfAvailable<R>(_ body: () throws -> R) rethrows -> R? { guard box.lock.try() else { return nil }; defer { box.lock.unlock() }; return try body() }
+    public func lock() { box.lock.lock() }
+    public func unlock() { box.lock.unlock() }
+    public func lockIfAvailable() -> Bool { box.lock.try() }
+}

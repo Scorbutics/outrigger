@@ -73,7 +73,7 @@ let stubbed: [Stubbed] = [
     Stubbed(name: "BackgroundTasks", dependencies: []),
     Stubbed(name: "CarPlay", dependencies: ["MapKit", "UIKit"]),
     Stubbed(name: "Charts", dependencies: ["SwiftUI"]),
-    Stubbed(name: "CloudKit", dependencies: ["CoreLocation"]),
+    Stubbed(name: "CloudKit", dependencies: ["CoreData", "CoreLocation"]),
     Stubbed(name: "Contacts", dependencies: []),
     Stubbed(name: "ContactsUI", dependencies: ["AppIntents", "Contacts", "TipKit", "UIKit", "SwiftUI"]),
     Stubbed(name: "CoreAudioTypes", dependencies: []),
@@ -289,13 +289,16 @@ package.targets.append(.macro(name: "SwiftDataMacros", dependencies: [
 ], path: "Sources/Device/SwiftDataMacros"))
 package.targets.append(.target(name: "SwiftData", dependencies: ["AppleAdditions", "SwiftDataMacros", "SwiftUI", "Observation", "AppleStubs"], path: "Sources/Device/SwiftData"))
 package.products.append(.library(name: "SwiftData", targets: ["SwiftData"]))
-package.targets.append(.testTarget(name: "EverydayTests", dependencies: ["AppleAdditions", "CloudKit", "Compression", "CoreMedia", "HealthKit", "MotuImageIO", "Security", "SQLite3", "SwiftData"]))
+package.targets.append(.testTarget(name: "EverydayTests", dependencies: ["Accelerate", "AppleAdditions", "CloudKit", "Compression", "CoreMedia", "HealthKit", "MotuImageIO", "Network", "Security", "SQLite3", "SwiftData"]))
 package.targets.append(.testTarget(name: "SwiftDataTests", dependencies: ["SwiftData"]))
 // The keychain, in memory, and the system's random bytes (Sources/Device/Security).
 package.targets.append(.target(name: "Compression", dependencies: ["CMotuZ"], path: "Sources/Device/Compression"))
 package.products.append(.library(name: "Compression", targets: ["Compression"]))
 package.targets.append(.target(name: "Security", dependencies: ["AppleAdditions"], path: "Sources/Device/Security"))
 package.products.append(.library(name: "Security", targets: ["Security"]))
+// Realm's stand-in, which an app is built with as one of its packages: here for its tests.
+package.targets.append(.target(name: "RealmSwift", dependencies: ["SwiftUI", "CoreData", "MotuCombine"], path: "Standins", exclude: ["WishApp"], sources: ["RealmSwift.swift"], swiftSettings: [.unsafeFlags(["-module-alias", "Combine=MotuCombine"])]))
+package.targets.append(.testTarget(name: "RealmTests", dependencies: ["RealmSwift"]))
 // Core Data, done for real (kind C, the same proposal): an in-memory store behind Core Data's API, the
 // app's own model read from its .xcdatamodeld, and @FetchRequest over SwiftUI. The CoreDataModels build
 // plugin generates the classes Xcode generates for the model's entities, into the target holding it.
