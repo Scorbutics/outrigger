@@ -89,10 +89,13 @@ extension Renderer {
         if live?.key != key {
             if let seconds = msg["play"] as? Double { play(slot, seconds: min(seconds, 10)) } else { quiesce(slot) }
         }
+        // Played for long enough that what the action set in motion is over, the answer is the moment itself, as a picture of
+        // a device is: a message shown for three seconds is there after two, which a settled frame would have run out.
+        let isPlayed = (msg["play"] as? Double ?? 0) >= 1.5
         // `picture`: the screen as it is, in the reply (a page not live, or one that wants it now).
         // Live (the stream on this app): the state as it is, what the action set in motion (a lifted
         // finger's push, the phone's Back) left to the stream's frames rather than run to its end here.
-        return Phone.state(of: slot.target, in: settled(slot, seq: seq, pictured: msg["picture"] as? Bool ?? false, moving: live?.key == key))
+        return Phone.state(of: slot.target, in: settled(slot, seq: seq, pictured: msg["picture"] as? Bool ?? false, moving: live?.key == key || isPlayed))
     }
 
     /// The app left to run until it is quiet, before a settled screen of it is read: what its other threads

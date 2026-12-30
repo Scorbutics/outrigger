@@ -182,8 +182,11 @@ for (const name of names) {
     }
     return lines.join('\n');
   };
+  // `required` (frameworks.json): a class no app inherits from, whose initializers are called through `Self` or its type, as
+  // an Objective-C class's may be (a Swift class's only when they are required).
+  const required = (text) => (catalog.find((f) => f.name === name)?.required ?? []).reduce((t, type) => t.replace(new RegExp(`^open class ${type}\\b[^\\n]*\\{[\\s\\S]*?\\n\\}`, 'm'), (body) => body.replace(/^    public (convenience )?init\(/gm, '    public required $1init(')), text);
   // `bases` (frameworks.json): a class that inherits one of Foundation's, which the interface alone cannot be made to.
-  const based = (text) => Object.entries(catalog.find((f) => f.name === name)?.bases ?? {}).reduce((t, [type, base]) => t.replace(new RegExp(`^(open class ${type}) \\{\\n(.*_stubValues.*\\n)    public init\\(\\) \\{\\}\\n`, 'm'), `$1: ${base}, @unchecked Sendable {\n$2    public convenience init() { self.init(string: "") }\n`), text);
+  const based = (text) => required(Object.entries(catalog.find((f) => f.name === name)?.bases ?? {}).reduce((t, [type, base]) => t.replace(new RegExp(`^(open class ${type}) \\{\\n(.*_stubValues.*\\n)    public init\\(\\) \\{\\}\\n`, 'm'), `$1: ${base}, @unchecked Sendable {\n$2    public convenience init() { self.init(string: "") }\n`), text));
   // The members kept by name bring the types they name, whose own members are then kept by name.
   for (let pass = 1; pass <= 4; pass++) {
     const gen = generate();

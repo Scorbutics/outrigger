@@ -348,13 +348,24 @@ namespace {
 /// casts the one it had. Blurring is most of what a page of photographs costs.
 struct KeptShadow { uint64_t a, b; int width, height; SkColor4f color; float sigma; sk_sp<SkImage> image; SkIPoint at; uint64_t used; };
 
-sk_sp<SkImage> shadow_of(const sk_sp<SkSurface> &caster, const SkColor4f &color, float sigma, SkIPoint *at) {
+sk_sp<SkImage> shadow_of(const sk_sp<SkSurface> &whole, const SkColor4f &color, float sigma, SkIPoint *at) {
     static std::mutex lock;
     static std::vector<KeptShadow> kept;
     static uint64_t clock = 0;
     constexpr size_t most = 64 << 20;
-    SkPixmap pixels;
-    if (!caster->peekPixels(&pixels)) return nullptr;
+    SkPixmap all, pixels;
+    if (!whole->peekPixels(&all)) return nullptr;
+    // Only where something is drawn: most of a photograph's own size is cropped away, or beside the screen.
+    SkIRect held = SkIRect::MakeEmpty();
+    for (int y = 0; y < all.height(); y++) {
+        const uint32_t *row = all.addr32(0, y);
+        int left = 0, right = all.width();
+        while (left < right && !row[left]) left++;
+        if (left == right) continue;
+        while (!row[right - 1]) right--;
+        held.join(SkIRect::MakeLTRB(left, y, right, y + 1));
+    }
+    if (held.isEmpty() || !all.extractSubset(&pixels, held)) return nullptr;
     const int w = pixels.width(), h = pixels.height();
     uint64_t a = 0xcbf29ce484222325, b = 0x9e3779b97f4a7c15;
     for (int y = 0; y < h; y++) {
@@ -370,7 +381,7 @@ sk_sp<SkImage> shadow_of(const sk_sp<SkSurface> &caster, const SkColor4f &color,
         for (auto &k : kept) {
             if (k.a == a && k.b == b && k.width == w && k.height == h && k.color == color && k.sigma == sigma) {
                 k.used = ++clock;
-                *at = k.at;
+                *at = k.at + held.topLeft();
                 return k.image;
             }
         }
@@ -379,12 +390,12 @@ sk_sp<SkImage> shadow_of(const sk_sp<SkSurface> &caster, const SkColor4f &color,
     const int reach = int(std::ceil(3 * sigma)) + 2;
     SkIRect subset;
     SkIPoint offset;
-    auto image = SkImages::MakeWithFilter(caster->makeImageSnapshot(), filter.get(), SkIRect::MakeWH(w, h),
+    auto image = SkImages::MakeWithFilter(whole->makeImageSnapshot(held), filter.get(), SkIRect::MakeWH(w, h),
                                           SkIRect::MakeLTRB(-reach, -reach, w + reach, h + reach), &subset, &offset);
     if (!image) return nullptr;
     image = image->makeSubset(nullptr, subset, {});
     if (!image) return nullptr;
-    *at = offset;
+    *at = offset + held.topLeft();
     std::lock_guard<std::mutex> guard(lock);
     kept.push_back({a, b, w, h, color, sigma, image, offset, ++clock});
     size_t bytes = 0;
@@ -409,7 +420,23 @@ void motu_sk_begin_shadow(motu_sk_surface *s, const float color[4], float sigma,
     // A large caster, upright and moved by whole pixels: its shadow is kept (`shadow_of`).
     if (width > 0 && height > 0 && sigma > 0 && m.isScaleTranslate() && m.getScaleX() == m.getScaleY() && m.getScaleX() > 0
         && std::abs(moved.x() - std::round(moved.x())) < 1e-3 && std::abs(moved.y() - std::round(moved.y())) < 1e-3) {
-        const SkIRect at = m.mapRect(bounds).roundOut();
+        SkIRect at = m.mapRect(bounds).roundOut();
+        // None of it where this surface draws (a page beside the one shown): what casts it is not drawn either.
+        const int reach = int(std::ceil(3 * sigma * m.getScaleX())) + 2;
+        SkRect reached = SkRect::Make(at.makeOffset(int(std::round(moved.x())), int(std::round(moved.y())))).makeOutset(reach, reach);
+        SkMatrix back;
+        if (m.invert(&back) && canvas(s)->quickReject(back.mapRect(reached))) {
+            canvas(s)->save();
+            canvas(s)->clipRect(SkRect::MakeEmpty());
+            open_layer(s);
+            return;
+        }
+        // Larger than a screen (a photograph at its own size, cropped to its frame): only what is near enough to be seen
+        // casts a shadow that is.
+        if (int64_t(at.width()) * at.height() > 2048 * 2048) {
+            SkIRect near = canvas(s)->getDeviceClipBounds().makeOffset(-int(std::round(moved.x())), -int(std::round(moved.y()))).makeOutset(reach, reach);
+            if (!at.intersect(near)) at = SkIRect::MakeXYWH(at.x(), at.y(), 1, 1);
+        }
         const int64_t area = int64_t(at.width()) * at.height();
         if (area >= 128 * 128 && area <= 4096 * 4096) {
             if (auto caster = SkSurfaces::Raster(SkImageInfo::MakeN32Premul(at.width(), at.height()))) {
@@ -653,6 +680,8 @@ bool motu_sk_draw_image_file(motu_sk_surface *s, const char *path, float x, floa
                              const float *tint, const float *tone, bool smooth, float opacity) {
     // The rect in device pixels, by the canvas's own transform.
     SkRect drawn = canvas(s)->getTotalMatrix().mapRect(SkRect::MakeXYWH(x, y, width, height));
+    // One that cannot show is not read either.
+    if (canvas(s)->quickReject(SkRect::MakeXYWH(x, y, width, height))) return true;
     auto image = decoded(path, drawn.width(), drawn.height());
     if (!image) return false;
     if (opacity <= 0 || width <= 0 || height <= 0) return true;

@@ -1,7 +1,7 @@
-// UIKit's font is Core Text's on iOS: what makes one makes the other.
+// UIKit's font is Core Text's on iOS: what makes one makes the other, and `import UIKit` brings Core Text's names.
 import AppleAdditions
 import Foundation
-import MotuCoreText
+@_exported import MotuCoreText
 
 /// A graphics font's, where UIKit's font is wanted (Splash returns it as one).
 @_disfavoredOverload

@@ -164,6 +164,37 @@ public func CTTypesetterCreateLine(_ typesetter: CTTypesetter, _ range: CFRange)
 
 public let kCTFontAttributeName: CFString = NSString(string: "NSFont"), kCTForegroundColorAttributeName: CFString = NSString(string: "NSColor"), kCTKernAttributeName: CFString = NSString(string: "NSKern")
 public let kCTParagraphStyleAttributeName: CFString = NSString(string: "NSParagraphStyle"), kCTUnderlineStyleAttributeName: CFString = NSString(string: "NSUnderline")
+/// (Text is drawn in its own colour: the context has none to give.)
+public let kCTForegroundColorFromContextAttributeName: CFString = NSString(string: "CTForegroundColorFromContext")
+
+// MARK: - Feature types and selectors (SFNTLayoutTypes, by the numbers Apple's font feature registry documents)
+
+public var kLigaturesType: Int { 1 }
+public var kLowerCaseType: Int { 37 }
+public var kUpperCaseType: Int { 38 }
+public var kNumberSpacingType: Int { 6 }
+public var kNumberCaseType: Int { 21 }
+public var kFractionsType: Int { 11 }
+public var kStylisticAlternativesType: Int { 35 }
+public var kContextualAlternatesType: Int { 36 }
+public var kVerticalPositionType: Int { 10 }
+public var kMonospacedNumbersSelector: Int { 0 }
+public var kProportionalNumbersSelector: Int { 1 }
+public var kLowerCaseNumbersSelector: Int { 0 }
+public var kUpperCaseNumbersSelector: Int { 1 }
+public var kCommonLigaturesOnSelector: Int { 2 }
+public var kCommonLigaturesOffSelector: Int { 3 }
+public var kDefaultLowerCaseSelector: Int { 0 }
+public var kLowerCaseSmallCapsSelector: Int { 1 }
+public var kDefaultUpperCaseSelector: Int { 0 }
+public var kUpperCaseSmallCapsSelector: Int { 1 }
+public var kNoFractionsSelector: Int { 0 }
+public var kVerticalFractionsSelector: Int { 1 }
+public var kDiagonalFractionsSelector: Int { 2 }
+public var kNormalPositionSelector: Int { 0 }
+public var kSuperiorsSelector: Int { 1 }
+public var kInferiorsSelector: Int { 2 }
+public var kOrdinalsSelector: Int { 3 }
 
 // MARK: - Fonts an app registers as it runs
 

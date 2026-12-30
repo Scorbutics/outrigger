@@ -20,7 +20,7 @@ public enum PNG {
         }
         var size = compressBound(uLong(raw.count))
         var deflated = [UInt8](repeating: 0, count: Int(size))
-        _ = compress2(&deflated, &size, raw, uLong(raw.count), 6)
+        _ = compress2(&deflated, &size, raw, uLong(raw.count), 1)
         deflated.removeSubrange(Int(size)...)
 
         var png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])

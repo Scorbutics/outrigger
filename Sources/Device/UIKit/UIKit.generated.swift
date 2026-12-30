@@ -4672,12 +4672,12 @@ open class UIColor: NSObject, @unchecked Sendable { public required convenience 
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { UIColor() } }
-    public init(white: CGFloat, alpha: CGFloat) { super.init(); Behaviour.call("UIKit.UIColor.init(white:alpha:)", [self, white, alpha]) }
-    public init(hue: CGFloat, saturation: CGFloat, brightness: CGFloat, alpha: CGFloat) { super.init(); Behaviour.call("UIKit.UIColor.init(hue:saturation:brightness:alpha:)", [self, hue, saturation, brightness, alpha]) }
-    public init(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) { super.init(); Behaviour.call("UIKit.UIColor.init(red:green:blue:alpha:)", [self, red, green, blue, alpha]) }
-    public init(displayP3Red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) { super.init(); Behaviour.call("UIKit.UIColor.init(displayP3Red:green:blue:alpha:)", [self, displayP3Red, green, blue, alpha]) }
-    public init(cgColor: CGColor) { super.init(); _stubValues.set("UIColor.cgColor", cgColor as CGColor); Behaviour.call("UIKit.UIColor.init(cgColor:)", [self, cgColor]) }
-    public init(patternImage image: UIImage) { super.init(); Behaviour.call("UIKit.UIColor.init(patternImage:)", [self, image]) }
+    public required init(white: CGFloat, alpha: CGFloat) { super.init(); Behaviour.call("UIKit.UIColor.init(white:alpha:)", [self, white, alpha]) }
+    public required init(hue: CGFloat, saturation: CGFloat, brightness: CGFloat, alpha: CGFloat) { super.init(); Behaviour.call("UIKit.UIColor.init(hue:saturation:brightness:alpha:)", [self, hue, saturation, brightness, alpha]) }
+    public required init(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) { super.init(); Behaviour.call("UIKit.UIColor.init(red:green:blue:alpha:)", [self, red, green, blue, alpha]) }
+    public required init(displayP3Red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) { super.init(); Behaviour.call("UIKit.UIColor.init(displayP3Red:green:blue:alpha:)", [self, displayP3Red, green, blue, alpha]) }
+    public required init(cgColor: CGColor) { super.init(); _stubValues.set("UIColor.cgColor", cgColor as CGColor); Behaviour.call("UIKit.UIColor.init(cgColor:)", [self, cgColor]) }
+    public required init(patternImage image: UIImage) { super.init(); Behaviour.call("UIKit.UIColor.init(patternImage:)", [self, image]) }
     open class var black: UIColor { get { Stub.statics.get("UIColor.black", "UIKit.UIColor.black", Behaviour.value("UIKit.UIColor.black", [])) } }
     open class var darkGray: UIColor { get { Stub.statics.get("UIColor.darkGray", "UIKit.UIColor.darkGray", Behaviour.value("UIKit.UIColor.darkGray", [])) } }
     open class var lightGray: UIColor { get { Stub.statics.get("UIColor.lightGray", "UIKit.UIColor.lightGray", Behaviour.value("UIKit.UIColor.lightGray", [])) } }
