@@ -27,7 +27,13 @@ enum Paint {
             guard let blur = item.blur else {
                 rest.removeFirst()
                 guard let projection = item.projection else {
-                    canvas.clipped(to: paths(item.clips)) { draw(item, on: canvas, fonts: fonts) }
+                    // Those after it in the very same clips are drawn in them too: a gauge is hundreds of strokes in one circle.
+                    let with = item.clips?.isEmpty == false ? rest.prefix { $0.clips == item.clips && $0.blends == nil && $0.blur == nil && $0.projection == nil } : []
+                    rest.removeFirst(with.count)
+                    canvas.clipped(to: paths(item.clips)) {
+                        draw(item, on: canvas, fonts: fonts)
+                        for next in with { draw(next, on: canvas, fonts: fonts) }
+                    }
                     continue
                 }
                 // Drawn in the clips that are seen in perspective with it, in those that are not.
