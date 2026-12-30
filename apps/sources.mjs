@@ -24,6 +24,8 @@ export function linuxSource(text, { beside = false } = {}) {
   text = text.replace(/@(?:IBOutlet|IBInspectable|IBDesignable|IBAction|IBSegueAction|NSApplicationMain)\b[ \t]*/g, '');
   // Colours and pictures written by Xcode's editor (UIKit's Everyday.swift).
   text = text.replace(/#colorLiteral\s*\(/g, 'UIColor._literal(').replace(/#imageLiteral\s*\(/g, 'UIImage._literal(');
+  // SwiftData's `@Model` makes a stored `let` with a value of its own one the initializer can set; no macro here can.
+  if (/@Model\b/.test(text)) text = text.replace(/^( {4}|\t)((?:(?:public|private|internal|fileprivate) )?)let (\w+)(?=\s*(?::[^\n={]+)?=)/gm, (whole, space, access, name) => new RegExp(`\\bself\\.${name}\\s*=(?!=)`).test(text) ? `${space}${access}var ${name}` : whole);
   // swift-crypto, by its own name: CryptoKit is it here.
   text = text.replace(/^(\s*(?:@\w+\s+)*import\s+)Crypto\b/gm, '$1CryptoKit').replace(/(?<![\w.])Crypto\.(?=[A-Z])/g, 'CryptoKit.');
   // A sum worked out from its text: Foundation has none on Linux.

@@ -37,7 +37,8 @@ extension Renderer {
             motu_lab_random_reset()
             let slot = Slot(name: Phone.appSlot, target: entry, island: island, seed: [:])
             slot.touches = true
-            slot.view = try Phone.view(of: island, from: start, emitter(for: Phone.appSlot))
+            slot.settings = Self.asTheAppSays(nil)
+            slot.view = Self.under(slot.settings, try Phone.view(of: island, from: start, emitter(for: Phone.appSlot)))
             slots[key] = slot
             if let live, live.key == key { live.forceFrame() }
         case "state", "answer":
