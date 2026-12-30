@@ -181,6 +181,10 @@ struct UIKitHost: View {
                 UIKitDrawn(object: object, fits: nil, updates: made.updates)
             }
         }
+            .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { place in
+                let view = object as? UIView ?? (object as? UIViewController)?.viewIfLoaded
+                view?._stubValues.set("motu.place", place)
+            }
             .onAppear {
                 if edits { isShown = true }
                 guard let controller = object as? UIViewController else { return }

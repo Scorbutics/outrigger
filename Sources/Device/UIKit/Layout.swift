@@ -202,6 +202,7 @@ extension UIView {
 /// Where views are in each other. (Where SwiftUI put the topmost one is not known here: it is at the screen's corner.)
 @MainActor enum UIKitGeometry {
     /// Where the view's own coordinates start, in its topmost view's.
+    /// (A view SwiftUI holds has none over it: SwiftUI says where in the window it is.)
     static func origin(_ view: UIView?) -> CGPoint {
         var at = CGPoint.zero, next = view
         while let v = next, let over = v.superview {
@@ -209,6 +210,7 @@ extension UIView {
             at.x += v.frame.minX - shift.x; at.y += v.frame.minY - shift.y
             next = over
         }
+        if let place = next?._stubValues.stored("motu.place") as? CGPoint { at.x += place.x; at.y += place.y }
         return at
     }
 

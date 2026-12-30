@@ -68,6 +68,40 @@ import Foundation
         (controller._stubValues.stored("UIViewController.presenting") as? Weak<UIViewController>)?.object
     }
 
+    /// The popover's where the app asked for a popover, the sheet's otherwise.
+    static func presentation(of controller: UIViewController, popover: Bool) -> UIPresentationController? {
+        let isPopover = controller.modalPresentationStyle == .popover
+        if popover, !isPopover { return nil }
+        if let kept = controller._stubValues.stored("motu.presentation") as? UIPresentationController, kept is UIPopoverPresentationController == isPopover { return kept }
+        let made: UIPresentationController = isPopover ? UIPopoverPresentationController() : UISheetPresentationController()
+        made._stubValues.set("UIPresentationController.presentedViewController", controller)
+        controller._stubValues.set("motu.presentation", made)
+        return made
+    }
+
+    /// Where a popover points, in the window; none where it is shown as a sheet, as an iPhone shows it unless its delegate says no.
+    public static func popover(of controller: UIViewController, isCompact: Bool) -> CGRect? {
+        guard controller.modalPresentationStyle == .popover, let popover = presentation(of: controller, popover: true) as? UIPopoverPresentationController else { return nil }
+        if isCompact {
+            guard let delegate = popover.delegate, delegate.adaptivePresentationStyle(for: popover, traitCollection: controller.traitCollection) == .none || delegate.adaptivePresentationStyle(for: popover) == .none else { return nil }
+        }
+        guard let view = popover.sourceView ?? popover.sourceItem as? UIView else { return nil }
+        return view.convert(popover.sourceRect.isNull ? view.bounds : popover.sourceRect, to: nil)
+    }
+
+    /// Put away by a touch outside, or dragged down: its delegate may keep it, and is told.
+    public static func putAway(_ controller: UIViewController) {
+        guard let shown = controller.presentedViewController else { return }
+        let presentation = presentation(of: shown, popover: false), delegate = presentation?.delegate
+        if let presentation, let delegate {
+            guard delegate.presentationControllerShouldDismiss(presentation) else { return delegate.presentationControllerDidAttemptToDismiss(presentation) }
+            if let popover = presentation as? UIPopoverPresentationController, let own = delegate as? any UIPopoverPresentationControllerDelegate, !own.popoverPresentationControllerShouldDismissPopover(popover) { return }
+            delegate.presentationControllerWillDismiss(presentation)
+        }
+        dismiss(controller)
+        if let presentation { delegate?.presentationControllerDidDismiss(presentation) }
+    }
+
     static func add(_ action: UIAlertAction, to alert: UIAlertController) { alert._stubValues.set("UIAlertController.actions", alert.actions + [action]) }
 
     static func addField(to alert: UIAlertController, _ configure: ((UITextField) -> Void)?) {

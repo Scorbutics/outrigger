@@ -174,6 +174,14 @@ enum Behaviour {
             return (Arguments.get(arguments, 0, UIViewController.self)?._stubValues.stored("UIViewController.parent") as? Weak<UIViewController>)?.object
         case "UIKit.UIViewController.presentingViewController":
             return Arguments.get(arguments, 0, UIViewController.self).flatMap { controller in MainActor.assumeIsolated { UIKitWindow.presenting(controller) } }
+        // What a controller to be presented is presented with: kept, for the app says there where a popover points.
+        case "UIKit.UIViewController.presentationController", "UIKit.UIViewController.popoverPresentationController":
+            guard let controller = Arguments.get(arguments, 0, UIViewController.self) else { return nil }
+            return MainActor.assumeIsolated { UIKitWindow.presentation(of: controller, popover: symbol.hasSuffix("popoverPresentationController")) }
+        case "UIKit.UIAdaptivePresentationControllerDelegate.presentationControllerShouldDismiss(_:)", "UIKit.UIPopoverPresentationControllerDelegate.popoverPresentationControllerShouldDismissPopover(_:)": return true
+        case "UIKit.UIAdaptivePresentationControllerDelegate.adaptivePresentationStyle(for:)", "UIKit.UIAdaptivePresentationControllerDelegate.adaptivePresentationStyle(for:traitCollection:)": return UIModalPresentationStyle.automatic
+        case "UIKit.UIPopoverPresentationController.permittedArrowDirections": return UIPopoverArrowDirection.any
+        case "UIKit.UIPopoverPresentationController.sourceRect": return CGRect.null
         case "UIKit.UIViewController.viewIfLoaded":
             return Arguments.get(arguments, 0, UIViewController.self)?._stubValues.stored("UIViewController.view") as? UIView
         case "UIKit.UIViewController.view":
@@ -182,16 +190,36 @@ enum Behaviour {
             return MainActor.assumeIsolated {
                 controller.loadView()
                 if let own = controller._stubValues.stored("UIViewController.view") as? UIView {
+                    own._stubValues.set("UIView.controller", Weak(controller))
                     controller.viewDidLoad()
                     return own
                 }
                 let made: UIView? = UIView()
                 made!._stubValues.set("UIView.controller", Weak(controller))
+                // The window's root fills it.
+                if controller === UIKitWindow.root { made!._stubValues.set("UIView.frame", CGRect(origin: .zero, size: DeviceScreen.size)) }
                 controller._stubValues.set("UIViewController.view", made)
                 controller.viewDidLoad()
                 return controller._stubValues.stored("UIViewController.view") as? UIView
             }
         case "UIKit.UIView.isUserInteractionEnabled": return true
+        // Who is asked next: a view's controller, else what it is in, up to the window; what SwiftUI holds is in the root's.
+        case "UIKit.UIResponder.next":
+            return MainActor.assumeIsolated { () -> UIResponder? in
+                switch arguments.first {
+                case let window as UIWindow: return window.windowScene ?? UIApplication.shared
+                case let view as UIView:
+                    if let controller = view.motuController { return controller }
+                    return view.superview ?? UIKitWindow.root
+                case let controller as UIViewController:
+                    let window = UIApplication.shared.windows.first
+                    if controller === UIKitWindow.root { return window }
+                    return controller.viewIfLoaded?.superview ?? controller.parent ?? UIKitWindow.presenting(controller) ?? window
+                case is UIScene: return UIApplication.shared
+                case let app as UIApplication: return app.delegate as? UIResponder
+                default: return nil
+                }
+            }
         case "UIKit.UIView.convert(_:to:)", "UIKit.UIView.convert(_:from:)", "UIKit.UIView.point(inside:with:)", "UIKit.UIView.hitTest(_:with:)", "UIKit.UIView.isDescendant(of:)", "UIKit.UIView.viewWithTag(_:)",
              "UIKit.UIScreen.coordinateSpace", "UIKit.UIScreen.fixedCoordinateSpace", "UIKit.UIWindowScene.coordinateSpace":
             return MainActor.assumeIsolated { UIKitGeometry.value(symbol.dropFirst("UIKit.".count), arguments) }

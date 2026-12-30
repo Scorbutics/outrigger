@@ -202,4 +202,48 @@ final class DrawingTests: XCTestCase {
         XCTAssertNil(root.presentedViewController)
         XCTAssertNil(held.presentedViewController)
     } }
+
+    /// An iPhone shows a popover as a sheet, unless its delegate says no: then it points at its source, in the window.
+    func testAPopoverPointsWhereItsSourceIs() { MainActor.assumeIsolated {
+        final class Delegate: NSObject, UIPopoverPresentationControllerDelegate {
+            var stays = true, gone = 0
+            func adaptivePresentationStyle(for controller: UIPresentationController, traitCollection: UITraitCollection) -> UIModalPresentationStyle { .none }
+            func popoverPresentationControllerShouldDismissPopover(_ popover: UIPopoverPresentationController) -> Bool { !stays }
+            func presentationControllerDidDismiss(_ controller: UIPresentationController) { gone += 1 }
+        }
+        let root = UIKitWindow.open(), menu = UIViewController(), source = UIView(frame: CGRect(x: 0, y: 0, width: 40, height: 30)), delegate = Delegate()
+        // SwiftUI holds the view, and says where.
+        source._stubValues.set("motu.place", CGPoint(x: 100, y: 200))
+        XCTAssertEqual(source.convert(source.bounds, to: nil), CGRect(x: 100, y: 200, width: 40, height: 30))
+        XCTAssertNil(menu.popoverPresentationController)
+        menu.modalPresentationStyle = .popover
+        let popover = menu.popoverPresentationController
+        XCTAssertNotNil(popover)
+        XCTAssertTrue(popover === menu.popoverPresentationController)
+        popover?.sourceView = source
+        XCTAssertNil(UIKitWindow.popover(of: menu, isCompact: true))
+        XCTAssertEqual(UIKitWindow.popover(of: menu, isCompact: false), CGRect(x: 100, y: 200, width: 40, height: 30))
+        popover?.delegate = delegate
+        popover?.sourceRect = CGRect(x: 5, y: 5, width: 1, height: 1)
+        XCTAssertEqual(UIKitWindow.popover(of: menu, isCompact: true), CGRect(x: 105, y: 205, width: 1, height: 1))
+        root.present(menu, animated: true)
+        UIKitWindow.putAway(root)
+        XCTAssertTrue(root.presentedViewController === menu)
+        delegate.stays = false
+        UIKitWindow.putAway(root)
+        XCTAssertNil(root.presentedViewController)
+        XCTAssertEqual(delegate.gone, 1)
+    } }
+
+    /// Up from a view to who can present: how UIKit code finds a controller.
+    func testAViewsRespondersLeadToItsController() { MainActor.assumeIsolated {
+        let root = UIKitWindow.open(), page = UIViewController(), held = UIView(), inner = UIView()
+        page.view.addSubview(inner)
+        XCTAssertTrue(inner.next === page.view)
+        XCTAssertTrue(page.view.next === page)
+        // SwiftUI holds this one: nothing is over it but the window's root.
+        XCTAssertTrue(held.next === root)
+        XCTAssertTrue(root.next is UIWindow)
+        XCTAssertTrue(UIApplication.shared.windows.first?.next is UIWindowScene)
+    } }
 }
