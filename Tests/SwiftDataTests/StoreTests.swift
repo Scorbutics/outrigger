@@ -21,6 +21,18 @@ import XCTest
 }
 
 final class StoreTests: XCTestCase {
+    /// What an app inserts is saved without being asked, and whoever listens to the store hears of it once.
+    @MainActor func testSavesByItselfAndSaysSo() async throws {
+        let context = try ModelContainer(for: Trip.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true)).mainContext
+        let told = expectation(forNotification: Notification.Name("NSPersistentStoreRemoteChangeNotification"), object: nil)
+        context.insert(Trip(name: "Lisbon", days: 5))
+        context.insert(Trip(name: "Oslo", days: 3))
+        XCTAssertTrue(context.hasChanges)
+        await fulfillment(of: [told], timeout: 5)
+        XCTAssertFalse(context.hasChanges)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Trip>()), 2)
+    }
+
     func testInsertFetchSortFilterCountDelete() throws { try MainActor.assumeIsolated {
         let container = try ModelContainer(for: Trip.self, Stop.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let context = container.mainContext

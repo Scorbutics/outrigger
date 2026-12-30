@@ -302,7 +302,7 @@ public final class ModelContext: Equatable, Observable {
     public init(_ container: ModelContainer) { self.container = container }
 
     public var hasChanges: Bool {
-        registrar.access(self, keyPath: \.generation)
+        registrar.access(self, keyPath: \.pending)
         return pending > 0
     }
     /// What was inserted and deleted since the last save. (A change to a model is not told: SwiftData's would list it.)
@@ -353,14 +353,29 @@ public final class ModelContext: Equatable, Observable {
         for model in try fetch(FetchDescriptor(predicate: predicate)) { delete(model) }
     }
 
+    /// Told before and after each save, the context's own too.
+    public static let willSave = Notification.Name("SwiftData.ModelContext.willSave")
+    public static let didSave = Notification.Name("SwiftData.ModelContext.didSave")
+
     public func save() throws {
-        registrar.withMutation(of: self, keyPath: \.generation) {
+        settle()
+        registrar.withMutation(of: self, keyPath: \.generation) { generation += 1 }
+    }
+
+    /// What was changed is kept, and whoever listens to the store is told: SwiftData's is a Core Data store, which
+    /// posts its remote change (framna-dk/SwiftDataDecoupled reads its entries again on it).
+    private func settle() {
+        guard pending > 0 else { return }
+        NotificationCenter.default.post(name: Self.willSave, object: self)
+        registrar.withMutation(of: self, keyPath: \.pending) {
             pending = 0
             insertedModelsArray = []
             deletedModelsArray = []
-            generation += 1
         }
+        NotificationCenter.default.post(name: Self.didSave, object: self)
+        NotificationCenter.default.post(name: Notification.Name("NSPersistentStoreRemoteChangeNotification"), object: nil)
     }
+    private var isSettling = false
 
     /// The changes made in the block, then saved.
     public func transaction(block: () throws -> Void) throws {
@@ -417,9 +432,19 @@ public final class ModelContext: Equatable, Observable {
 
     private func changing(_ body: () -> Void) {
         registrar.withMutation(of: self, keyPath: \.generation) {
-            body()
-            generation += 1
-            pending += 1
+            registrar.withMutation(of: self, keyPath: \.pending) {
+                body()
+                generation += 1
+                pending += 1
+            }
+        }
+        // It saves by itself once the event is done with.
+        guard autosaveEnabled, !isSettling else { return }
+        isSettling = true
+        nonisolated(unsafe) let context = self
+        DispatchQueue.main.async {
+            context.isSettling = false
+            if context.autosaveEnabled { context.settle() }
         }
     }
 
