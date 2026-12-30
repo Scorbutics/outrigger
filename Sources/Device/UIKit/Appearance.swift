@@ -1,6 +1,6 @@
 // A class's appearance proxy: one object, the same each time it is asked for, which keeps what the app sets on
 // it. What motu's SwiftUI draws in place of the bar reads it (UITabBar's `isHidden`, which apps with a bar of
-// their own set, and its colours; UINavigationBar's title colours and background); other appearances are kept and change nothing that is drawn.
+// their own set, and its colours; UINavigationBar's title colours, fonts and background); other appearances are kept and change nothing that is drawn.
 import AppleStubs
 
 extension UIAppearance where Self: UIView {
@@ -35,13 +35,16 @@ extension UINavigationBar {
     /// What the app said of every navigation bar, at the scroll edge or with content under it: iOS 15's appearances, which
     /// go before the attributes set on the bar itself. With no scroll edge appearance, that one is the standard one with
     /// no background, as UIKit documents.
-    public static func motuLook(atScrollEdge: Bool) -> (title: UIColor?, largeTitle: UIColor?, background: UIColor?) {
-        guard let bar = Stub.statics.stored("UINavigationBar.appearance") as? UINavigationBar else { return (nil, nil, nil) }
+    public static func motuLook(atScrollEdge: Bool) -> (title: UIColor?, largeTitle: UIColor?, titleFont: UIFont?, largeTitleFont: UIFont?, background: UIColor?) {
+        guard let bar = Stub.statics.stored("UINavigationBar.appearance") as? UINavigationBar else { return (nil, nil, nil, nil, nil) }
         func own(_ key: String) -> UINavigationBarAppearance? {
             bar._stubValues.stored("UINavigationBar." + key) as? UINavigationBarAppearance
         }
         func color(_ holder: StubValues?, _ key: String) -> UIColor? {
             (holder?.stored(key) as? [NSAttributedString.Key: Any])?[.foregroundColor] as? UIColor
+        }
+        func font(_ holder: StubValues?, _ key: String) -> UIFont? {
+            (holder?.stored(key) as? [NSAttributedString.Key: Any])?[.font] as? UIFont
         }
         let edge = atScrollEdge ? own("scrollEdgeAppearance") : nil
         let look = edge ?? own("standardAppearance")
@@ -49,9 +52,13 @@ extension UINavigationBar {
         guard let look else {
             return (color(bar._stubValues, "UINavigationBar.titleTextAttributes"),
                     color(bar._stubValues, "UINavigationBar.largeTitleTextAttributes"),
+                    font(bar._stubValues, "UINavigationBar.titleTextAttributes"),
+                    font(bar._stubValues, "UINavigationBar.largeTitleTextAttributes"),
                     atScrollEdge ? nil : bar._stubValues.stored("UINavigationBar.barTintColor") as? UIColor)
         }
         return (color(look._stubValues, "UINavigationBarAppearance.titleTextAttributes"),
-                color(look._stubValues, "UINavigationBarAppearance.largeTitleTextAttributes"), background)
+                color(look._stubValues, "UINavigationBarAppearance.largeTitleTextAttributes"),
+                font(look._stubValues, "UINavigationBarAppearance.titleTextAttributes"),
+                font(look._stubValues, "UINavigationBarAppearance.largeTitleTextAttributes"), background)
     }
 }

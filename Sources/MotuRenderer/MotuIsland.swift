@@ -45,6 +45,7 @@ public struct MotuIsland {
                 _HeadlessNavigationBar.look = { atScrollEdge in
                     let look = UINavigationBar.motuLook(atScrollEdge: atScrollEdge)
                     return .init(titleColor: look.title.map { Color(uiColor: $0) }, largeTitleColor: look.largeTitle.map { Color(uiColor: $0) },
+                                 titleFont: look.titleFont.map { Font($0) }, largeTitleFont: look.largeTitleFont.map { Font($0) },
                                  background: look.background.map { Color(uiColor: $0) })
                 }
                 let root = UIKitWindow.open()

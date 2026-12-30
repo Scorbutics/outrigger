@@ -280,7 +280,7 @@ for framework in stubbed {
 // A picked photo is loaded as a Transferable; SwiftUI re-exports the module.
 for name in ["PhotosUI", "SwiftUI"] { package.targets.first { $0.name == name }?.dependencies.append("CoreTransferable") }
 // What a framework's hand-written part needs beyond its generated one: an audio session.
-for (name, other) in [("CoreHaptics", "AVFAudio"), ("Network", "Security"), ("CloudKit", "UIKit")] { package.targets.first { $0.name == name }?.dependencies.append(.target(name: other)) }
+for (name, other) in [("UIKit", "MotuCoreText"), ("CoreHaptics", "AVFAudio"), ("Network", "Security"), ("CloudKit", "UIKit")] { package.targets.first { $0.name == name }?.dependencies.append(.target(name: other)) }
 // SwiftData, done for real (kind C: docs/proposals/ios-coredata-swiftdata.md): an in-memory store behind
 // SwiftData's API, its @Model a macro of its own, its views' parts (@Query, .modelContainer) over SwiftUI.
 package.targets.append(.macro(name: "SwiftDataMacros", dependencies: [
@@ -289,7 +289,7 @@ package.targets.append(.macro(name: "SwiftDataMacros", dependencies: [
 ], path: "Sources/Device/SwiftDataMacros"))
 package.targets.append(.target(name: "SwiftData", dependencies: ["AppleAdditions", "SwiftDataMacros", "SwiftUI", "Observation", "AppleStubs"], path: "Sources/Device/SwiftData"))
 package.products.append(.library(name: "SwiftData", targets: ["SwiftData"]))
-package.targets.append(.testTarget(name: "EverydayTests", dependencies: ["Accelerate", "AppleAdditions", "CloudKit", "Compression", "CoreMedia", "HealthKit", "MotuCoreText", "MotuImageIO", "Network", "Security", "SQLite3", "SwiftData"]))
+package.targets.append(.testTarget(name: "EverydayTests", dependencies: ["Accelerate", "AppleAdditions", "CloudKit", "MotuCommonCrypto", "Compression", "CoreMedia", "HealthKit", "MotuCoreText", "MotuImageIO", "Network", "Security", "SQLite3", "SwiftData"]))
 package.targets.append(.testTarget(name: "SwiftDataTests", dependencies: ["SwiftData"]))
 // The keychain, in memory, and the system's random bytes (Sources/Device/Security).
 package.targets.append(.target(name: "Compression", dependencies: ["CMotuZ"], path: "Sources/Device/Compression"))

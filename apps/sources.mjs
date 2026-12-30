@@ -36,6 +36,7 @@ export function linuxSource(text, { beside = false } = {}) {
   text = text.replace(/\s+as\s+CTFont\b/g, '._ctFont');
   // Darwin's own names are AppleAdditions' (Darwin.swift); the rest of its C library is Linux's.
   text = text.replace(/^(\s*import\s+)Darwin(?:\.[\w.]+)?[ \t]*$/gm, '$1Glibc');
+  text = text.replace(/(?<![\w.])Darwin\.socket(?=\()/g, 'AppleAdditions.socket');
   text = text.replace(/(?<![\w.])Darwin\.(?=[a-z_])/g, 'Glibc.');
   // Threads by Linux's names: a mutex's kinds are an Int32 to what takes one, and a turn is yielded so.
   text = text.replace(/(?<![\w.])PTHREAD_MUTEX_(NORMAL|RECURSIVE|ERRORCHECK|DEFAULT)\b/g, 'Int32(Glibc.PTHREAD_MUTEX_$1)').replace(/(?<![\w.])pthread_yield_np\(/g, 'sched_yield(');
@@ -97,6 +98,8 @@ export function linuxSource(text, { beside = false } = {}) {
   text = text.replace(/(?<=[\w)])\s+as([!?])\s+(NSFetchRequest<[\w.]+>)(\??)/g, (_, how, type, optional) => `.retyped() as ${type}${how === '?' ? '?' : optional}`);
   // Linux's CGFloat has a static abs, which hides Swift's in an extension of it.
   if (/\bextension\s+CGFloat\b/.test(text)) text = text.replace(/(?<![\w.])abs\(/g, 'Swift.abs(');
+  // swift-numerics gives numbers a `pow` of their own, which hides the C library's in an extension of theirs.
+  if (/\bextension\s+(?:Double|Float|CGFloat)\b/.test(text)) text = text.replace(/(?<![\w.]|func )pow\(/g, 'Foundation.pow(');
   // A scoped import does not win over an overload: these are called by their module.
   text = text.replace(/(?<![\w.])(CFDataCreateMutable|CFNumberGetType|CFStringConvertEncodingToNSStringEncoding|CFDataGetBytePtr|CFDataGetLength|CFURLCreateWithString|sysctlbyname|CFAbsoluteTimeGetCurrent|CFNotificationCenter(?:Get(?:DarwinNotify|Local)Center|AddObserver|RemoveObserver|RemoveEveryObserver|PostNotification))(?=\s*\()/g, 'AppleAdditions.$1').replace(/(?<![\w.])NSURLAuthenticationMethodClientCertificate\b/g, 'AppleAdditions.$&');
   // Declared by LinkPresentation, which UIKit is not made with here: only the share sheet calls it.

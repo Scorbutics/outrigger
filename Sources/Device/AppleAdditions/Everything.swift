@@ -140,6 +140,25 @@ private func add<T: FixedWidthInteger>(_ n: T, _ to: UnsafeMutablePointer<T>!) -
 @discardableResult public func OSAtomicAdd32(_ n: Int32, _ value: UnsafeMutablePointer<Int32>!) -> Int32 { add(n, value) }
 @discardableResult public func OSAtomicAdd64(_ n: Int64, _ value: UnsafeMutablePointer<Int64>!) -> Int64 { add(n, value) }
 
+private func swap<T: FixedWidthInteger>(_ old: T, _ new: T, _ at: UnsafeMutablePointer<T>!) -> Bool { atoms.withLock { guard at.pointee == old else { return false }; at.pointee = new; return true } }
+public func OSAtomicCompareAndSwap32(_ old: Int32, _ new: Int32, _ value: UnsafeMutablePointer<Int32>!) -> Bool { swap(old, new, value) }
+public func OSAtomicCompareAndSwap32Barrier(_ old: Int32, _ new: Int32, _ value: UnsafeMutablePointer<Int32>!) -> Bool { swap(old, new, value) }
+public func OSAtomicCompareAndSwap64(_ old: Int64, _ new: Int64, _ value: UnsafeMutablePointer<Int64>!) -> Bool { swap(old, new, value) }
+public func OSAtomicCompareAndSwap64Barrier(_ old: Int64, _ new: Int64, _ value: UnsafeMutablePointer<Int64>!) -> Bool { swap(old, new, value) }
+
+public struct __CFByteOrder: RawRepresentable, Sendable { public var rawValue: UInt32; public init(rawValue: UInt32) { self.rawValue = rawValue } }
+public let CFByteOrderUnknown = __CFByteOrder(rawValue: 0), CFByteOrderLittleEndian = __CFByteOrder(rawValue: 1), CFByteOrderBigEndian = __CFByteOrder(rawValue: 2)
+public func CFByteOrderGetCurrent() -> UInt32 { 1.littleEndian == 1 ? 1 : 2 }
+
+extension Unmanaged {
+    /// There are no pools: what was to go with one is kept.
+    public func autorelease() -> Unmanaged<Instance> { self }
+}
+extension NSObjectProtocol {
+    /// Nothing is found by name.
+    @discardableResult public func perform(_ selector: Selector!) -> Unmanaged<AnyObject>! { nil }
+}
+
 /// An object's class by name, kept for good: what is asked for once is asked for again.
 private nonisolated(unsafe) var classNames: [String: UnsafePointer<CChar>] = [:]
 public func object_getClassName(_ object: Any?) -> UnsafePointer<CChar> {

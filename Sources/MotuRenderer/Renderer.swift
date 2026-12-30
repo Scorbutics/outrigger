@@ -99,10 +99,10 @@ final class Renderer {
             if let knobs { Knobs.set(knobs) }
             _ = Witnesses.take()
             let slot = Slot(name: name, target: target, island: island, seed: seed)
-            slot.settings = settings
+            slot.settings = Self.asTheAppSays(settings)
             // The lab's random stream from its seed: what the app draws at random is the oracle's.
             motu_lab_random_reset()
-            slot.view = Self.under(settings, try island.make(Seed(seed), emitter(for: name)))
+            slot.view = Self.under(slot.settings, try island.make(Seed(seed), emitter(for: name)))
             if let spec = msg["screen"] as? [String: Any] {
                 let screen = try screenFor(spec, conn: conn, placing: key)
                 slot.screen = screen
@@ -194,6 +194,15 @@ final class Renderer {
         guard let screen = slot.screen, let place = slot.place else { return }
         screen.views[place] = nil
         if !slots.values.contains(where: { $0.screen === screen }) { screens[screen.id] = nil }
+    }
+
+    /// An app whose Info.plist says light or dark (`UIUserInterfaceStyle`) is so whatever the phone is (UIKit's documentation;
+    /// motu's critterclan, run 52649427181: dark on a light phone).
+    static func asTheAppSays(_ settings: Settings?, _ style: Any? = Bundle.main.object(forInfoDictionaryKey: "UIUserInterfaceStyle")) -> Settings? {
+        guard let style = (style as? String)?.lowercased(), ["light", "dark"].contains(style) else { return settings }
+        var own = settings ?? Settings()
+        own.colorScheme = style
+        return own
     }
 
     /// The view under the phone's settings, in the engine's environment as a platform host puts the

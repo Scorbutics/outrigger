@@ -12,6 +12,8 @@ import { parsePlist, walk } from './xcode.mjs';
 const git = (...a) => new Promise((done, fail) => execFile('git', a, { timeout: 120000, maxBuffer: 1 << 26, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1' } }, (e, out) => (e ? fail(new Error(String(e.message).split('\n').slice(0, 2).join(' '))) : done(out))));
 const normal = (url) => url.replace(/^git@github\.com:/, 'https://github.com/').replace(/\.git$/, '').replace(/\/$/, '');
 const key = (url) => normal(url).toLowerCase();
+/** A package that only carries a built library, and the sources of the same versions beside it. */
+const inSource = { 'https://github.com/airbnb/lottie-spm': 'https://github.com/airbnb/lottie-ios' };
 const parts = (v) => v.replace(/^v/, '').split(/[.+-]/).slice(0, 3).map(Number);
 const compare = (a, b) => { const [x, y] = [parts(a), parts(b)]; for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0); return 0; };
 
@@ -151,7 +153,10 @@ export async function packageModules(root, projects, cache) {
   const modules = new Map(), without = new Map(), macros = new Map(), pins = new Map(), queue = [];
   walkResolved(root, pins);
   const seen = new Set(), traits = new Map();
-  const want = (url, need) => { traits.set(key(url), [...traits.get(key(url)) ?? [], ...need.traits ?? []]); if (!seen.has(key(url))) { seen.add(key(url)); queue.push([url, need]); } };
+  const want = (from, asked) => {
+    const url = inSource[key(from)] ?? from, need = url !== from && pins.has(`${key(from)} version`) ? { exact: pins.get(`${key(from)} version`) } : asked;
+    traits.set(key(url), [...traits.get(key(url)) ?? [], ...need.traits ?? []]); if (!seen.has(key(url))) { seen.add(key(url)); queue.push([url, need]); }
+  };
   for (const p of projects) for (const o of Object.values(parsePlist(readFileSync(join(p, 'project.pbxproj'), 'utf8')).objects)) {
     if (o.isa !== 'XCRemoteSwiftPackageReference') continue;
     const r = o.requirement ?? {};
@@ -215,7 +220,7 @@ function walkResolved(root, pins) {
   const visit = (dir) => { for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
     if (e.isDirectory() && e.name !== '.git' && e.name !== 'Pods') visit(p);
-    else if (e.isFile() && e.name === 'Package.resolved') { const j = JSON.parse(readFileSync(p, 'utf8')); for (const x of j.pins ?? j.object?.pins ?? []) { const url = x.location ?? x.repositoryURL; if (url && x.state?.revision) pins.set(key(url), x.state.revision); } }
+    else if (e.isFile() && e.name === 'Package.resolved') { const j = JSON.parse(readFileSync(p, 'utf8')); for (const x of j.pins ?? j.object?.pins ?? []) { const url = x.location ?? x.repositoryURL; if (url && x.state?.revision) pins.set(key(url), x.state.revision); if (url && x.state?.version) pins.set(`${key(url)} version`, x.state.version); } }
   } };
   visit(root);
 }

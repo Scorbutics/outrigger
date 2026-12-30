@@ -178,6 +178,19 @@ enum Behaviour {
         // The version the engine is measured against (oracle/).
         case "UIKit.UIDevice.systemName": return "iOS"
         case "UIKit.UIDevice.systemVersion": return "18.5"
+        // iOS 16's answer to an app without the entitlement to the owner's name for it.
+        case "UIKit.UIDevice.name": return "iPhone"
+        // The recorded phone's screen (motu's Detect-Resolution-iOS, run 52649427181).
+        case "UIKit.UITraitCollection.displayGamut": return UIDisplayGamut.P3
+        case "UIKit.UIScreen.maximumFramesPerSecond": return 60
+        // The text size is the default one, at which nothing is scaled.
+        case "UIKit.UIFontMetrics.scaledValue(for:)", "UIKit.UIFontMetrics.scaledValue(for:compatibleWith:)":
+            return Arguments.get(arguments, 1, CGFloat.self)
+        case "UIKit.UIFontMetrics.scaledFont(for:)", "UIKit.UIFontMetrics.scaledFont(for:compatibleWith:)":
+            return Arguments.get(arguments, 1, UIFont.self)
+        case "UIKit.UIFontMetrics.scaledFont(for:maximumPointSize:)", "UIKit.UIFontMetrics.scaledFont(for:maximumPointSize:compatibleWith:)":
+            guard let font = Arguments.get(arguments, 1, UIFont.self), let most = Arguments.get(arguments, 2, CGFloat.self) else { return nil }
+            return font.pointSize > most ? font.withSize(most) : font
         case "UIKit.UIPasteboard.string":
             return Knobs.value("clipboard") as? String
         case "UIKit.UIColor.resolvedColor(with:)":

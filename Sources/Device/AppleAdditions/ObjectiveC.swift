@@ -194,9 +194,15 @@ extension DispatchQueue: @retroactive Hashable {
 extension NSObject {
     /// Nothing is found by name: what a class is asked for this way, it does not have.
     public class func responds(to selector: Selector!) -> Bool { false }
+    public class func instancesRespond(to selector: Selector!) -> Bool { false }
     public class func perform(_ selector: Selector!) -> Unmanaged<AnyObject>! { nil }
     public class func perform(_ selector: Selector!, with object: Any!) -> Unmanaged<AnyObject>! { nil }
 }
+/// The kinds and protocols of a socket are of other types in glibc's headers than in Darwin's.
+#if canImport(Glibc)
+public func socket(_ domain: Int32, _ type: __socket_type, _ proto: Int) -> Int32 { Glibc.socket(domain, Int32(type.rawValue), Int32(proto)) }
+public func socket(_ domain: Int32, _ type: __socket_type, _ proto: Int32) -> Int32 { Glibc.socket(domain, Int32(type.rawValue), proto) }
+#endif
 extension sockaddr {
     /// BSD's length of an address, which Linux does not keep.
     public var sa_len: UInt8 { get { UInt8(MemoryLayout<sockaddr>.size) } set {} }
@@ -230,7 +236,7 @@ extension URLSessionConfiguration {
     public var allowsExpensiveNetworkAccess: Bool { get { true } set {} }
     public var waitsForConnectivity: Bool { get { false } set {} }
 }
-public func CFDataCreateMutable(_ allocator: Any?, _ capacity: Int) -> NSMutableData! { NSMutableData() }
+public func CFDataCreateMutable(_ allocator: Any?, _ capacity: Int) -> CFMutableData! { NSMutableData() }
 /// A path of a file, as POSIX writes them: the only style there is on iOS.
 public enum CFURLPathStyle: Int, Sendable { case cfurlposixPathStyle = 0, cfurlhfsPathStyle, cfurlWindowsPathStyle }
 public func CFURLCreateWithFileSystemPath(_ allocator: Any?, _ path: NSString?, _ style: CFURLPathStyle, _ isDirectory: Bool) -> NSURL! {
