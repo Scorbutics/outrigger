@@ -6589,8 +6589,8 @@ open class UIImage: NSObject, @unchecked Sendable { public init?(systemName name
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { UIImage() } }
     public init?(contentsOfFile path: String) { super.init(); Behaviour.call("UIKit.UIImage.init(contentsOfFile:)", [self, path]) }
-    public init?(data: Data) { super.init(); Behaviour.call("UIKit.UIImage.init(data:)", [self, data]) }
-    public init?(data: Data, scale: CGFloat) { super.init(); _stubValues.set("UIImage.scale", scale as CGFloat); Behaviour.call("UIKit.UIImage.init(data:scale:)", [self, data, scale]) }
+    public init?(data: Data) { super.init(); guard BitmapFile.isImage(data) else { return nil }; Behaviour.call("UIKit.UIImage.init(data:)", [self, data]) }
+    public init?(data: Data, scale: CGFloat) { super.init(); guard BitmapFile.isImage(data) else { return nil }; _stubValues.set("UIImage.scale", scale as CGFloat); Behaviour.call("UIKit.UIImage.init(data:scale:)", [self, data, scale]) }
     public init(cgImage: CGImage) { super.init(); _stubValues.set("UIImage.cgImage", cgImage as CGImage?); Behaviour.call("UIKit.UIImage.init(cgImage:)", [self, cgImage]) }
     public init(cgImage: CGImage, scale: CGFloat, orientation: UIImage.Orientation) { super.init(); _stubValues.set("UIImage.cgImage", cgImage as CGImage?); _stubValues.set("UIImage.scale", scale as CGFloat); Behaviour.call("UIKit.UIImage.init(cgImage:scale:orientation:)", [self, cgImage, scale, orientation]) }
     open var size: CGSize { get { _stubValues.get("UIImage.size", "UIKit.UIImage.size", Behaviour.value("UIKit.UIImage.size", [self])) } }

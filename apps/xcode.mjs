@@ -1,7 +1,7 @@
 // What an Xcode project says its iOS app target is made of: its Swift files, its resources, its Swift
 // version. Reads project.pbxproj (an old-style property list) and nothing else.
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 
 export function parsePlist(text) {
   let i = 0;
@@ -39,6 +39,9 @@ export function parsePlist(text) {
   };
   return value();
 }
+
+/** (RevenueCat has a class of the name in a file of the name.) */
+export const isManifest = (p) => /^Package(?:@swift-[\d.]+)?\.swift$/.test(basename(p)) && /^\s*\/\/\s*swift-tools-version/m.test(readFileSync(p, 'utf8').slice(0, 2000));
 
 export function walk(dir, visit) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -82,7 +85,8 @@ function targetsOf(projectDir, type) {
       const out = new Set((O[g].exceptions ?? []).map((e) => O[e]).filter((e) => e?.target && O[e.target] === t).flatMap((e) => [...e.membershipExceptions ?? [],
         // Files of another platform's.
         ...Object.entries(e.platformFiltersByRelativePath ?? {}).filter(([, only]) => !only.includes('ios')).map(([p]) => p)]));
-      walk(dir, (p, isDir) => { if (out.has(relative(dir, p))) return false; if (isDir && /\.(xcassets|xcdatamodeld)$/.test(p)) { files.push(p); return false; } if (!isDir) files.push(p); });
+      // (A package kept in the folder is a package, not files of the target.)
+      walk(dir, (p, isDir) => { if (out.has(relative(dir, p)) || (isDir && existsSync(join(p, 'Package.swift')) && isManifest(join(p, 'Package.swift')))) return false; if (isDir && /\.(xcassets|xcdatamodeld)$/.test(p)) { files.push(p); return false; } if (!isDir) files.push(p); });
     }
     // Files of another target's synchronized folder that this one takes too.
     for (const [g, o] of Object.entries(O)) if (o.isa === 'PBXFileSystemSynchronizedRootGroup' && !(t.fileSystemSynchronizedGroups ?? []).includes(g) && paths.get(g))

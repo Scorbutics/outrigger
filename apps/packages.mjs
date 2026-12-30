@@ -7,7 +7,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { parsePlist, walk } from './xcode.mjs';
+import { isManifest, parsePlist, walk } from './xcode.mjs';
 
 const git = (...a) => new Promise((done, fail) => execFile('git', a, { timeout: 120000, maxBuffer: 1 << 26, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1' } }, (e, out) => (e ? fail(new Error(String(e.message).split('\n').slice(0, 2).join(' '))) : done(out))));
 const normal = (url) => url.replace(/^git@github\.com:/, 'https://github.com/').replace(/\.git$/, '').replace(/\/$/, '');
@@ -111,15 +111,13 @@ function clone(url, rev, cache) {
   return clones.get(dir);
 }
 
-/** (RevenueCat has a class of the name in a file of the name.) */
-const isManifest = (p) => /^Package(?:@swift-[\d.]+)?\.swift$/.test(basename(p)) && /^\s*\/\/\s*swift-tools-version/m.test(readFileSync(p, 'utf8').slice(0, 2000));
 
 /** The Swift files of a target (or its C ones: `c`), and why it cannot be given when it cannot. */
 export function sources(dir, t) {
   if (t.binary) return { why: 'a binary' };
   let base = [t.path, `Sources/${t.name}`, `Source/${t.name}`, `src/${t.name}`].filter((p) => p !== undefined).map((p) => join(dir, p)).find((p) => existsSync(p));
-  // A package of one target may keep its files in Sources itself.
-  if (!base && t.path === undefined && t.alone && existsSync(join(dir, 'Sources')) && readdirSync(join(dir, 'Sources')).some((f) => f.endsWith('.swift'))) base = join(dir, 'Sources');
+  // A package of one target may keep its files in Sources itself, in folders of any name.
+  if (!base && t.path === undefined && t.alone && existsSync(join(dir, 'Sources'))) { let any = false; walk(join(dir, 'Sources'), (p, isDir) => { if (!isDir && p.endsWith('.swift')) any = true; }); if (any) base = join(dir, 'Sources'); }
   if (!base) return { why: 'no sources where its manifest says' };
   // A library of the system's, by its headers.
   if (t.system) return existsSync(join(base, 'module.modulemap')) ? { named: /^\s*(?:explicit\s+)?module\s+(\w+)/m.exec(readFileSync(join(base, 'module.modulemap'), 'utf8'))?.[1], files: [], c: { system: true, base, include: base, files: [], exclude: [], needs: [], search: [] }, resources: [], defines: [] } : { why: 'a library of the system' };

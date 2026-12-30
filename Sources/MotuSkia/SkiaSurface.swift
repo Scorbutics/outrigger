@@ -350,6 +350,12 @@ public final class SkiaSurface: Surface {
         return Array(UnsafeBufferPointer(start: out, count: size))
     }
 
+    /// An image file's pixels at a size: red, green, blue and alpha, which the others are multiplied by.
+    public static func pixels(ofFile path: String, width: Int, height: Int) -> [UInt8]? {
+        var out = [UInt8](repeating: 0, count: width * height * 4)
+        return motu_sk_image_pixels(path, Int32(width), Int32(height), &out) ? out : nil
+    }
+
     /// The whole picture as a PNG that keeps what is transparent in it.
     public func picture() -> Data? {
         var out: UnsafeMutablePointer<UInt8>?

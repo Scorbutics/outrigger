@@ -609,6 +609,13 @@ extension Button {
 extension Button where Label == Text {
     public init(_ titleKey: LocalizedStringKey, intent: some AppIntent) { self.init(titleKey, action: { run(intent) }) }
     @_disfavoredOverload public init(_ title: some StringProtocol, intent: some AppIntent) { self.init(title, action: { run(intent) }) }
+    public init(_ titleKey: LocalizedStringKey, role: ButtonRole?, intent: some AppIntent) { self.init(titleKey, role: role, action: { run(intent) }) }
+    @_disfavoredOverload public init(_ title: some StringProtocol, role: ButtonRole?, intent: some AppIntent) { self.init(title, role: role, action: { run(intent) }) }
+}
+extension Button where Label == SwiftUI.Label<Text, Image> {
+    public init(_ titleKey: LocalizedStringKey, systemImage: String, role: ButtonRole? = nil, intent: some AppIntent) { self.init(titleKey, systemImage: systemImage, role: role, action: { run(intent) }) }
+    @_disfavoredOverload public init(_ title: some StringProtocol, systemImage: String, role: ButtonRole? = nil, intent: some AppIntent) { self.init(title, systemImage: systemImage, role: role, action: { run(intent) }) }
+    public init(_ titleKey: LocalizedStringKey, image: ImageResource, role: ButtonRole? = nil, intent: some AppIntent) { self.init(titleKey, image: image, role: role, action: { run(intent) }) }
 }
 extension Toggle {
     public init<I: AppIntent>(isOn: Bool, intent: I, @ViewBuilder label: () -> Label) { self.init(isOn: Binding(get: { isOn }, set: { _ in run(intent) }), label: label) }

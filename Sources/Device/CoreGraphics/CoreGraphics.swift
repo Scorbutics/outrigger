@@ -1,7 +1,7 @@
 // `import CoreGraphics` (by alias, MotuCoreGraphics: a module named CoreGraphics would turn on the engine's
 // own `#if canImport(CoreGraphics)`): the engine's paths, colours and geometry, and the rest of what apps
-// name. A BITMAP IS NOT DRAWN HERE: no image is decoded into a CGImage and no context has pixels, so every
-// way to make one from pixels answers nil, as Core Graphics does when it cannot. What a view draws in the
+// name. An image is a file (BitmapFile), whose pixels the renderer reads when they are asked for, and a bitmap context has
+// memory from when an app asks for it (Pixels.swift). What a view draws in the
 // context UIKit hands it is recorded, and drawn with the view (Recording.swift); in any other it is lost. Images shown by views do not come this way: UIImage keeps its file, and the CGImage it gives
 // stands for that file, with the size its header says (BitmapFile).
 @_exported import OpenCoreGraphicsShims
@@ -52,21 +52,22 @@ public final class CGDataProvider: NSObject, @unchecked Sendable {
 public typealias CGDataProviderReleaseDataCallback = @convention(c) (UnsafeMutableRawPointer?, UnsafeRawPointer, Int) -> Void
 
 extension CGImage {
-    public convenience init?(width: Int, height: Int, bitsPerComponent: Int, bitsPerPixel: Int, bytesPerRow: Int, space: CGColorSpace, bitmapInfo: CGBitmapInfo, provider: CGDataProvider, decode: UnsafePointer<CGFloat>?, shouldInterpolate: Bool, intent: CGColorRenderingIntent) { return nil }
     public convenience init?(maskWidth: Int, height: Int, bitsPerComponent: Int, bitsPerPixel: Int, bytesPerRow: Int, provider: CGDataProvider, decode: UnsafePointer<CGFloat>?, shouldInterpolate: Bool) { return nil }
-    public convenience init?(jpegDataProviderSource: CGDataProvider, decode: UnsafePointer<CGFloat>?, shouldInterpolate: Bool, intent: CGColorRenderingIntent) { return nil }
-    public convenience init?(pngDataProviderSource: CGDataProvider, decode: UnsafePointer<CGFloat>?, shouldInterpolate: Bool, intent: CGColorRenderingIntent) { return nil }
     public var width: Int { BitmapFile.of(self)?.width ?? 0 }
     public var height: Int { BitmapFile.of(self)?.height ?? 0 }
     public var bitsPerComponent: Int { width > 0 ? 8 : 0 }
     public var bitsPerPixel: Int { width > 0 ? 32 : 0 }
     public var bytesPerRow: Int { width * 4 }
     public var isMask: Bool { false }
-    public var colorSpace: CGColorSpace? { nil }
-    public var alphaInfo: CGImageAlphaInfo { .none }
-    public var bitmapInfo: CGBitmapInfo { [] }
+    public var colorSpace: CGColorSpace? { width > 0 ? CGColorSpaceCreateDeviceRGB() : nil }
+    public var alphaInfo: CGImageAlphaInfo { width > 0 ? .premultipliedLast : .none }
+    public var bitmapInfo: CGBitmapInfo { CGBitmapInfo(alpha: alphaInfo) }
     public var byteOrderInfo: CGImageByteOrderInfo { .orderDefault }
-    public var dataProvider: CGDataProvider? { nil }
+    /// Its pixels, as its layout says: red, green, blue and alpha, which the others are multiplied by.
+    public var dataProvider: CGDataProvider? {
+        guard let file = BitmapFile.of(self), file.width > 0, let pixels = CGPicture.pixels?(file.name, file.width, file.height) else { return nil }
+        return CGDataProvider(data: Data(pixels) as CFData)
+    }
     public var decode: UnsafePointer<CGFloat>? { nil }
     public var shouldInterpolate: Bool { false }
     public var renderingIntent: CGColorRenderingIntent { .defaultIntent }
@@ -87,7 +88,7 @@ extension CGImage {
 public struct BitmapFile: Sendable {
     /// What UIImage was made from.
     public var name: String
-    /// In pixels, as a PNG's, a JPEG's or a GIF's header says; 0 where it is not known (a catalog's name).
+    /// In pixels, as its header says (a PNG's, a JPEG's, a GIF's, a WebP's or a BMP's); 0 where it is not known (a catalog's name).
     public var width = 0, height = 0
 
     // One CGImage for each name, kept as long as the app runs.
@@ -109,12 +110,28 @@ public struct BitmapFile: Sendable {
         return image
     }
 
-    /// The size a PNG's IHDR, a JPEG's frame header or a GIF's screen says.
+    /// Whether a file's bytes are a picture's: of a kind drawn here, or of one iOS knows besides (HEIC and AVIF, TIFF).
+    public static func isImage(_ data: Data) -> Bool {
+        let head = [UInt8](data.prefix(12))
+        return head.dropFirst(4).starts(with: Array("ftyp".utf8)) || head.starts(with: [0x49, 0x49, 0x2A, 0]) || head.starts(with: [0x4D, 0x4D, 0, 0x2A]) || head.starts(with: [0, 0, 1, 0]) || size(data) != nil
+    }
+
+    /// The size a PNG's IHDR, a JPEG's frame header, a GIF's screen, a WebP's first chunk or a BMP's header says.
     static func size(_ data: Data) -> (Int, Int)? {
         let b = [UInt8](data)
         func big(_ at: Int, _ count: Int) -> Int { b[at..<at + count].reduce(0) { $0 << 8 | Int($1) } }
         if b.count > 24, b.starts(with: [0x89, 0x50, 0x4E, 0x47]) { return (big(16, 4), big(20, 4)) }
         if b.count > 10, b.starts(with: Array("GIF8".utf8)) { return (Int(b[6]) | Int(b[7]) << 8, Int(b[8]) | Int(b[9]) << 8) }
+        func little(_ at: Int, _ count: Int) -> Int { b[at..<at + count].reversed().reduce(0) { $0 << 8 | Int($1) } }
+        if b.count > 30, b.starts(with: Array("RIFF".utf8)), b[8..<12].elementsEqual(Array("WEBP".utf8)) {
+            switch String(decoding: b[12..<16], as: UTF8.self) {
+            case "VP8 ": return (little(26, 2) & 0x3FFF, little(28, 2) & 0x3FFF)
+            case "VP8L": return ((little(21, 4) & 0x3FFF) + 1, (little(21, 4) >> 14 & 0x3FFF) + 1)
+            case "VP8X": return (little(24, 3) + 1, little(27, 3) + 1)
+            default: return nil
+            }
+        }
+        if b.count > 26, b.starts(with: Array("BM".utf8)) { return (little(18, 4), abs(Int(Int32(truncatingIfNeeded: little(22, 4))))) }
         guard b.count > 4, b[0] == 0xFF, b[1] == 0xD8 else { return nil }
         var at = 2
         while at + 9 < b.count, b[at] == 0xFF {
@@ -198,23 +215,32 @@ public enum CGTextDrawingMode: Int32, Sendable { case fill = 0, stroke, fillStro
 public enum CGInterpolationQuality: Int32, Sendable { case `default` = 0, none, low, high, medium }
 
 extension CGContext {
-    /// A bitmap of its own, whose pixels its image has (makeImage()). One in the app's memory is not made: nothing would
-    /// be written there.
+    /// A bitmap of its own, or in the app's memory: kept as drawings until its pixels are asked for, painted at each drawing
+    /// where the memory is the app's. In memory a pixel is what CGPixels knows; one of another layout has none.
     public convenience init?(data: UnsafeMutableRawPointer?, width: Int, height: Int, bitsPerComponent: Int, bytesPerRow: Int, space: CGColorSpace, bitmapInfo: UInt32) {
-        guard data == nil, width > 0, height > 0 else { return nil }
+        guard width > 0, height > 0 else { return nil }
+        let pixels = CGPixels(memory: data, width: width, height: height, bitsPerComponent: bitsPerComponent, bytesPerRow: bytesPerRow, components: CGBitmapInfo(rawValue: bitmapInfo).alpha == .alphaOnly ? 0 : space.numberOfComponents, info: CGBitmapInfo(rawValue: bitmapInfo))
+        guard data == nil || pixels != nil else { return nil }
         self.init()
         // Its y goes up, from its bottom.
         CGRecording.begin(self, ctm: CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: CGFloat(height)), bitmap: (width, height))
+        CGRecording.of(self)?.pixels = pixels
     }
     public convenience init?(_ url: CFURL, mediaBox: UnsafePointer<CGRect>?, _ auxiliaryInfo: CFDictionary?) { return nil }
     public convenience init?(consumer: CGDataConsumer, mediaBox: UnsafePointer<CGRect>?, _ auxiliaryInfo: CFDictionary?) { return nil }
-    public var data: UnsafeMutableRawPointer? { nil }
+    private var pixels: CGPixels? { CGRecording.of(self)?.pixels }
+    /// Its pixels, with what was drawn so far. What an app writes there, its image has too.
+    public var data: UnsafeMutableRawPointer? {
+        guard let recording = CGRecording.of(self), let pixels = recording.pixels else { return nil }
+        pixels.allocate(); recording.settle()
+        return pixels.memory
+    }
     public var bitsPerComponent: Int { width > 0 ? 8 : 0 }
-    public var bitsPerPixel: Int { width > 0 ? 32 : 0 }
-    public var bytesPerRow: Int { width * 4 }
-    public var colorSpace: CGColorSpace? { nil }
-    public var alphaInfo: CGImageAlphaInfo { .none }
-    public var bitmapInfo: CGBitmapInfo { [] }
+    public var bitsPerPixel: Int { pixels.map { $0.bytes * 8 } ?? (width > 0 ? 32 : 0) }
+    public var bytesPerRow: Int { pixels?.bytesPerRow ?? width * 4 }
+    public var colorSpace: CGColorSpace? { pixels.flatMap { $0.components == 1 ? CGColorSpaceCreateDeviceGray() : $0.components == 3 ? CGColorSpaceCreateDeviceRGB() : nil } }
+    public var alphaInfo: CGImageAlphaInfo { pixels?.info.alpha ?? .none }
+    public var bitmapInfo: CGBitmapInfo { pixels?.info ?? [] }
 }
 
 // MARK: - PDF

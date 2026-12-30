@@ -354,4 +354,16 @@ final class SkiaTests: XCTestCase {
         XCTAssertEqual(pixel(37, 20), [255, 0, 0])
         XCTAssertNotEqual(pixel(1, 1), [255, 0, 0])
     }
+
+    /// Red, green, blue and white, two by two, in the formats iOS shows besides PNG and JPEG.
+    func testWebPAndGIFAndBMPAreDecoded() throws {
+        for (kind, text) in [("webp", "UklGRiwAAABXRUJQVlA4TB8AAAAvAUAAAB8gEEjeHzqN+RcQFPwf3fxHZA/gBgwR/Q8BAA=="),
+                             ("gif", "R0lGODdhAgACAIEAAP///wD/AP8AAAAA/ywAAAAAAgACAAAIBwAFBBgAICAAOw=="),
+                             ("bmp", "Qk1GAAAAAAAAADYAAAAoAAAAAgAAAAIAAAABABgAAAAAABAAAADEDgAAxA4AAAAAAAAAAAAA/wAA////AAAAAP8A/wAAAA==")] {
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("motu-four.\(kind)")
+            try XCTUnwrap(Data(base64Encoded: text)).write(to: file); defer { try? FileManager.default.removeItem(at: file) }
+            XCTAssertEqual(SkiaSurface.pixels(ofFile: file.path, width: 2, height: 2), [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255], kind)
+        }
+        XCTAssertNil(SkiaSurface.pixels(ofFile: "/nowhere.png", width: 1, height: 1))
+    }
 }

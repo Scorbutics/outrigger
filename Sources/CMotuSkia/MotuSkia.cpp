@@ -17,6 +17,10 @@
 #endif
 #include "include/codec/SkJpegDecoder.h"
 #include "include/codec/SkPngDecoder.h"
+#include "include/codec/SkBmpDecoder.h"
+#include "include/codec/SkGifDecoder.h"
+#include "include/codec/SkIcoDecoder.h"
+#include "include/codec/SkWebpDecoder.h"
 #include <mutex>
 #include <string>
 #include <algorithm>
@@ -619,6 +623,10 @@ sk_sp<SkImage> decoded(const char *path, float width, float height) {
     static bool registered = [] {
         SkCodecs::Register(SkPngDecoder::Decoder());
         SkCodecs::Register(SkJpegDecoder::Decoder());
+        SkCodecs::Register(SkWebpDecoder::Decoder());
+        SkCodecs::Register(SkGifDecoder::Decoder());
+        SkCodecs::Register(SkBmpDecoder::Decoder());
+        SkCodecs::Register(SkIcoDecoder::Decoder());
         return true;
     }();
     (void)registered;
@@ -675,6 +683,20 @@ sk_sp<SkImage> decoded(const char *path, float width, float height) {
 }
 
 } // namespace
+
+bool motu_sk_image_pixels(const char *path, int width, int height, uint8_t *out) {
+    auto image = decoded(path, width, height);
+    if (!image) return false;
+    auto info = SkImageInfo::Make(width, height, kRGBA_8888_SkColorType, kPremul_SkAlphaType);
+    auto surface = SkSurfaces::WrapPixels(info, out, size_t(width) * 4);
+    if (!surface) return false;
+    surface->getCanvas()->clear(SK_ColorTRANSPARENT);
+    // Its own pixels where it is as large as asked, else the mean of those each stands for.
+    const bool same = image->width() == width && image->height() == height;
+    surface->getCanvas()->drawImageRect(image, SkRect::MakeIWH(width, height),
+                                        same ? SkSamplingOptions() : SkSamplingOptions(SkFilterMode::kLinear, SkMipmapMode::kLinear));
+    return true;
+}
 
 bool motu_sk_draw_image_file(motu_sk_surface *s, const char *path, float x, float y, float width, float height,
                              const float *tint, const float *tone, bool smooth, float opacity) {

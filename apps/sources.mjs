@@ -14,6 +14,14 @@ export function linuxSource(text, { beside = false } = {}) {
   // (Its extras by the older name too, and the Secure Enclave, a module of its own.)
   text = text.replace(/^([ \t]*(?:@\w+(?:\([^)\n]*\))?[ \t]+)*(?:(?:public|package|internal|private|fileprivate)[ \t]+)?import[ \t]+)_CryptoExtras\b/gm, '$1CryptoExtras');
   if (/\bSecureEnclave\b/.test(text)) text = text.replace(/(?<![\w.])CryptoKit\.SecureEnclave\b/g, 'SecureEnclave').replace(/^([ \t]*(?:@\w+(?:\([^)\n]*\))?[ \t]+)*)((?:public|package|internal|private|fileprivate)[ \t]+)?(import[ \t]+)(CryptoKit)\b/gm, (_, marks, level = '', word) => `${marks}${level}${word}CryptoKit; ${level}${word}MotuSecureEnclave`);
+  // A framework's part for SwiftUI, by the module of its own it is in (`_MapKit_SwiftUI`): here it is in the framework's.
+  text = text.replace(/^([ \t]*(?:@\w+(?:\([^)\n]*\))?[ \t]+)*import[ \t]+)_(\w+)_SwiftUI\b(?=[ \t]*(?:$|;|\/\/))/gm, '$1$2');
+  // GameKit brings GameplayKit with it, a module of its own here.
+  if (/\bGK(?:Random|MersenneTwister|ARC4|LinearCongruential|Gaussian|Shuffled)\w*/.test(text)) text = text.replace(/^([ \t]*import[ \t]+)GameKit\b(?=[ \t]*$)/m, '$1GameKit; import GameplayKit');
+  // Foundation has an `Expression` too since iOS 18: the one of a file over SQLite.swift that says what it holds is SQLite's.
+  if (/^\s*(?:@\w+\s+)*import\s+SQLite\s*$/m.test(text)) text = text.replace(/(?<![\w.#]|(?:struct|class|enum|typealias|extension)\s)Expression(?=<)/g, 'SQLite.Expression');
+  // What is written over SwiftNIO has a Linux of its own, over its sockets: the one over Network.framework is iOS's.
+  if (/^\s*(?:@\w+(?:\([^)\n]*\))?\s+)*import\s+(?:struct\s+|class\s+)?_?NIO\w*/m.test(text)) text = text.replace(/\bcanImport\(Network\)/g, 'false');
   // Beside C of its own a package's Swift is Linux's: the C is compiled as Linux's, and the two halves must agree.
   if (beside) return { text: (stripped(text) ?? text).replace(/^(\s*import\s+)Darwin(?:\.[\w.]+)?[ \t]*$/gm, '$1Glibc'), objc: false, osIOS: false };
   // An Objective-C protocol is a class's: what `@objc` said, said in Swift before it is taken out.

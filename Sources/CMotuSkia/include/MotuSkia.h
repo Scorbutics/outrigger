@@ -110,7 +110,11 @@ void motu_sk_end_shadow(motu_sk_surface *surface);
 void motu_sk_begin_blend(motu_sk_surface *surface, int mode);
 void motu_sk_begin_blur(motu_sk_surface *surface, float sigma, float x, float y, float width, float height);
 
-/// Draws the image file at `path` (PNG or JPEG, decoded once and kept) stretched to the rect
+/// The pixels of the image file at `path`, scaled to a size: red, green, blue and alpha (which the others are multiplied
+/// by), a byte each, the top row first, into `out` (width * height * 4). False when the file cannot be decoded.
+bool motu_sk_image_pixels(const char *path, int width, int height, uint8_t *out);
+
+/// Draws the image file at `path` (PNG, JPEG, WebP, GIF, BMP or ICO, an animation's first picture, decoded once and kept) stretched to the rect
 /// (points), smoothly sampled or by its nearest pixels, times `opacity`; when `tint` is given, as a template: its alpha in
 /// `tint`; its colours taken by `tone`, when given (4 rows of 5: red, green, blue, alpha, one). False when the file cannot be decoded (nothing is drawn).
 bool motu_sk_draw_image_file(motu_sk_surface *surface, const char *path, float x, float y, float width,

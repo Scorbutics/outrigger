@@ -162,6 +162,11 @@ enum MotuApp {
         guard depth < 24 else { return nil }
         if let window = value as? MotuWindow { return window.motuContent() }
         if let modified = value as? MotuModifiedScene { return find(modified.motuScene, depth: depth + 1).map(modified.motuApply) }
+        // A scene of the app's own (or of a package of its): what its body puts in a window.
+        if let scene = value as? any Scene, !String(reflecting: type(of: value)).hasPrefix("SwiftUI."), !String(reflecting: type(of: value)).hasPrefix("OpenSwiftUI") {
+            func body<S: Scene>(of scene: S) -> AnyView? { S.Body.self == Never.self ? nil : find(scene.body, depth: depth + 1) }
+            if let found = body(of: scene) { return found }
+        }
         for child in Mirror(reflecting: value).children {
             if let found = find(child.value, depth: depth + 1) { return found }
         }

@@ -1,7 +1,11 @@
 // What a package's manifest says, read as text, and what an app's Swift becomes: the cases real libraries showed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { manifest } from './apps/packages.mjs';
+import { manifest, sources } from './apps/packages.mjs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { intentClasses } from './apps/intents.mjs';
 import { linuxSource, moduleSources } from './apps/sources.mjs';
 
 const said = (body) => manifest(`// swift-tools-version: 6.1\nimport PackageDescription\n${body}`);
@@ -66,4 +70,30 @@ test("an answer's JSON is made something to compare, as Objective-C's is (Apollo
 
 test('a fetched results controller is cast to one of another result type (Objective-C erases it)', () => {
   assert.match(linuxSource('mine = controller as? NSFetchedResultsController<NSManagedObject>').text, /mine = controller ~\?> NSFetchedResultsController<NSManagedObject>\.self$/);
+});
+
+test("a framework's part for SwiftUI is the framework's, and SwiftNIO's Linux is not Network.framework's", () => {
+  assert.equal(linuxSource('import SwiftUI\n@preconcurrency import _MapKit_SwiftUI\n').text.trim(), 'import SwiftUI\n@preconcurrency import MapKit');
+  assert.match(linuxSource('#if canImport(Network)\nimport Network\nimport NIOCore\n#endif').text, /#if false/);
+  assert.match(linuxSource('#if canImport(Network)\nimport Network\n#endif').text, /#if canImport\(Network\)/);
+});
+
+test("a custom intent's handler has its protocol, its response and what its parameters are resolved to", () => {
+  const dir = mkdtempSync(join(tmpdir(), 'intents-')), file = join(dir, 'A.intentdefinition'), p = (k, v) => `<key>${k}</key>${v}`, s = (v) => `<string>${v}</string>`, l = (...v) => `<array>${v.map((x) => `<dict>${x}</dict>`).join('')}</array>`;
+  writeFileSync(file, `<plist version="1.0"><dict>${p('INIntents', l(p('INIntentName', s('Order')) + p('INIntentParameters', l(p('INIntentParameterName', s('soup')) + p('INIntentParameterType', s('String')) + p('INIntentParameterUnsupportedReasons', l(p('INIntentParameterUnsupportedReasonCode', s('soldOut'))))))
+    + p('INIntentResponse', `<dict>${p('INIntentResponseCodes', l(p('INIntentResponseCodeName', s('failure')) + p('INIntentResponseCodeFormatString', s('No ${what}')), p('INIntentResponseCodeName', s('closed'))))}${p('INIntentResponseParameters', l(p('INIntentResponseParameterName', s('what')) + p('INIntentResponseParameterType', s('String'))))}</dict>`)))}</dict></plist>`);
+  const text = intentClasses(file); rmSync(dir, { recursive: true });
+  for (const said of [/protocol OrderIntentHandling: NSObjectProtocol/, /func resolveSoup\(for intent: OrderIntent\) async -> OrderSoupResolutionResult/, /class OrderSoupResolutionResult: INStringResolutionResult/, /case closed = 100/, /static func failure\(what: String\) -> OrderIntentResponse/]) assert.match(text, said);
+});
+
+test("GameplayKit comes with GameKit, and an Expression over SQLite.swift is SQLite's", () => {
+  assert.match(linuxSource('import GameKit\nlet s = GKRandomSource()').text, /import GameKit; import GameplayKit/);
+  assert.doesNotMatch(linuxSource('import GameKit\nlet s = GKLocalPlayer.local').text, /GameplayKit/);
+  assert.match(linuxSource('import SQLite\nlet a = Expression<String>("a")').text, /= SQLite\.Expression<String>/);
+});
+
+test("a package's one target may keep its files in folders of Sources", () => {
+  const dir = mkdtempSync(join(tmpdir(), 'package-')); mkdirSync(join(dir, 'Sources/Domain'), { recursive: true }); writeFileSync(join(dir, 'Sources/Domain/A.swift'), '');
+  const [t] = said('let package = Package(name: "Data", targets: [.target(name: "Data", dependencies: []), .testTarget(name: "DataTests")])').targets;
+  assert.equal(sources(dir, t).files?.length, 1); rmSync(dir, { recursive: true });
 });

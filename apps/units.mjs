@@ -178,7 +178,7 @@ export async function appUnits(app, { appsDir, work, have, codegen, swiftc }) {
     const standin = join(here, '../Standins', `${name}.swift`);
     const m = existsSync(standin) ? { files: [standin], from: 'stand-in' } : third.modules.get(name); if (!m || (have.has(name) && !stubs.has(name)) || units.some((u) => u.name === name)) continue;
     if (m.c) { units.push(cUnit(name, m.c, { third: m.from })); continue; }
-    const u = { name, from: m.from, files: copy(m.files, join(work, name), m.beside), resources: m.resources ?? [], third: m.from, features: m.features, without: m.beside ? ['MotuCombine'] : [], defines: [...new Set(['DEBUG', ...(m.from?.startsWith('pod ') ? [] : ['SWIFT_PACKAGE']), ...(m.defines ?? [])])] };
+    const u = { name, from: m.from, files: copy(m.files, join(work, name), m.beside), resources: m.resources ?? [], third: m.from, features: m.features, without: m.beside ? ['MotuCombine', ...(m.files.some((f) => /\bcanImport\(Glibc\)/.test(readFileSync(f, 'utf8'))) ? ['AppleAdditions', 'CoreData'] : [])] : [], defines: [...new Set(['DEBUG', ...(m.from?.startsWith('pod ') ? [] : ['SWIFT_PACKAGE']), ...(m.defines ?? [])])] };
     generated(u); u.imports = imports(u); units.push(u);
   }
   // The compiler's own, by a feature it turns on.

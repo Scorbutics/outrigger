@@ -124,13 +124,15 @@ public final class CGRecording: @unchecked Sendable {
         lock.withLock { _ = all.removeValue(forKey: ObjectIdentifier(context)) }
         return recording.drawings
     }
-    /// A bitmap context's size, in pixels.
+    /// A bitmap context's size, in pixels, and its memory, once it has one.
     var bitmap: (width: Int, height: Int)?
+    var pixels: CGPixels?
 
     func add(_ what: CGDrawing.What, _ transform: CGAffineTransform = .identity) {
         var d = CGDrawing(what)
         d.transform = transform; d.alpha = state.alpha; d.blendMode = state.blendMode; d.clips = state.clips; d.shadow = state.shadow
         drawings.append(d)
+        settle()
     }
 
     /// The scale lines are drawn at: the square root of the area a unit square has.
@@ -289,7 +291,8 @@ extension CGContext {
     public var width: Int { bitmap?.width ?? 0 }
     public var height: Int { bitmap?.height ?? 0 }
     public func makeImage() -> CGImage? {
-        bitmap.flatMap { CGPicture.image(CGRecording.drawings(in: self), size: CGSize(width: $0.width, height: $0.height), scale: 1) }
+        if let pixels = r?.pixels, pixels.memory != nil { return pixels.image() }
+        return bitmap.flatMap { CGPicture.image(CGRecording.drawings(in: self), size: CGSize(width: $0.width, height: $0.height), scale: 1) }
     }
     public func draw(_ layer: CGLayer, in rect: CGRect) {}
     public func draw(_ layer: CGLayer, at point: CGPoint) {}

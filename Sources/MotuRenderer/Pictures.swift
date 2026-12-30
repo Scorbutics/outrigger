@@ -1,6 +1,7 @@
 import Foundation
 import MotuRaster
 @_spi(Headless) import OpenSwiftUI
+import MotuCoreGraphics
 import SwiftUI
 #if canImport(MotuSkia)
 import MotuSkia
@@ -14,6 +15,11 @@ enum Pictures {
     static let limit = 16384.0
 
     static func start(fonts: FontSource) {
+        #if canImport(MotuSkia)
+        CGPicture.pixels = { path, width, height in
+            Double(max(width, height)) <= limit ? SkiaSurface.pixels(ofFile: path, width: width, height: height) : nil
+        }
+        #endif
         UIKitPictures.paint = { view, size, scale, opaque in
             // The engine is the main thread's: an app may draw on another one.
             if Thread.isMainThread { return paint(view, size: size, scale: scale, opaque: opaque, fonts: fonts) }

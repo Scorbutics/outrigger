@@ -25,6 +25,9 @@ open class INObject: NSObject, INSpeakable, @unchecked Sendable {
     public init(identifier: String?, display displayString: String, pronunciationHint: String? = nil) {
         self.identifier = identifier; self.displayString = displayString; self.pronunciationHint = pronunciationHint
     }
+    public convenience init(identifier: String?, display displayString: String, pronunciationHint: String?, subtitle: String?, image: INImage?) {
+        self.init(identifier: identifier, display: displayString, pronunciationHint: pronunciationHint); subtitleString = subtitle
+    }
     public convenience init(identifier: String?, display displayString: String, subtitle: String?, image: INImage?) {
         self.init(identifier: identifier, display: displayString); subtitleString = subtitle
     }

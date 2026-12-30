@@ -76,6 +76,41 @@ final class DrawingTests: XCTestCase {
         XCTAssertNotNil(bitmap?.makeImage())
     } }
 
+    func testABitmapHasPixels() throws { try MainActor.assumeIsolated {
+        // A renderer that reads only the PNGs made here, of the size they are, whose rows are stored as they are.
+        let before = (CGPicture.pixels, CGPicture.paint); defer { (CGPicture.pixels, CGPicture.paint) = before }
+        CGPicture.pixels = { file, width, height in
+            guard let data = FileManager.default.contents(atPath: file) else { return nil }
+            let b = [UInt8](data), rows = Array(b[48...]); var out: [UInt8] = []
+            for y in 0..<height { for x in 0..<width { let i = y * (width * 4 + 1) + 1 + x * 4, a = Int(rows[i + 3]); for c in 0..<3 { out.append(UInt8((Int(rows[i + c]) * a + 127) / 255)) }; out.append(UInt8(a)) } }
+            return out
+        }
+        CGPicture.paint = { _, _, _, _ in nil }
+        // Made of numbers, the least of the 32 bits first: blue, green, red, alpha.
+        let bytes: [UInt8] = [0, 0, 255, 255, 0, 64, 0, 128], little = CGBitmapInfo(rawValue: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue), space = CGColorSpaceCreateDeviceRGB()
+        let image = try XCTUnwrap(CGImage(width: 2, height: 1, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 8, space: space, bitmapInfo: little, provider: XCTUnwrap(CGDataProvider(data: Data(bytes) as CFData)), decode: nil, shouldInterpolate: false, intent: .defaultIntent))
+        XCTAssertEqual([image.width, image.height], [2, 1])
+        XCTAssertEqual((image.dataProvider?.data as Data?).map { [UInt8]($0) }, [255, 0, 0, 255, 0, 64, 0, 128])
+        // Drawn into the app's memory, and into the context's.
+        var mine = [UInt8](repeating: 0, count: 8)
+        let context = CGContext(data: &mine, width: 2, height: 1, bitsPerComponent: 8, bytesPerRow: 8, space: space, bitmapInfo: little.rawValue)
+        context?.draw(image, in: CGRect(x: 0, y: 0, width: 2, height: 1))
+        XCTAssertEqual(mine, bytes)
+        let grey = try XCTUnwrap(CGContext(data: nil, width: 2, height: 1, bitsPerComponent: 8, bytesPerRow: 2, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0))
+        grey.draw(image, in: CGRect(x: 0, y: 0, width: 2, height: 1))
+        let data = try XCTUnwrap(grey.data).assumingMemoryBound(to: UInt8.self)
+        XCTAssertEqual([data[0], data[1]], [54, 46])
+        // What is written there its image has.
+        data[1] = 200
+        XCTAssertEqual((grey.makeImage()?.dataProvider?.data as Data?).map { [UInt8]($0.suffix(4)) }, [200, 200, 200, 255])
+        XCTAssertNil(CGContext(data: nil, width: 0, height: 1, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: 1))
+        // A picture of another kind has the size its header says; what is none is no image.
+        XCTAssertEqual(UIImage(data: Data(base64Encoded: "UklGRiwAAABXRUJQVlA4TB8AAAAvAUAAAB8gEEjeHzqN+RcQFPwf3fxHZA/gBgwR/Q8BAA==")!)?.cgImage?.width, 2)
+        XCTAssertEqual(CGPicture.image(Data(base64Encoded: "UklGRkwAAABXRUJQVlA4IEAAAABQAwCdASooABgA")! + Data(count: 1))?.height, 24)
+        XCTAssertEqual(CGPicture.image(Data(base64Encoded: "UklGRnAAAABXRUJQVlA4WAoAAAAQAAAAJwAAFwAA")! + Data(count: 1))?.width, 40)
+        XCTAssertNil(UIImage(data: Data("<html>".utf8)))
+    } }
+
     func testADrawnViewIsRecordedInItsOwnCoordinates() { MainActor.assumeIsolated {
         let view = Dial(); view.frame = CGRect(x: 50, y: 50, width: 100, height: 40)
         let drawn = UIKitDrawing.drawings(of: view)

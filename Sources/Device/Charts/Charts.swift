@@ -503,13 +503,17 @@ public struct _AxisContentPair<A: AxisContent, B: AxisContent>: AxisContent { le
 
 public struct ScaleType: Equatable, Sendable { let name: String; public static var linear: Self { Self(name: "linear") }; public static var log: Self { Self(name: "log") }; public static var date: Self { Self(name: "date") }; public static var category: Self { Self(name: "category") }; public static var squareRoot: Self { Self(name: "sqrt") }; public static var symmetricLog: Self { Self(name: "symlog") } }
 public protocol ScaleDomain { func _domain() -> _Domain }
-public struct _Domain { enum Kind { case automatic(includesZero: Bool?, reversed: Bool), range(Datum, Datum), values([Datum]) }; let kind: Kind }
+public struct _Domain { enum Kind { case automatic(includesZero: Bool?, reversed: Bool, changed: (([Datum]) -> [Datum])? = nil), range(Datum, Datum), values([Datum]) }; let kind: Kind }
 extension ClosedRange: ScaleDomain where Bound: Plottable { public func _domain() -> _Domain { _Domain(kind: .range(Datum(lowerBound), Datum(upperBound))) } }
 extension Array: ScaleDomain where Element: Plottable { public func _domain() -> _Domain { let d = map { Datum($0) }; return _Domain(kind: d.count > 1 && d.allSatisfy { $0.amount != nil } ? .range(d.first!, d.last!) : .values(d)) } }
-public struct AutomaticScaleDomain: ScaleDomain { let includesZero: Bool?, reversed: Bool; public func _domain() -> _Domain { _Domain(kind: .automatic(includesZero: includesZero, reversed: reversed)) } }
+public struct AutomaticScaleDomain: ScaleDomain { let includesZero: Bool?, reversed: Bool; var changed: (([Datum]) -> [Datum])?; public func _domain() -> _Domain { _Domain(kind: .automatic(includesZero: includesZero, reversed: reversed, changed: changed)) } }
 extension ScaleDomain where Self == AutomaticScaleDomain {
     public static var automatic: Self { Self(includesZero: nil, reversed: false) }
     public static func automatic(includesZero: Bool? = nil, reversed: Bool? = nil) -> Self { Self(includesZero: includesZero, reversed: reversed ?? false) }
+    /// `modifyInferredDomain` is handed what the data's domain would be, its two ends or its categories, and may add to it.
+    public static func automatic<DataValue: Plottable>(includesZero: Bool? = nil, reversed: Bool? = nil, dataType: DataValue.Type = DataValue.self, modifyInferredDomain: @escaping (inout [DataValue]) -> Void) -> Self {
+        Self(includesZero: includesZero, reversed: reversed ?? false, changed: { d in var v = d.compactMap { $0.as(DataValue.self) }; modifyInferredDomain(&v); return v.map { Datum($0) } })
+    }
 }
 public protocol ScaleRange {}
 extension Array: ScaleRange {}
@@ -772,9 +776,11 @@ public struct Plot<Content: ChartContent>: _PrimitiveChartContent { let content:
         case .range(let a, let b): if case .date = a { isDate = true }; if let a = a.amount, let b = b.amount { return linear(a, b) }; return categories([a, b])
         case .values(let v): return categories(v)
         case .automatic, nil:
-            if data.contains(where: { if case .category = $0 { true } else { false } }) { return categories(data) }
+            var changed: (([Datum]) -> [Datum])?; if case .automatic(_, _, let c)? = s.domain?.kind { changed = c }
+            if data.contains(where: { if case .category = $0 { true } else { false } }) { return categories(changed?(data.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }) ?? data) }
             let v = data.compactMap(\.amount).filter(\.isFinite); guard var a = v.min(), var b = v.max() else { return nil }
-            var rounded: Double?, includes: Bool?, reversed = false; if case .automatic(let z, let r)? = s.domain?.kind { includes = z; reversed = r }
+            var rounded: Double?, includes: Bool?, reversed = false; if case .automatic(let z, let r, _)? = s.domain?.kind { includes = z; reversed = r }
+            if let changed { let v = changed([a, b].map { isDate ? .date($0) : .number($0) }).compactMap(\.amount); a = v.min() ?? a; b = v.max() ?? b }
             if !isDate {
                 if includes ?? (zero || (a >= 0 && a < b * 0.8)) || a == b { a = min(a, 0); b = max(b, 0) }
                 if a == b { b = a + 1 }
