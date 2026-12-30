@@ -12,6 +12,10 @@ extension Font {
     public init(_ font: UIFont) { self = UIKitCanvas.font(font.motuFace) }
     public init(_ font: MotuCoreText.CTFont) { self = UIKitCanvas.font(font.motuFace) }
 }
+extension NSUnderlineStyle {
+    /// SwiftUI's line, its pattern kept.
+    public init(_ style: Text.LineStyle) { self.init(rawValue: Mirror(reflecting: style).descendant("nsUnderlineStyleValue") as? Int ?? NSUnderlineStyle.single.rawValue) }
+}
 extension UIFont { public var _ctFont: MotuCoreText.CTFont { MotuCoreText.CTFont(motuFace) } }
 
 extension AttributedString {
@@ -108,4 +112,15 @@ public enum AccessibilityNotification {
     public struct LayoutChanged { public init(_ element: Any? = nil) {}; public func post() {} }
     public struct ScreenChanged { public init(_ element: Any? = nil) {}; public func post() {} }
     public struct PageScrolled { public init(_ text: String) {}; public func post() {} }
+}
+
+// MARK: - Markdown as an attributed string of UIKit's
+
+extension NSAttributedString {
+    public convenience init(markdown: String, options: AttributedString.MarkdownParsingOptions = .init(), baseURL: URL? = nil) throws {
+        self.init(try AttributedString(markdown: markdown, options: options, baseURL: baseURL))
+    }
+    public convenience init(markdown: Data, options: AttributedString.MarkdownParsingOptions = .init(), baseURL: URL? = nil) throws {
+        try self.init(markdown: String(decoding: markdown, as: UTF8.self), options: options, baseURL: baseURL)
+    }
 }

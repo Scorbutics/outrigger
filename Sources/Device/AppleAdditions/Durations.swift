@@ -131,6 +131,24 @@ public struct MeasurementFormatUnitUsage<UnitType: Dimension>: Hashable, Codable
     public static var asProvided: Self { Self(name: "asProvided") }
     public static var general: Self { Self(name: "general") }
 }
+extension MeasurementFormatUnitUsage where UnitType == UnitLength {
+    public static var person: Self { Self(name: "person") }
+    public static var personHeight: Self { Self(name: "personHeight") }
+    public static var road: Self { Self(name: "road") }
+    public static var focalLength: Self { Self(name: "focalLength") }
+    public static var rainfall: Self { Self(name: "rainfall") }
+    public static var snowfall: Self { Self(name: "snowfall") }
+}
+extension MeasurementFormatUnitUsage where UnitType == UnitMass { public static var personWeight: Self { Self(name: "personWeight") } }
+extension MeasurementFormatUnitUsage where UnitType == UnitEnergy {
+    public static var food: Self { Self(name: "food") }
+    public static var workout: Self { Self(name: "workout") }
+}
+extension MeasurementFormatUnitUsage where UnitType == UnitTemperature {
+    public static var person: Self { Self(name: "person") }
+    public static var weather: Self { Self(name: "weather") }
+}
+extension MeasurementFormatUnitUsage where UnitType == UnitVolume { public static var liquid: Self { Self(name: "liquid") } }
 
 extension Measurement where UnitType: Dimension {
     /// A measurement in words, with its unit's symbol whatever the width ("45°", "3 km"): Linux's Foundation has

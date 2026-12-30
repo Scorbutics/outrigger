@@ -1,3 +1,7 @@
+#ifdef __linux__
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#endif
 #include "CMotuInit.h"
 #include <stddef.h>
 
@@ -24,4 +28,20 @@ void *motu_nsobject_make(const void *metadata) {
 // the one loop there (AppleAdditions/WASI.swift) reads neither.
 const void *const kCFRunLoopDefaultMode = 0;
 const void *const kCFRunLoopCommonModes = 0;
+#endif
+
+#ifdef __linux__
+// Foundation starts a redirected load again on the curl handle that asked for the first address, and dies when curl will
+// not set the handle's buffer size once more: over HTTP/2 it is still in use, so any picture behind a redirect ends the
+// app. The size is already the one asked for: that refusal, and no other, is taken for done. (Found before Foundation's
+// own by the dynamic linker, which it calls this one through.)
+typedef struct { int value; } CurlNumber;
+CurlNumber CFURLSession_easy_setopt_long(void *handle, CurlNumber option, long value) {
+    static CurlNumber (*foundation)(void *, CurlNumber, long);
+    if (!foundation) foundation = (CurlNumber (*)(void *, CurlNumber, long))dlsym(RTLD_NEXT, "CFURLSession_easy_setopt_long");
+    CurlNumber answer = foundation(handle, option, value);
+    const int bufferSize = 98, badArgument = 43;
+    if (option.value == bufferSize && answer.value == badArgument) answer.value = 0;
+    return answer;
+}
 #endif

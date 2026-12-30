@@ -87,6 +87,30 @@ public struct AsyncLineSequence<Base: AsyncSequence>: AsyncSequence where Base.E
     public func makeAsyncIterator() -> AsyncIterator { AsyncIterator(bytes: base.makeAsyncIterator()) }
 }
 extension AsyncLineSequence: Sendable where Base: Sendable {}
+extension URL {
+    /// What is at the address, whole before its first byte: a file's, or what a server answers.
+    public struct AsyncBytes: AsyncSequence, Sendable {
+        public typealias Element = UInt8
+        let url: URL
+        public struct AsyncIterator: AsyncIteratorProtocol {
+            let url: URL
+            var held: Data.Iterator?
+            public mutating func next() async throws -> UInt8? {
+                if held == nil { held = try await Self.read(url).makeIterator() }
+                return held?.next()
+            }
+            private static func read(_ url: URL) async throws -> Data {
+                #if canImport(FoundationNetworking)
+                if !url.isFileURL { return try await URLSession.shared.data(from: url).0 }
+                #endif
+                return try Data(contentsOf: url)
+            }
+        }
+        public func makeAsyncIterator() -> AsyncIterator { AsyncIterator(url: url) }
+    }
+    public var resourceBytes: AsyncBytes { AsyncBytes(url: self) }
+    public var lines: AsyncLineSequence<AsyncBytes> { resourceBytes.lines }
+}
 extension AsyncSequence where Element == UInt8 { public var lines: AsyncLineSequence<Self> { AsyncLineSequence(base: self) } }
 
 // MARK: - Darwin

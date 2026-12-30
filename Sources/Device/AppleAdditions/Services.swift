@@ -315,6 +315,8 @@ extension NSObject {
         Performed.all.add(item, for: self)
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
     }
+    /// (All of the target's: what was asked for is not kept apart by its selector.)
+    public class func cancelPreviousPerformRequests(withTarget target: Any, selector: Selector, object: Any?) { Performed.all.cancel(for: target as AnyObject) }
     public class func cancelPreviousPerformRequests(withTarget target: Any) { Performed.all.cancel(for: target as AnyObject) }
 }
 extension NotificationCenter {

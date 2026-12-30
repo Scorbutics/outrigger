@@ -1235,18 +1235,6 @@ open class NSAdaptiveImageGlyph: NSObject, @unchecked Sendable {
     open var contentDescription: String { get { _stubValues.get("NSAdaptiveImageGlyph.contentDescription", "UIKit.NSAdaptiveImageGlyph.contentDescription", Behaviour.value("UIKit.NSAdaptiveImageGlyph.contentDescription", [self])) } }
 }
 extension NSAdaptiveImageGlyph: _StubMakeable {}
-public struct NSUnderlineStyle: OptionSet, @unchecked Sendable {
-    public let rawValue: Int
-    public init(rawValue: Int) { self.rawValue = rawValue }
-    public static var single: NSUnderlineStyle { NSUnderlineStyle(rawValue: 1 << 0) }
-    public static var thick: NSUnderlineStyle { NSUnderlineStyle(rawValue: 1 << 1) }
-    public static var double: NSUnderlineStyle { NSUnderlineStyle(rawValue: 1 << 2) }
-    public static var patternDot: NSUnderlineStyle { NSUnderlineStyle(rawValue: 1 << 3) }
-    public static var patternDash: NSUnderlineStyle { NSUnderlineStyle(rawValue: 1 << 4) }
-    public static var patternDashDot: NSUnderlineStyle { NSUnderlineStyle(rawValue: 1 << 5) }
-    public static var patternDashDotDot: NSUnderlineStyle { NSUnderlineStyle(rawValue: 1 << 6) }
-    public static var byWord: NSUnderlineStyle { NSUnderlineStyle(rawValue: 1 << 7) }
-}
 public enum NSWritingDirectionFormatType: Int, @unchecked Sendable {
     case embedding = 0
     case override = 2
@@ -1728,7 +1716,7 @@ extension NSTextAttachmentLayout {
     public func attachmentBounds(for attributes: [NSAttributedString.Key : Any], location: any NSTextLocation, textContainer: NSTextContainer?, proposedLineFragment: CGRect, position: CGPoint) -> CGRect { Stub.answer(Behaviour.value("UIKit.NSTextAttachmentLayout.attachmentBounds(for:location:textContainer:proposedLineFragment:position:)", [attributes, location, textContainer, proposedLineFragment, position]), "UIKit.NSTextAttachmentLayout.attachmentBounds(for:location:textContainer:proposedLineFragment:position:)") }
     public func viewProvider(for parentView: UIView?, location: any NSTextLocation, textContainer: NSTextContainer?) -> NSTextAttachmentViewProvider? { Stub.answer(Behaviour.value("UIKit.NSTextAttachmentLayout.viewProvider(for:location:textContainer:)", [parentView, location, textContainer]), "UIKit.NSTextAttachmentLayout.viewProvider(for:location:textContainer:)") }
 }
-open class NSTextAttachment: NSObject, NSTextAttachmentLayout { public required init?(coder: NSCoder) { super.init(); contents = coder.decodeObject(of: NSData.self, forKey: "NSContents") as Data?; fileType = coder.decodeObject(of: NSString.self, forKey: "NSFileType") as String? }; open class var supportsSecureCoding: Bool { true }; open func encode(with coder: NSCoder) { coder.encode(contents as NSData?, forKey: "NSContents"); coder.encode(fileType as NSString?, forKey: "NSFileType") }
+open class NSTextAttachment: NSObject, NSTextAttachmentLayout { public required init?(coder: NSCoder) { super.init(); contents = coder.decodeObject(of: NSData.self, forKey: "NSContents") as Data?; fileType = coder.decodeObject(of: NSString.self, forKey: "NSFileType") as String? }; open class var supportsSecureCoding: Bool { true }; open func encode(with coder: NSCoder) { coder.encode(contents as NSData?, forKey: "NSContents"); coder.encode(fileType as NSString?, forKey: "NSFileType") }; open func viewProvider(for parentView: UIView?, location: any NSTextLocation, textContainer: NSTextContainer?) -> NSTextAttachmentViewProvider? { nil }
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { NSTextAttachment() } }

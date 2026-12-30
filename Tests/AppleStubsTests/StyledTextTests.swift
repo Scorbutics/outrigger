@@ -1,6 +1,8 @@
 // A label's and a text view's text is one, plain or styled (UIKit's documentation of attributedText): the last set is
 // what it has. noppefoxwolf/AttributedText stopped on a new text view's, which was nothing.
+import Foundation
 import MotuCoreGraphics
+import SwiftUI
 import UIKit
 import XCTest
 
@@ -50,4 +52,14 @@ final class StyledTextTests: XCTestCase {
         label.numberOfLines = 0
         XCTAssertGreaterThan(label.sizeThatFits(CGSize(width: 100, height: 1000)).height, 50)
     } }
+
+    func testUIKitsAttributesAreNamedThroughTheirScope() throws {
+        var container = AttributeContainer()
+        container.uiKit.font = UIFont.systemFont(ofSize: 21)
+        container.uiKit.underlineStyle = NSUnderlineStyle(Text.LineStyle(pattern: .dash))
+        XCTAssertEqual(container.uiKit.font?.pointSize, 21)
+        XCTAssertEqual(container.uiKit.underlineStyle, [.single, .patternDash])
+        XCTAssertNil(container.uiKit.kern)
+        XCTAssertEqual(try NSAttributedString(markdown: "A **bold** word").string, "A bold word")
+    }
 }

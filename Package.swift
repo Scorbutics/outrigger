@@ -287,7 +287,7 @@ package.targets.append(.macro(name: "SwiftDataMacros", dependencies: [
     .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
     .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
 ], path: "Sources/Device/SwiftDataMacros"))
-package.targets.append(.target(name: "SwiftData", dependencies: ["AppleAdditions", "SwiftDataMacros", "SwiftUI", "Observation", "AppleStubs"], path: "Sources/Device/SwiftData"))
+package.targets.append(.target(name: "SwiftData", dependencies: ["AppleAdditions", "CoreData", "SwiftDataMacros", "SwiftUI", "Observation", "AppleStubs"], path: "Sources/Device/SwiftData"))
 package.products.append(.library(name: "SwiftData", targets: ["SwiftData"]))
 package.targets.append(.testTarget(name: "EverydayTests", dependencies: ["Accelerate", "AppleAdditions", "CloudKit", "MotuCommonCrypto", "Compression", "CoreMedia", "HealthKit", "MotuCoreText", "MotuImageIO", "Network", "Security", "SQLite3", "SwiftData"]))
 package.targets.append(.testTarget(name: "SwiftDataTests", dependencies: ["SwiftData"]))

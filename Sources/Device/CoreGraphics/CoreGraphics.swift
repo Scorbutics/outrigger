@@ -43,7 +43,13 @@ public final class CGDataProvider: NSObject, @unchecked Sendable {
         guard let bytes = FileManager.default.contents(atPath: String(cString: filename)) else { return nil }
         self.init(data: bytes as CFData)
     }
+    /// The bytes are copied, and given back at once.
+    public convenience init?(dataInfo info: UnsafeMutableRawPointer?, data: UnsafeRawPointer, size: Int, releaseData: @escaping CGDataProviderReleaseDataCallback) {
+        self.init(data: Data(bytes: data, count: size) as CFData)
+        releaseData(info, data, size)
+    }
 }
+public typealias CGDataProviderReleaseDataCallback = @convention(c) (UnsafeMutableRawPointer?, UnsafeRawPointer, Int) -> Void
 
 extension CGImage {
     public convenience init?(width: Int, height: Int, bitsPerComponent: Int, bitsPerPixel: Int, bytesPerRow: Int, space: CGColorSpace, bitmapInfo: CGBitmapInfo, provider: CGDataProvider, decode: UnsafePointer<CGFloat>?, shouldInterpolate: Bool, intent: CGColorRenderingIntent) { return nil }
