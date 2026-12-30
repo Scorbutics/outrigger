@@ -125,6 +125,25 @@ public struct UIKitCanvas: View {
         return face.monospacedDigit ? font.monospacedDigit() : font
     }
 
+    /// A view's styled text: what a run does not say (its font, its colour) is the view's own.
+    static func styled(_ string: NSAttributedString) -> Text {
+        var all = Text(verbatim: "")
+        string.enumerateAttributes(in: NSRange(location: 0, length: string.length)) { attributes, range, _ in
+            var run = Text(verbatim: string.attributedSubstring(from: range).string)
+            if let face = (attributes[.font] as? any MotuFont)?.motuFace ?? (attributes[.motuFont] as? MotuFontFace) { run = run.font(font(face)) }
+            if attributes[.link] != nil {
+                run = run.foregroundColor(.accentColor)
+            } else if let color = attributes[.foregroundColor] as? UIColor {
+                run = run.foregroundColor(Color(uiColor: color))
+            }
+            if let line = (attributes[.underlineStyle] as? NSNumber)?.intValue ?? attributes[.underlineStyle] as? Int, line != 0 { run = run.underline() }
+            if let line = (attributes[.strikethroughStyle] as? NSNumber)?.intValue ?? attributes[.strikethroughStyle] as? Int, line != 0 { run = run.strikethrough() }
+            if let kern = (attributes[.kern] as? NSNumber)?.doubleValue ?? (attributes[.kern] as? CGFloat).map({ Double($0) }) { run = run.kerning(CGFloat(kern)) }
+            all = all + run
+        }
+        return all
+    }
+
     /// Each run in its font and colour; Helvetica 12 in black is UIKit's default, drawn in the system's font.
     static func text(_ string: NSAttributedString) -> Text {
         var all = Text(verbatim: "")

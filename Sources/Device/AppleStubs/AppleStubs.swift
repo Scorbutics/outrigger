@@ -172,6 +172,11 @@ public final class StubValues: @unchecked Sendable {
         lock.lock(); values[key] = value; lock.unlock()
     }
 
+    /// The key as if it had never been set.
+    public func clear(_ key: String) {
+        lock.lock(); values[key] = nil; lock.unlock()
+    }
+
     /// Nothing set any more.
     public func reset() {
         lock.lock(); values = [:]; lock.unlock()

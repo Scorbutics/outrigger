@@ -214,7 +214,8 @@ struct UIKitDrawn: View {
             // text at the side its alignment says (capture 50465953533, LabProbes.UIKitProbe: the row
             // fills the probe's width). Its height is its text's.
             let alignment: TextAlignment = label.textAlignment == .center ? .center : label.textAlignment == .right ? .trailing : .leading
-            Text(label.text ?? "")
+            let styled = label._stubValues.stored("UILabel.attributedText") as? NSAttributedString
+            (styled.map { UIKitCanvas.styled($0) } ?? Text(label.text ?? ""))
                 .font((label._stubValues.stored("UILabel.font") as? UIFont).map { UIKitCanvas.font($0.motuFace) })
                 .foregroundStyle((label._stubValues.stored("UILabel.textColor") as? UIColor).map { AnyShapeStyle(Color(uiColor: $0)) } ?? AnyShapeStyle(.foreground))
                 .lineLimit(label.numberOfLines == 0 ? nil : label.numberOfLines)

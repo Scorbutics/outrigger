@@ -126,7 +126,8 @@ struct UIKitTextView: View {
                 if view.isEditable {
                     TextField(_text: text, prompt: nil, axis: .vertical, isEditing: isEditing)
                 } else {
-                    Text(verbatim: text.wrappedValue).frame(maxWidth: .infinity, alignment: .leading)
+                    let styled = view._stubValues.stored("UITextView.attributedText") as? NSAttributedString
+                    (styled.map { UIKitCanvas.styled($0) } ?? Text(verbatim: text.wrappedValue)).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .font(UIKitCanvas.font(face))

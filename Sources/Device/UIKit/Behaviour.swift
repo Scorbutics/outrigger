@@ -97,6 +97,13 @@ enum Behaviour {
     static func value(_ symbol: String, _ arguments: [Any]) -> Any? {
         switch symbol {
         case "UIKit.UILabel.numberOfLines": return 1
+        // A label with no text has no styled one; a text view has always one, empty if need be.
+        case "UIKit.UILabel.attributedText", "UIKit.UITextField.attributedText":
+            guard Thread.isMainThread else { return nil }
+            return MainActor.assumeIsolated { ((arguments.first as? UILabel)?.text ?? (arguments.first as? UITextField)?.text).map(NSAttributedString.init(string:)) }
+        case "UIKit.UITextView.attributedText":
+            guard Thread.isMainThread else { return nil }
+            return MainActor.assumeIsolated { NSAttributedString(string: (arguments.first as? UITextView)?.text ?? "") }
         // A date picker says now until it is set, a minute apart, and a countdown a minute.
         case "UIKit.UIDatePicker.date": return Date()
         case "UIKit.UIDatePicker.minuteInterval": return 1
@@ -253,6 +260,13 @@ enum Behaviour {
             }
         case "UIKit.UIView.removeFromSuperview()":
             if let view = Arguments.get(arguments, 0, UIView.self) { remove(view) }
+        // A label's or a text view's text is one, plain or styled: the last set is what it has.
+        case "UIKit.UILabel.text=", "UIKit.UITextView.text=", "UIKit.UITextField.text=":
+            if let view = Arguments.get(arguments, 0, UIView.self) { view._stubValues.clear(String(symbol.dropFirst(6).dropLast(5)) + "attributedText") }
+        case "UIKit.UILabel.attributedText=", "UIKit.UITextView.attributedText=", "UIKit.UITextField.attributedText=":
+            if let view = Arguments.get(arguments, 0, UIView.self) {
+                view._stubValues.set(String(symbol.dropFirst(6).dropLast(15)) + "text", (arguments.last as? NSAttributedString)?.string)
+            }
         case "UIKit.UIView.bounds=":
             if let view = Arguments.get(arguments, 0, UIView.self), let bounds = Arguments.get(arguments, 1, CGRect.self) {
                 // About its centre, as UIKit resizes a view.
