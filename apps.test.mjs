@@ -59,3 +59,7 @@ test('macros that differ only by @MainActor are one in Swift 5 (swift-dependenci
   const { text: a } = linuxSource(one("", "A") + one("@MainActor ", "B") + 'public macro Other(_: () -> Void) = #externalMacro(module: "M", type: "C")\n');
   assert.equal(a.match(/macro Check/g).length, 1); assert.equal(a.match(/@freestanding/g).length, 1); assert.match(a, /macro Other/);
 });
+
+test("an answer's JSON is made something to compare, as Objective-C's is (Apollo)", () => {
+  assert.match(linuxSource('return try JSONSerialization.jsonObject(with: data, options: []) as! AnyHashable').text, /return try motuHashableJSON\(JSONSerialization\.jsonObject\(with: data, options: \[\]\)\)/);
+});

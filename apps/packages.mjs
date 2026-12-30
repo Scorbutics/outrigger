@@ -80,6 +80,7 @@ export function manifest(source) {
     .filter((t) => t.name);
   const packages = calls('package').map((b) => ({ url: string(b, 'url'), from: /(?:from:|upToNextMajor\(from:)\s*"([^"]+)"/.exec(b)?.[1], minor: /upToNextMinor\(from:\s*"([^"]+)"/.exec(b)?.[1], exact: /(?:exact:|\.exact\()\s*"([^"]+)"/.exec(b)?.[1], branch: /(?:branch:|\.branch\()\s*"([^"]+)"/.exec(b)?.[1], revision: /(?:revision:|\.revision\()\s*"([^"]+)"/.exec(b)?.[1], traits: list(b, 'traits') ?? [], range: /"([\d.]+)"\s*\.\.[.<]/.exec(b)?.[1] })).filter((p) => p.url);
   // Its traits on unless told otherwise, each a condition its sources can ask for.
+  if (targets.length === 1) targets[0].alone = true;
   return { traits: on, targets: [...new Map(targets.map((t) => [t.name, t])).values()], packages };
 }
 
@@ -116,7 +117,9 @@ const isManifest = (p) => /^Package(?:@swift-[\d.]+)?\.swift$/.test(basename(p))
 /** The Swift files of a target (or its C ones: `c`), and why it cannot be given when it cannot. */
 export function sources(dir, t) {
   if (t.binary) return { why: 'a binary' };
-  const base = [t.path, `Sources/${t.name}`, `Source/${t.name}`, `src/${t.name}`].filter((p) => p !== undefined).map((p) => join(dir, p)).find((p) => existsSync(p));
+  let base = [t.path, `Sources/${t.name}`, `Source/${t.name}`, `src/${t.name}`].filter((p) => p !== undefined).map((p) => join(dir, p)).find((p) => existsSync(p));
+  // A package of one target may keep its files in Sources itself.
+  if (!base && t.path === undefined && t.alone && existsSync(join(dir, 'Sources')) && readdirSync(join(dir, 'Sources')).some((f) => f.endsWith('.swift'))) base = join(dir, 'Sources');
   if (!base) return { why: 'no sources where its manifest says' };
   // A library of the system's, by its headers.
   if (t.system) return existsSync(join(base, 'module.modulemap')) ? { named: /^\s*(?:explicit\s+)?module\s+(\w+)/m.exec(readFileSync(join(base, 'module.modulemap'), 'utf8'))?.[1], files: [], c: { system: true, base, include: base, files: [], exclude: [], needs: [], search: [] }, resources: [], defines: [] } : { why: 'a library of the system' };

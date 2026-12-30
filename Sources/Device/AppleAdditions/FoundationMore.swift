@@ -270,3 +270,24 @@ extension NSCalendar {
         return true
     }
 }
+
+// MARK: - A web answer's JSON, as something to compare
+
+/// `try JSONSerialization.jsonObject(with: data) as! AnyHashable` (Apollo): an Objective-C dictionary or array is a value to
+/// compare, and Swift's of anything is not. The same, all the way down (sources.mjs writes this for that cast).
+public func motuHashableJSON(_ value: Any) -> AnyHashable {
+    switch value {
+    case let object as [String: Any]: AnyHashable(object.mapValues(motuHashableJSON))
+    case let list as [Any]: AnyHashable(list.map(motuHashableJSON))
+    case let value as AnyHashable: value
+    default: AnyHashable(NSNull())
+    }
+}
+
+extension Bundle {
+    /// The files of a kind, as Swift's addresses: Foundation's on Linux are Objective-C's.
+    @_disfavoredOverload public func urls(forResourcesWithExtension ext: String?, subdirectory: String?) -> [URL]? {
+        let found: [NSURL]? = urls(forResourcesWithExtension: ext, subdirectory: subdirectory)
+        return found?.map { $0 as URL }
+    }
+}

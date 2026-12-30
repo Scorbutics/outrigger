@@ -295,6 +295,14 @@ public func method_getImplementation(_ method: Method) -> IMP { method }
 public func method_getTypeEncoding(_ method: Method) -> UnsafePointer<CChar>? { nil }
 @discardableResult public func method_setImplementation(_ method: Method, _ body: IMP) -> IMP { method }
 public func method_exchangeImplementations(_ a: Method, _ b: Method) {}
+public func object_getClass(_ object: Any?) -> AnyClass? { object.map { $0 as AnyObject }.map { type(of: $0) } }
+public func class_getName(_ type: AnyClass?) -> UnsafePointer<CChar> { className(type.map { String(reflecting: $0) } ?? "nil") }
+public func class_getSuperclass(_ type: AnyClass?) -> AnyClass? { type.flatMap { _getSuperclass($0) } }
+/// No class is made while an app runs, and no object becomes another's.
+public func objc_allocateClassPair(_ superclass: AnyClass?, _ name: UnsafePointer<CChar>, _ extraBytes: Int) -> AnyClass? { nil }
+public func objc_registerClassPair(_ type: AnyClass) {}
+@discardableResult public func object_setClass(_ object: Any?, _ type: AnyClass) -> AnyClass? { object_getClass(object) }
+public func imp_implementationWithBlock(_ block: Any) -> IMP { OpaquePointer(bitPattern: 1)! }
 
 // MARK: - iCloud's files: the ones here are all on the device
 

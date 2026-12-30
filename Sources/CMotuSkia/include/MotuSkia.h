@@ -117,7 +117,7 @@ bool motu_sk_draw_image_file(motu_sk_surface *surface, const char *path, float x
                              float height, const float *tint, const float *tone, bool smooth, float opacity);
 
 /// A font file at a weight (CSS 100…900 on its `wght` axis, when it has one); NULL if it cannot be read.
-motu_sk_typeface *motu_sk_typeface_file(const char *path, float css_weight);
+motu_sk_typeface *motu_sk_typeface_file(const char *path, float css_weight, bool slanted);
 void motu_sk_typeface_free(motu_sk_typeface *typeface);
 
 /// Draws `count` glyphs of `typeface` at `size` device pixels, each at its origin (x, y) in device

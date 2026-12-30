@@ -35,3 +35,5 @@ reads('a framework it does not have', 'import SwiftUI\nimport FoundationModels\n
 reads('a case left with nothing', 'switch x {\ncase 1:\n if #available(iOS 26, *) { a }\ndefault: b\n}', 'switch x { case 1: if false {} default: b }');
 reads('a guard under a condition of the compiler', 'func f() {\n#if canImport(FoundationModels)\n guard #available(iOS 26, *) else { return }\n #if DEBUG\n a()\n #endif\n b()\n#endif\n}', 'func f() { #if canImport(FoundationModels) return #endif }');
 reads('the compiler\'s else is not a branch\'s', '#if os(macOS)\nm\n#else\nif #available(iOS 26, *) { a }\nb\n#endif', '#if os(macOS) m #else b #endif');
+reads('a choice of an enumeration stays, for the switches that name it', 'enum A {\n case a\n @available(iOS 26.0, *) case glass\n case b\n}', 'enum A { case a case glass case b }');
+reads('but not one that holds something', 'enum A {\n case a\n @available(iOS 26.0, *) case glass(Glass)\n case b\n}', 'enum A { case a case b }');

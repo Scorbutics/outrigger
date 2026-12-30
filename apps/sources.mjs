@@ -72,6 +72,8 @@ export function linuxSource(text, { beside = false } = {}) {
   text = text.replace(/(?<![\w.])NSError\(\)/g, 'NSError(domain: "", code: 0)');
   // SwiftData's `@Query` is a macro, whose property an initializer never asks for; the stand-in, a wrapper, once it is made.
   text = text.replace(/(@Query)(?=\s+(?:(?:private|fileprivate|public|internal)(?:\(set\))?\s+)*var\b)/g, '$1()');
+  // An answer's JSON made something to compare, as Objective-C's dictionary is (Apollo): AppleAdditions' does it.
+  text = text.replace(/\b(try[!?]?\s+)(JSONSerialization\.jsonObject\(with:[^()\n]*\))\s+as!\s+AnyHashable\b/g, '$1motuHashableJSON($2)');
   // The Objective-C runtime's functions that mean something here are AppleAdditions' (a module of its name would turn on
   // every `#if canImport(ObjectiveC)`).
   text = text.replace(/^([ \t]*(?:@\w+\s+)?import\s+)(?:func\s+|class\s+)?ObjectiveC(?:\.\w+)*[ \t]*$/gm, '$1AppleAdditions');

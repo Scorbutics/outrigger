@@ -162,7 +162,9 @@ extension NSObjectProtocol {
 /// An object's class by name, kept for good: what is asked for once is asked for again.
 private nonisolated(unsafe) var classNames: [String: UnsafePointer<CChar>] = [:]
 public func object_getClassName(_ object: Any?) -> UnsafePointer<CChar> {
-    let name = object.map { String(describing: type(of: $0)) } ?? "nil"
+    className(object.map { String(describing: type(of: $0)) } ?? "nil")
+}
+func className(_ name: String) -> UnsafePointer<CChar> {
     atoms.lock(); defer { atoms.unlock() }
     if let kept = classNames[name] { return kept }
     let made = UnsafePointer(strdup(name)!); classNames[name] = made; return made

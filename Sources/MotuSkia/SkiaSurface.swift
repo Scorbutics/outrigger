@@ -257,7 +257,7 @@ public final class SkiaSurface: Surface {
             return batch.flush()
         }
         guard run.color.alpha * opacity > 0, let shaped = font.shape(run, scale: scale), !shaped.glyphs.isEmpty,
-              let typeface = typefaces.typeface(path: shaped.path, cssWeight: shaped.cssWeight) else { return }
+              let typeface = typefaces.typeface(path: shaped.path, cssWeight: shaped.cssWeight, italic: run.italic) else { return }
         let ids = shaped.glyphs.map { UInt16(truncatingIfNeeded: $0.id) }
         let origins = shaped.glyphs.flatMap { [Float($0.x), Float($0.y)] }
         var color = [Float(run.color.red), Float(run.color.green), Float(run.color.blue), Float(run.color.alpha)]
@@ -440,10 +440,10 @@ public final class Typefaces {
 
     deinit { for t in made.values { motu_sk_typeface_free(t) } }
 
-    func typeface(path: String, cssWeight: Double) -> OpaquePointer? {
-        let key = "\(path)#\(cssWeight)"
+    func typeface(path: String, cssWeight: Double, italic: Bool) -> OpaquePointer? {
+        let key = "\(path)#\(cssWeight)#\(italic)"
         if let t = made[key] { return t }
-        guard let t = motu_sk_typeface_file(path, Float(cssWeight)) else { return nil }
+        guard let t = motu_sk_typeface_file(path, Float(cssWeight), italic) else { return nil }
         made[key] = t
         return t
     }

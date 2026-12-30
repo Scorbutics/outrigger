@@ -63,6 +63,8 @@ struct motu_sk_typeface {
     sk_sp<SkTypeface> typeface;
     /// Bold is asked of a font that has only its regular (the fallback for Chinese): its strokes are thickened.
     bool embolden = false;
+    /// Asked italic of a file that is upright: its letters are leaned.
+    bool slant = false;
 };
 
 namespace {
@@ -469,7 +471,7 @@ void motu_sk_end_shadow(motu_sk_surface *s) {
     k->restore();
 }
 
-motu_sk_typeface *motu_sk_typeface_file(const char *path, float css_weight) {
+motu_sk_typeface *motu_sk_typeface_file(const char *path, float css_weight, bool slanted) {
     static sk_sp<SkFontMgr> manager = SkFontMgr_New_Custom_Empty();
     auto stream = SkStream::MakeFromFile(path);
     if (!stream) return nullptr;
@@ -483,7 +485,7 @@ motu_sk_typeface *motu_sk_typeface_file(const char *path, float css_weight) {
     // An app's own font stays as it is when it has no bold (the recording of memorize21, run 52244870549: a title
     // of one weight asked for `.heavy`).
     if (const char *brought = getenv("OPENSWIFTUI_FONTS"); lacks && brought && strstr(brought, path)) lacks = false;
-    return new motu_sk_typeface{typeface, lacks};
+    return new motu_sk_typeface{typeface, lacks, slanted && !typeface->isItalic()};
 }
 
 void motu_sk_typeface_free(motu_sk_typeface *t) { delete t; }
@@ -493,6 +495,8 @@ void motu_sk_draw_glyphs(motu_sk_surface *s, motu_sk_typeface *t, float size, in
     if (count <= 0) return;
     SkFont font(t->typeface, size);
     font.setEmbolden(t->embolden);
+    // As far as the open font's own italics lean (9.4°).
+    if (t->slant) font.setSkewX(-0.1656f);
     font.setEdging(SkFont::Edging::kAntiAlias);
     font.setHinting(SkFontHinting::kNone);
     font.setSubpixel(false);

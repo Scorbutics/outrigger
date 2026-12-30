@@ -6,6 +6,7 @@
 //   guard #available(iOS 26, *) else { B }; rest    B
 //   if #unavailable(iOS 26) { A } else { B }       A
 //   @available(iOS 26, *) struct Glass { … }       nothing: only what is gone could name it
+//   @available(iOS 26, *) case glass                case glass: a switch names it
 //   @available(iOS, unavailable) extension X { … }  nothing: iOS has not X
 //   import FoundationModels                         nothing: a framework that iOS does not have
 //
@@ -146,6 +147,8 @@ function change(text, m, version) {
       const end = j < 0 ? -1 : declaration(m, j); if (end < 0) continue;
       // The standard library's own of that year is the compiler's here, not iOS's: a package's Linux branch names it.
       if (SWIFTS_OWN.test(m.slice(start, end).split('{')[0])) continue;
+      // A choice of the app's own enumeration stays, where it holds nothing: a `switch` names it, whatever the iOS.
+      if (/^(?:indirect\s+)?case\s+\w+\s*(?:=[^\n(]*)?$/.test(m.slice(j, end).trim())) return [i, close, lines(text.slice(i, close))];
       // The attributes and modifiers written before it are its own.
       for (let back; (back = /(?:@[\w.]+(?:\([^()]*\))?|\b(?:public|private|fileprivate|internal|open|package|static|final|override|nonisolated))\s*$/.exec(m.slice(0, start)));) start = back.index;
       return [start, end, lines(text.slice(start, end))];
