@@ -237,6 +237,8 @@ extension URLSessionConfiguration {
     public var waitsForConnectivity: Bool { get { false } set {} }
 }
 public func CFDataCreateMutable(_ allocator: Any?, _ capacity: Int) -> CFMutableData! { NSMutableData() }
+public func CFDataSetLength(_ data: NSMutableData!, _ length: Int) { data.length = length }
+public func CFDataGetMutableBytePtr(_ data: NSMutableData!) -> UnsafeMutablePointer<UInt8>! { data.mutableBytes.assumingMemoryBound(to: UInt8.self) }
 /// A path of a file, as POSIX writes them: the only style there is on iOS.
 public enum CFURLPathStyle: Int, Sendable { case cfurlposixPathStyle = 0, cfurlhfsPathStyle, cfurlWindowsPathStyle }
 public func CFURLCreateWithFileSystemPath(_ allocator: Any?, _ path: NSString?, _ style: CFURLPathStyle, _ isDirectory: Bool) -> NSURL! {

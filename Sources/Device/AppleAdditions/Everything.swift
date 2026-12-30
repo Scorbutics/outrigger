@@ -156,7 +156,7 @@ extension Unmanaged {
 }
 extension NSObjectProtocol {
     /// Nothing is found by name.
-    @discardableResult public func perform(_ selector: Selector!) -> Unmanaged<AnyObject>! { nil }
+    @discardableResult public func perform(_ selector: Selector!) -> Unmanaged<NSObject>! { nil }
 }
 
 /// An object's class by name, kept for good: what is asked for once is asked for again.

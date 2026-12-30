@@ -362,6 +362,8 @@ public typealias CFURL = NSURL
 public typealias CFNumber = NSNumber
 public typealias CFBoolean = NSNumber
 public typealias CFError = NSError
+/// As `CFErrorGetDomain` gives it: Swift's string is no `NSString` by `as` on Linux.
+public typealias CFErrorDomain = String
 public typealias CFDate = NSDate
 public typealias CFTimeInterval = Double
 public typealias CFPropertyList = AnyObject

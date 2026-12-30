@@ -188,7 +188,9 @@ export async function packageModules(root, projects, cache) {
     await Promise.all(queue.splice(0).map(async ([url, need]) => {
       const name = normal(url).split('/').pop();
       try {
-        const rev = pins.get(key(url)) ?? await revision(normal(url), need); const dir = await clone(url, rev, cache);
+        // One resolved before the package asked for a later version is resolved again.
+        const had = pins.get(`${key(url)} version`), late = had && need.from && compare(had, need.from) < 0;
+        const rev = (late ? null : pins.get(key(url))) ?? await revision(normal(url), need); const dir = await clone(url, rev, cache);
         if (!existsSync(join(dir, 'Package.swift'))) { without.set(name, 'no Package.swift'); return; }
         const m = manifest(readFileSync(join(dir, 'Package.swift'), 'utf8'));
         traits.set(key(url), [...traits.get(key(url)) ?? [], ...m.traits]);

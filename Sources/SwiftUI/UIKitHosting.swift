@@ -124,6 +124,8 @@ open class UIHostingController<Content: View>: UIViewController, MotuViewHosting
     }
     public init?(coder: NSCoder, rootView: Content) { self.rootView = rootView; super.init(coder: coder) }
     public required init?(coder: NSCoder) { nil }
+    /// Draws now on iOS; here it is drawn with the frame it is in.
+    public func _render(seconds: Double) {}
 }
 
 /// A framework's UIKit view that SwiftUI draws as its framework says (MapKit's map).
