@@ -63,3 +63,7 @@ test('macros that differ only by @MainActor are one in Swift 5 (swift-dependenci
 test("an answer's JSON is made something to compare, as Objective-C's is (Apollo)", () => {
   assert.match(linuxSource('return try JSONSerialization.jsonObject(with: data, options: []) as! AnyHashable').text, /return try motuHashableJSON\(JSONSerialization\.jsonObject\(with: data, options: \[\]\)\)/);
 });
+
+test('a fetched results controller is cast to one of another result type (Objective-C erases it)', () => {
+  assert.match(linuxSource('mine = controller as? NSFetchedResultsController<NSManagedObject>').text, /mine = controller ~\?> NSFetchedResultsController<NSManagedObject>\.self$/);
+});

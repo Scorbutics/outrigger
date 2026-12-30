@@ -99,6 +99,7 @@ export function linuxSource(text, { beside = false } = {}) {
   // Foundation's own on iOS, and the engine's here: a file that names it asks for SwiftUI too.
   if (/\bInlinePresentationIntent\b|\binlinePresentationIntent\b/.test(text) && !/^\s*import\s+SwiftUI\b/m.test(text)) text = text.replace(/^(\s*import\s+(?:Foundation|UIKit)\b.*)$/m, '$1; import SwiftUI');
   // An Objective-C class's type arguments are not there as it runs: a cast from one to another is allowed.
+  text = text.replace(/\bas([!?])(\s+)(NSFetchedResultsController<[\w. ]+>)/g, (_, how, space, type) => `~${how}>${space}${type}.self`);
   text = text.replace(/(?<=[\w)])\s+as([!?])\s+(NSFetchRequest<[\w.]+>)(\??)/g, (_, how, type, optional) => `.retyped() as ${type}${how === '?' ? '?' : optional}`);
   // Linux's CGFloat has a static abs, which hides Swift's in an extension of it.
   if (/\bextension\s+CGFloat\b/.test(text)) text = text.replace(/(?<![\w.])abs\(/g, 'Swift.abs(');

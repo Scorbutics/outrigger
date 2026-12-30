@@ -51,7 +51,30 @@ struct FetchedSection: NSFetchedResultsSectionInfo {
     var objects: [Any]? { list }
 }
 
-open class NSFetchedResultsController<ResultType>: NSObject {
+/// `as!`, the same way.
+public func ~!> <R>(value: Any?, type: NSFetchedResultsController<R>.Type) -> NSFetchedResultsController<R> { (value ~?> type)! }
+
+/// A controller whatever its result type.
+protocol AnyFetchedResultsController {
+    var core: FetchedResultsCore { get }
+}
+
+infix operator ~?> : CastingPrecedence
+infix operator ~!> : CastingPrecedence
+
+/// `controller as? NSFetchedResultsController<R>`, which apps' sources are rewritten to: Objective-C's
+/// generics are erased, so there any controller is a controller of any result type.
+public func ~?> <R>(value: Any?, type: NSFetchedResultsController<R>.Type) -> NSFetchedResultsController<R>? {
+    if let same = value as? NSFetchedResultsController<R> { return same }
+    guard let core = (value as? any AnyFetchedResultsController)?.core else { return nil }
+    let other = NSFetchedResultsController<R>(core: core)
+    // The delegate is still told when the first controller is gone.
+    let before = core.erased
+    core.erased = { [weak other] in before() ?? other?.erasedView }
+    return other
+}
+
+open class NSFetchedResultsController<ResultType>: NSObject, AnyFetchedResultsController {
     let core: FetchedResultsCore
 
     public init(fetchRequest: NSFetchRequest<ResultType>, managedObjectContext context: NSManagedObjectContext, sectionNameKeyPath: String?, cacheName name: String?) {
@@ -68,7 +91,7 @@ open class NSFetchedResultsController<ResultType>: NSObject {
     }
 
     /// This controller as its delegate is handed it.
-    private lazy var erasedView: NSFetchedResultsController<any NSFetchRequestResult> =
+    fileprivate lazy var erasedView: NSFetchedResultsController<any NSFetchRequestResult> =
         (self as? NSFetchedResultsController<any NSFetchRequestResult>) ?? NSFetchedResultsController<any NSFetchRequestResult>(core: core)
 
     open func performFetch() throws { try core.performFetch() }

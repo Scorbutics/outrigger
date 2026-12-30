@@ -1,6 +1,7 @@
 // What a UIKit view draws (draw(_:), its layers), in a Canvas where the view is; and what UIKit asks the
 // engine for: how large a string is in a font, and which colour a name is. A VIEW DRAWS WHEN SWIFTUI
 // UPDATES IT: setNeedsDisplay() by itself (a timer, a display link) draws nothing new.
+import AppleAdditions
 import Foundation
 import OpenSwiftUI
 @_spi(Headless) import OpenSwiftUICore
@@ -170,6 +171,7 @@ public struct UIKitCanvas: View {
         if let environment { self.environment = environment }
         guard !started else { return }
         started = true
+        MotuMarkdown.read = { try? AttributedString(markdown: $0, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) }
         CGPicture.paint = { drawings, size, scale, opaque in
             UIKitPictures.paint?(AnyView(Canvas { context, _ in for drawing in drawings { draw(drawing, in: context) } }.frame(width: size.width, height: size.height)), size, scale, opaque)
         }

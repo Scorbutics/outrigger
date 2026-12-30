@@ -35,9 +35,19 @@ extension String {
         /// The value's text for a translated format: each specifier (`%@`, `%lld`, `%2$@`) its argument.
         func text(_ format: String) -> String { String(pieces(format).map { piece in piece.argument.map { arguments[$0] } ?? piece.text }.joined()) }
         func attributedText(_ format: String) -> AttributedString {
-            pieces(format).reduce(into: AttributedString()) { out, piece in
-                out += piece.argument.map { attributed[$0] ?? AttributedString(arguments[$0]) } ?? AttributedString(piece.text)
+            // The Markdown is the format's own, not its arguments': each waits as a private character while the rest is read.
+            let pieces = pieces(format), waiting = { (place: Int) in Character(UnicodeScalar(UInt32(0xF0000 + place))!) }
+            let written = pieces.map { piece in piece.argument.map { String(waiting($0)) } ?? piece.text }.joined()
+            var text = MotuMarkdown.read?(written) ?? AttributedString(written)
+            for place in arguments.indices {
+                while let at = text.characters.firstIndex(of: waiting(place)) {
+                    let range = at..<text.characters.index(after: at)
+                    var argument = attributed[place] ?? AttributedString(arguments[place])
+                    if let around = text[range].runs.first?.attributes { argument.mergeAttributes(around, mergePolicy: .keepCurrent) }
+                    text.replaceSubrange(range, with: argument)
+                }
             }
+            return text
         }
         /// A format as its literal texts and its arguments' places.
         private func pieces(_ format: String) -> [(text: String, argument: Int?)] {
@@ -126,7 +136,7 @@ public protocol CustomLocalizedStringResourceConvertible {
 }
 
 extension AttributedString {
-    /// The translation with its arguments' attributes kept. (Its Markdown is not read here.)
+    /// The translation with its Markdown read and its arguments' attributes kept.
     public init(localized key: String.LocalizationValue, options: String.LocalizationOptions? = nil, table: String? = nil, bundle: Bundle? = nil, locale: Locale? = nil, comment: StaticString? = nil) {
         self = key.attributedText((bundle ?? .main).localizedString(forKey: key.key, value: key.key, table: table))
     }
@@ -135,3 +145,6 @@ extension AttributedString {
     }
 }
 extension String { public struct LocalizationOptions: Sendable { public init() {} } }
+
+/// Reads Markdown, which this Foundation does not: the engine does (UIKitCanvas.start).
+public enum MotuMarkdown { nonisolated(unsafe) public static var read: ((String) -> AttributedString?)? }

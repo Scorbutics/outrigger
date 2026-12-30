@@ -1,5 +1,6 @@
 // A label's and a text view's text is one, plain or styled (UIKit's documentation of attributedText): the last set is
 // what it has. noppefoxwolf/AttributedText stopped on a new text view's, which was nothing.
+import AppleAdditions
 import Foundation
 import MotuCoreGraphics
 import SwiftUI
@@ -61,5 +62,12 @@ final class StyledTextTests: XCTestCase {
         XCTAssertEqual(container.uiKit.underlineStyle, [.single, .patternDash])
         XCTAssertNil(container.uiKit.kern)
         XCTAssertEqual(try NSAttributedString(markdown: "A **bold** word").string, "A bold word")
+    }
+
+    func testATranslationsMarkdownIsReadAndItsArgumentsIsNot() {
+        MainActor.assumeIsolated { UIKitCanvas.start(nil) }
+        let text = AttributedString(localized: "Find **\("a*b*") trails** by \(3)")
+        XCTAssertEqual(String(text.characters), "Find a*b* trails by 3")
+        XCTAssertEqual(text.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }.map { String(text[$0.range].characters) }.joined(), "a*b* trails")
     }
 }

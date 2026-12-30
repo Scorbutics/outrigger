@@ -58,6 +58,26 @@ final class FetchedResultsTests: XCTestCase {
         return trip
     }
 
+    func testAControllerIsOneOfAnotherResultType() throws {
+        let context = context()
+        _ = trip("Oslo", 3, in: context)
+        try context.save()
+        let request: NSFetchRequest<Trip> = Trip.fetchRequest()
+        request.sortDescriptors = [NSSortDescriptor(key: "days", ascending: true)]
+        var typed: NSFetchedResultsController<Trip>? = NSFetchedResultsController(fetchRequest: request, managedObjectContext: context, sectionNameKeyPath: nil, cacheName: nil)
+        let controller = try XCTUnwrap(typed ~?> NSFetchedResultsController<NSManagedObject>.self)
+        let recorder = Recorder()
+        controller.delegate = recorder
+        try controller.performFetch()
+        XCTAssertEqual(typed?.fetchedObjects?.count, 1, "they share what was fetched")
+        typed = nil
+        _ = trip("Lima", 4, in: context)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        XCTAssertEqual(controller.fetchedObjects?.compactMap { ($0 as? Trip)?.name }, ["Oslo", "Lima"])
+        XCTAssertFalse(recorder.events.isEmpty)
+        XCTAssertNil("text" ~?> NSFetchedResultsController<NSManagedObject>.self)
+    }
+
     func testFetchedObjectsAndChangesToldToTheDelegate() throws {
         let context = context()
         _ = trip("Oslo", 3, in: context)
