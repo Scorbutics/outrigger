@@ -94,6 +94,27 @@ enum Behaviour {
         let mirror = Mirror(reflecting: arguments[index])
         return mirror.displayStyle == .optional && mirror.children.isEmpty
     }
+    /// The size a label's or a text view's text takes in what it is offered (nil: of a view of another kind).
+    @MainActor private static func textSize(of view: UIView, in offered: CGSize) -> CGSize? {
+        func size(_ text: NSAttributedString, _ font: UIFont, _ width: CGFloat) -> CGSize {
+            let whole = text.mutableCopy() as! NSMutableAttributedString, all = NSRange(location: 0, length: text.length)
+            whole.enumerateAttribute(.font, in: all) { own, range, _ in if own == nil { whole.addAttribute(.font, value: font, range: range) } }
+            let room = CGSize(width: width > 0 ? width : .greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
+            let size = whole.boundingRect(with: room, options: .usesLineFragmentOrigin, context: nil).size
+            return CGSize(width: size.width.rounded(.up), height: size.height.rounded(.up))
+        }
+        if let label = view as? UILabel {
+            guard let text = label.attributedText, text.length > 0 else { return .zero }
+            return size(text, label.font ?? .systemFont(ofSize: 17), label.numberOfLines == 1 ? 0 : offered.width)
+        }
+        guard let field = view as? UITextView else { return nil }
+        // Its text is inset, and each line a little more on both sides.
+        let insets = field.textContainerInset, across = insets.left + insets.right + 2 * field.textContainer.lineFragmentPadding
+        let font = field.font ?? .systemFont(ofSize: 12), text = field.attributedText ?? NSAttributedString(string: "")
+        let own = size(text.length > 0 ? text : NSAttributedString(string: " "), font, offered.width > 0 ? max(1, offered.width - across) : 0)
+        return CGSize(width: own.width + across, height: own.height + insets.top + insets.bottom)
+    }
+
     static func value(_ symbol: String, _ arguments: [Any]) -> Any? {
         switch symbol {
         case "UIKit.UILabel.numberOfLines": return 1
@@ -112,6 +133,10 @@ enum Behaviour {
         case "UIKit.NSDataAsset.data": return Arguments.get(arguments, 0, NSDataAsset.self).flatMap { DataAsset.file($0.name)?.data }
         case "UIKit.NSDataAsset.typeIdentifier": return Arguments.get(arguments, 0, NSDataAsset.self).flatMap { DataAsset.file($0.name)?.type }
         case let key where key.hasPrefix("UIKit.NSAttributedString.Key."): return NSAttributedString.Key(rawValue: String(key.dropFirst("UIKit.NSAttributedString.Key.".count)))
+        case "UIKit.NSTextContainer.lineFragmentPadding": return CGFloat(5)
+        case "UIKit.UIView.sizeThatFits(_:)":
+            guard Thread.isMainThread, let view = arguments.first as? UIView, let offered = Arguments.get(arguments, 1, CGSize.self) else { return nil }
+            return MainActor.assumeIsolated { textSize(of: view, in: offered) }
         case "UIKit.UIView.alpha": return CGFloat(1)
         case "UIKit.UIView.superview": return Arguments.get(arguments, 0, UIView.self).flatMap(superview)
         case "UIKit.UIView.bounds":

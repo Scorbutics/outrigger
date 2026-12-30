@@ -172,7 +172,8 @@ enum MotuApp {
     /// makes it (SwiftUI makes a window's content lazily), at any depth of the window's storage.
     fileprivate static func content<Content: View>(in value: Any, as type: Content.Type, depth: Int = 0) -> AnyView? {
         guard depth < 8 else { return nil }
-        if let view = value as? Content { return AnyView(view) }
+        // By its very type: any `nil` the window keeps (its id, its title) is cast to a content that is one `if`.
+        if Swift.type(of: value) == type, let view = value as? Content { return AnyView(view) }
         if let make = value as? () -> Content { return AnyView(make()) }
         for child in Mirror(reflecting: value).children {
             if let found = content(in: child.value, as: type, depth: depth + 1) { return found }

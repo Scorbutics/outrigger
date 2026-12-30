@@ -119,7 +119,7 @@ struct UIKitTextView: View {
     let updates: Int
 
     var body: some View {
-        let insets = view.textContainerInset
+        let insets = view.textContainerInset, padding = view.textContainer.lineFragmentPadding
         UIKitEdited(view: view) { text, isEditing in
             let face = (view.font ?? .systemFont(ofSize: 12)).motuFace
             Group {
@@ -133,7 +133,7 @@ struct UIKitTextView: View {
             .font(UIKitCanvas.font(face))
             .foregroundStyle((view._stubValues.stored("UITextView.textColor") as? UIColor).map { AnyShapeStyle(Color(uiColor: $0)) } ?? AnyShapeStyle(.foreground))
         }
-        .padding(EdgeInsets(top: insets.top, leading: insets.left + 5, bottom: insets.bottom, trailing: insets.right + 5))
+        .padding(EdgeInsets(top: insets.top, leading: insets.left + padding, bottom: insets.bottom, trailing: insets.right + padding))
         .frame(maxWidth: .infinity, maxHeight: view.isScrollEnabled ? .infinity : nil, alignment: .topLeading)
         .background { if let color = view.backgroundColor { Color(uiColor: color) } }
         .clipped()

@@ -1,5 +1,6 @@
 // A label's and a text view's text is one, plain or styled (UIKit's documentation of attributedText): the last set is
 // what it has. noppefoxwolf/AttributedText stopped on a new text view's, which was nothing.
+import MotuCoreGraphics
 import UIKit
 import XCTest
 
@@ -20,5 +21,33 @@ final class StyledTextTests: XCTestCase {
         XCTAssertNil(label.text)
         label.text = "plain"
         XCTAssertEqual(label.attributedText?.string, "plain")
+    } }
+
+    /// UIKit's documentation of `sizeThatFits(_:)`, `textContainerInset` and `lineFragmentPadding`.
+    func testAskedForItsSizeATextIsAsHighAsItsLines() { MainActor.assumeIsolated {
+        // The engine measures in an app; here, 8 points a letter, on as many lines of 20 as that takes.
+        let measured = MotuText.size
+        defer { MotuText.size = measured }
+        MotuText.size = { text, room in
+            let whole = CGFloat(text.length) * 8
+            return whole <= room.width ? CGSize(width: whole, height: 20) : CGSize(width: room.width, height: 20 * (whole / room.width).rounded(.up))
+        }
+        let view = UITextView()
+        view.font = .systemFont(ofSize: 17)
+        view.text = "word word word word word word word word"
+        let one = view.sizeThatFits(CGSize(width: 1000, height: 1000)), many = view.sizeThatFits(CGSize(width: 100, height: 1000))
+        XCTAssertGreaterThan(one.height, 16)
+        XCTAssertGreaterThan(many.height, one.height + 30)
+        XCTAssertLessThanOrEqual(many.width, 100)
+        view.textContainer.lineFragmentPadding = 0
+        view.textContainerInset = .zero
+        XCTAssertEqual(view.sizeThatFits(CGSize(width: 1000, height: 1000)), CGSize(width: one.width - 10, height: one.height - 16))
+
+        let label = UILabel()
+        XCTAssertEqual(label.sizeThatFits(CGSize(width: 100, height: 100)), .zero)
+        label.text = view.text
+        XCTAssertLessThan(label.sizeThatFits(CGSize(width: 100, height: 1000)).height, 30)
+        label.numberOfLines = 0
+        XCTAssertGreaterThan(label.sizeThatFits(CGSize(width: 100, height: 1000)).height, 50)
     } }
 }

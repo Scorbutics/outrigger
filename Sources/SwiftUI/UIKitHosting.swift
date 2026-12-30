@@ -46,7 +46,7 @@ extension UIViewRepresentable {
     }, update: { view, coordinator, environment in
         let ctx = Context(coordinator: coordinator as! Coordinator, environment: environment)
         updateUIView(view as! UIViewType, context: ctx)
-        return sizeThatFits(.unspecified, uiView: view as! UIViewType, context: ctx)
+        return { sizeThatFits($0, uiView: view as! UIViewType, context: ctx) }
     }) }
 }
 
@@ -151,7 +151,8 @@ final class UIKitMade {
 
 struct UIKitHost: View {
     let make: (EnvironmentValues) -> (AnyObject, Any)
-    let update: (AnyObject, Any, EnvironmentValues) -> CGSize?
+    /// Updates it, and gives the size its app says it takes of what it is offered, where its app says one.
+    let update: (AnyObject, Any, EnvironmentValues) -> ((ProposedViewSize) -> CGSize?)?
     @State private var made = UIKitMade()
     @State private var isShown = false
     @Environment(\.self) private var environment
@@ -169,7 +170,17 @@ struct UIKitHost: View {
         let fits = update(object, made.coordinator as Any, environment)
         made.updates += 1
         let edits = object is UITextView || object is UITextField || object is UISearchBar
-        return UIKitDrawn(object: object, fits: fits, updates: made.updates)
+        // Its app may answer only where a width is offered (or only where none is).
+        let isSized = fits.map { $0(.unspecified) != nil || $0(ProposedViewSize(width: 300, height: 300)) != nil } ?? false
+        return Group {
+            if isSized, let fits {
+                UIKitSized(own: (object as? UIView)?.intrinsicContentSize, fits: fits) {
+                    GeometryReader { UIKitDrawn(object: object, fits: $0.size, updates: made.updates) }
+                }
+            } else {
+                UIKitDrawn(object: object, fits: nil, updates: made.updates)
+            }
+        }
             .onAppear {
                 if edits { isShown = true }
                 guard let controller = object as? UIViewController else { return }
@@ -201,6 +212,24 @@ struct UIKitHost: View {
         tabs.tabBar.isHidden = bar.isHidden
         say()
         bar.isHidden = tabs.tabBar.isHidden
+    }
+}
+
+/// As large as the representable's `sizeThatFits(_:uiView:context:)` says of the size it is offered; where that says
+/// nothing, the size the view itself asks for, else what is offered (SwiftUI's documentation of it).
+struct UIKitSized: Layout {
+    let own: CGSize?
+    let fits: (ProposedViewSize) -> CGSize?
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        if let size = fits(proposal), size.width.isFinite, size.height.isFinite { return size }
+        let offered = proposal.replacingUnspecifiedDimensions()
+        return CGSize(width: own.map { $0.width > 0 ? $0.width : offered.width } ?? offered.width,
+                      height: own.map { $0.height > 0 ? $0.height : offered.height } ?? offered.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for view in subviews { view.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
     }
 }
 
