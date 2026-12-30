@@ -2,3 +2,4 @@
 import AppleAdditions
 import Foundation
 extension LPError: NSErrorBridged {}
+extension LPLinkMetadata: NSSecureCoding {}

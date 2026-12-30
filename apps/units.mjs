@@ -158,7 +158,7 @@ export async function appUnits(app, { appsDir, work, have, codegen, swiftc }) {
   }
   // (Before the sources are rewritten: an extension's overrides go into the model's class.)
   const models = [], modelsDir = join(work, 'models'); mkdirSync(modelsDir, { recursive: true });
-  for (const m of target.models) { const out = join(modelsDir, `${basename(m, '.xcdatamodeld')}~CoreData.swift`); try { execFileSync(codegen, [m, out], { stdio: 'ignore' }); if (existsSync(out)) models.push(out); } catch { rewriting.modelFailed = (rewriting.modelFailed ?? 0) + 1; } }
+  for (const m of target.models) { const out = join(modelsDir, `${basename(m, '.xcdatamodeld')}~CoreData.swift`); try { execFileSync(codegen, [m, out], { stdio: 'ignore' }); if (existsSync(out)) { if (target.features?.some((f) => /default-isolation/.test(f))) writeFileSync(out, readFileSync(out, 'utf8').replace(/^(?=(?:public class|extension) )/gm, 'nonisolated ')); models.push(out); } } catch { rewriting.modelFailed = (rewriting.modelFailed ?? 0) + 1; } }
   const main = { name: identifier(target.name), files: copy([...target.swiftFiles, ...models], join(work, identifier(target.name))), resources: target.resources, features: target.features, app: true };
   units.push(main);
   for (const d of target.resources.filter((r) => r.endsWith('.intentdefinition'))) add(main, `${basename(d, '.intentdefinition')}~Intents.swift`, intentClasses(d));
@@ -172,14 +172,17 @@ export async function appUnits(app, { appsDir, work, have, codegen, swiftc }) {
   const there = new Set([...have, ...units.map((u) => u.name), ...third.modules.keys(), ...third.without.keys()]);
   for (const u of units) if (!u.c) u.defines = [...new Set(['DEBUG', ...(u.own ?? []), ...target.conditions.split(/\s+/).filter((c) => /^\w+$/.test(c))])];
   const imports = (u) => { const s = new Map(); for (const f of u.files) for (const m of importsOf(readFileSync(f, 'utf8'), { canImport: (m) => there.has(m), flags: new Set(u.defines) })) if (m !== u.name) s.set(m, (s.get(m) ?? 0) + 1); return s; };
-  for (const u of units) u.imports ??= imports(u);
+  // An empty module that only says a package's version by being there (swift-sharing's `Sharing2`): who asks for it has it.
+  const isMarker = (name) => { const m = third.modules.get(name); return m && !m.c && m.files.length && m.files.every((f) => !readFileSync(f, 'utf8').replace(/\/\*[^]*?\*\/|\/\/[^\n]*/g, '').trim()); };
+  const marked = (u) => { for (const f of u.files) for (const [, name] of readFileSync(f, 'utf8').matchAll(/\bcanImport\((\w+)\)/g)) if (name !== u.name && isMarker(name)) u.imports.set(name, 1); };
+  for (const u of units) { u.imports ??= imports(u); marked(u); }
   for (let i = 0; i < units.length; i++) for (const name of units[i].imports.keys()) {
     // One in C or Objective-C, or a binary, by what stands for it here (../Standins): its names, and nothing it does.
     const standin = join(here, '../Standins', `${name}.swift`);
     const m = existsSync(standin) ? { files: [standin], from: 'stand-in' } : third.modules.get(name); if (!m || (have.has(name) && !stubs.has(name)) || units.some((u) => u.name === name)) continue;
     if (m.c) { units.push(cUnit(name, m.c, { third: m.from })); continue; }
     const u = { name, from: m.from, files: copy(m.files, join(work, name), m.beside), resources: m.resources ?? [], third: m.from, features: m.features, without: m.beside ? ['MotuCombine', ...(m.files.some((f) => /\bcanImport\(Glibc\)/.test(readFileSync(f, 'utf8'))) ? ['AppleAdditions', 'CoreData'] : [])] : [], defines: [...new Set(['DEBUG', ...(m.from?.startsWith('pod ') ? [] : ['SWIFT_PACKAGE']), ...(m.defines ?? [])])] };
-    generated(u); u.imports = imports(u); units.push(u);
+    generated(u); u.imports = imports(u); marked(u); units.push(u);
   }
   // The compiler's own, by a feature it turns on.
   for (const u of units) { if (u.imports.has('Builtin')) u.features = [...new Set([...(u.features ?? []), '-enable-experimental-feature BuiltinModule'])]; u.imports.delete('Builtin'); u.imports.delete('SwiftShims');

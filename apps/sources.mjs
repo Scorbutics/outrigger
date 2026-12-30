@@ -79,7 +79,15 @@ export function linuxSource(text, { beside = false } = {}) {
   // An Objective-C class's empty initializer, which Linux's NSError has none of: an error of no domain.
   text = text.replace(/(?<![\w.])NSError\(\)/g, 'NSError(domain: "", code: 0)');
   // SwiftData's `@Query` is a macro, whose property an initializer never asks for; the stand-in, a wrapper, once it is made.
+  // (A macro may stand on a `let`, which no wrapper does.)
+  text = text.replace(/(@Query(?:\([^()\n]*(?:\([^()\n]*\)[^()\n]*)*\))?\s+(?:(?:private|fileprivate|public|internal)\s+)*)let\b/g, '$1var');
   text = text.replace(/(@Query)(?=\s+(?:(?:private|fileprivate|public|internal)(?:\(set\))?\s+)*var\b)/g, '$1()');
+  // A comment after a property's attribute on its line goes with it into what a macro writes of the property, and hides the rest.
+  text = text.replace(/^([ \t]*@(?:Relationship|Attribute|Transient)\b(?:\([^\n]*\))?[ \t]*)\/\/[^\n]*$/gm, '$1');
+  // What Objective-C's class takes for a closure is of whom it is written by, before Swift 6: Linux's asks for one of no actor.
+  text = text.replace(/((?:\bNotificationCenter\s*\.\s*default|\bnotificationCenter|\bcenter|\bnc)\s*\.\s*)addObserver(?=\(\s*forName:)/g, '$1_motuObserve');
+  // Two of the name from iOS 17, where the library's is withdrawn (`obsoleted: 17`), which only an Apple system's compiler heeds.
+  if (/^\s*import\s+(?:ComposableArchitecture|Perception)\b/m.test(text) && /^\s*(?:@\w+\s+)?import\s+SwiftUI\b/m.test(text)) text = text.replace(/@Bindable\b/g, '@SwiftUI.Bindable');
   // An answer's JSON made something to compare, as Objective-C's dictionary is (Apollo): AppleAdditions' does it.
   text = text.replace(/\b(try[!?]?\s+)(JSONSerialization\.jsonObject\(with:[^()\n]*\))\s+as!\s+AnyHashable\b/g, '$1motuHashableJSON($2)');
   // The Objective-C runtime's functions that mean something here are AppleAdditions' (a module of its name would turn on
@@ -100,6 +108,8 @@ export function linuxSource(text, { beside = false } = {}) {
   text = text.replace(/\.enumerateSubstrings(\(\s*in:[^{}]*?options:\s*)(\[[^\]]*\]|\.\w+)/g, (all, head, options) => { const by = /\.by(Words|Sentences)\b/.exec(options); if (!by) return all; const rest = options.replace(/[[\]\s]/g, '').split(',').filter((o) => /^\.(?:reverse|substringNotRequired)$/.test(o)); return `.motuEnumerateSubstrings${head}[${rest.join(', ')}], sentences: ${by[1] === 'Sentences'}`; });
   // Dispatch says these too, on Linux.
   if (!/\blet\s+[NUM]SEC_PER_/.test(text)) text = text.replace(/(?<![\w.])((?:NSEC|USEC|MSEC)_PER_(?:SEC|MSEC|USEC))\b/g, 'AppleAdditions.$1');
+  // A header's own number for the simulator, which this is as far as an app is concerned.
+  text = text.replace(/\bTARGET_OS_SIMULATOR\b(?=\s*[!=]=)/g, '1').replace(/\bTARGET_(?:OS_IPHONE|OS_IOS)\b(?=\s*[!=]=)/g, '1');
   // A class's own words for itself, which only Objective-C's have here: its name with its module's.
   text = text.replace(/\btype\(of: ([\w.]+)\)\.description\(\)/g, 'String(reflecting: type(of: $1))');
   // A framework's submodule (`import os.log`, `import UIKit.UIDevice`): the framework.
@@ -114,7 +124,7 @@ export function linuxSource(text, { beside = false } = {}) {
   // swift-numerics gives numbers a `pow` of their own, which hides the C library's in an extension of theirs.
   if (/\bextension\s+(?:Double|Float|CGFloat)\b/.test(text)) text = text.replace(/(?<![\w.]|func )pow\(/g, 'Foundation.pow(');
   // A scoped import does not win over an overload: these are called by their module.
-  text = text.replace(/(?<![\w.])(CFDataCreateMutable|CFDataSetLength|CFDataGetMutableBytePtr|CFNumberGetType|CFStringConvertEncodingToNSStringEncoding|CFDataGetBytePtr|CFDataGetLength|CFURLCreateWithString|sysctlbyname|CFAbsoluteTimeGetCurrent|CFNotificationCenter(?:Get(?:DarwinNotify|Local)Center|AddObserver|RemoveObserver|RemoveEveryObserver|PostNotification))(?=\s*\()/g, 'AppleAdditions.$1').replace(/(?<![\w.])NSURLAuthenticationMethodClientCertificate\b/g, 'AppleAdditions.$&');
+  text = text.replace(/(?<![\w.])(CFDataCreateMutable|CFDataSetLength|CFDataGetMutableBytePtr|CFNumberGetType|CFStringConvertEncodingToNSStringEncoding|CFStringConvertNSStringEncodingToEncoding|CFStringConvertEncodingToIANACharSetName|CFDataGetBytePtr|CFDataGetLength|CFURLCreateWithString|sysctlbyname|CFAbsoluteTimeGetCurrent|CFNotificationCenter(?:Get(?:DarwinNotify|Local)Center|AddObserver|RemoveObserver|RemoveEveryObserver|PostNotification))(?=\s*\()/g, 'AppleAdditions.$1').replace(/(?<![\w.])NSURLAuthenticationMethodClientCertificate\b/g, 'AppleAdditions.$&');
   // Declared by LinkPresentation, which UIKit is not made with here: only the share sheet calls it.
   text = text.replace(/\boverride\s+((?:(?:public|open)\s+)*func\s+activityViewControllerLinkMetadata\b)/g, '$1');
   // Foundation's networking is a module of its own on Linux.
@@ -163,7 +173,7 @@ export function linuxSource(text, { beside = false } = {}) {
   text = text.replace(/(\.(?:presentationController|scrollView|textField|textView|searchBar|tabBarController|navigationController|gestureRecognizer|application|scene|window)(?:Should|Will|Did)\w+)\?(?=\()/g, '$1');
   // `os(Linux)` is not so where the app believes it is on iOS, but for what Linux's own URLSession does not do either
   // way: it gathers no metrics of a task, and Alamofire waits for them for ever.
-  const ios = text.replace(/^(\s*#(?:else)?if\b.*)$/gm, (l) => l.replace(/\bos\(iOS\)/g, 'canImport(UIKit)').replace(/\btargetEnvironment\(simulator\)/g, 'canImport(UIKit)').replace(/\bos\(Linux\)/g, /\bmetrics\b/.test(l) ? '$&' : '(!canImport(UIKit))'));
+  let ios = text.replace(/^(\s*#(?:else)?if\b.*)$/gm, (l) => l.replace(/\bos\(iOS\)/g, 'canImport(UIKit)').replace(/\btargetEnvironment\(simulator\)/g, 'canImport(UIKit)').replace(/\bos\(Linux\)/g, /\bmetrics\b/.test(l) ? '$&' : '(!canImport(UIKit))'));
   // Core Foundation's names as Foundation's classes (AppleAdditions says why), on the first line: lines keep
   // their numbers.
   const cf = coreFoundation.filter(([, n]) => new RegExp(`\\b${n}\\b`).test(ios)).map(([k, n]) => `import ${k} AppleAdditions.${n}; `).join('');
@@ -177,7 +187,11 @@ export function linuxSource(text, { beside = false } = {}) {
   const font = /\bCTFont\b/.test(ios) && (imports('CoreText') || also.includes('CoreText')) ? 'import class CoreText.CTFont; ' : '';
   // RxSwift's Observable, where Observation's own is seen in every file.
   const rx = imports('RxSwift') && /\bObservable\b/.test(ios) ? 'import class RxSwift.Observable; ' : '';
-  const head = brought + (brought.includes('ImageIO;') ? '' : orientation) + font + rx + cf;
+  const descriptor = /\bCTFontDescriptor\b/.test(ios) && (imports('CoreText') || also.includes('CoreText')) ? 'import class CoreText.CTFontDescriptor; ' : '';
+  // Xcode's editor writes a colour so, and UIKit's is what it makes: a file that asks for Core Graphics only sees it too.
+  const literal = /\bUIColor\._literal\(/.test(ios) && !imports('UIKit|SwiftUI') ? 'import UIKit; ' : '';
+  if (literal && imports('CoreGraphics|QuartzCore')) ios = ios.replace(/\bUIColor\._literal\(/g, 'UIColor._cgLiteral(');
+  const head = brought + (brought.includes('ImageIO;') ? '' : orientation) + font + descriptor + literal + rx + cf;
   if (head) return { text: head + (/^\s*#/.test(ios) ? '\n' : '') + ios, objc, osIOS: ios !== text };
   return { text: ios, objc, osIOS: ios !== text };
 }

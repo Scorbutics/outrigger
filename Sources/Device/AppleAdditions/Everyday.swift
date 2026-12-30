@@ -445,6 +445,35 @@ public let noErr: Int32 = 0
 /// Text encodings by Core Foundation's numbers; Foundation's of one that has no number of its own is the same with the top bit set.
 public typealias CFStringEncoding = UInt32
 public enum CFStringEncodings: Int, Sendable { case dosLatinUS = 0x0400, dosJapanese = 0x0420, dosChineseSimplif = 0x0421, dosKorean = 0x0422, dosChineseTrad = 0x0423, GBK_95 = 0x0631, GB_18030_2000 = 0x0632, EUC_JP = 0x0920, EUC_CN = 0x0930, EUC_TW = 0x0931, EUC_KR = 0x0940, shiftJIS = 0x0A01, big5 = 0x0A03, big5_HKSCS_1999 = 0x0A06 }
+/// Foundation's number of an encoding as Core Foundation's, and a name the Internet knows it by.
+public func CFStringConvertNSStringEncodingToEncoding(_ encoding: UInt) -> CFStringEncoding {
+    switch encoding {
+    case 1: 0x0600
+    case 3: 0x0920
+    case 4: 0x0800_0100
+    case 5: 0x0201
+    case 8: 0x0A01
+    case 9: 0x0202
+    case 10: 0x0100
+    case 12: 0x0500
+    case 30: 0
+    case 0x9000_0100: 0x1000_0100
+    case 0x9400_0100: 0x1400_0100
+    case 0x8c00_0100: 0x0c00_0100
+    case 0x9800_0100: 0x1800_0100
+    case 0x9c00_0100: 0x1c00_0100
+    default: encoding & 0x8000_0000 != 0 ? CFStringEncoding(encoding & 0x7fff_ffff) : 0xffff_ffff
+    }
+}
+public func CFStringConvertEncodingToIANACharSetName(_ encoding: CFStringEncoding) -> CFString! {
+    let names: [CFStringEncoding: String] = [
+        0x0600: "us-ascii", 0x0920: "euc-jp", 0x0800_0100: "utf-8", 0x0201: "iso-8859-1", 0x0202: "iso-8859-2", 0x0A01: "shift_jis", 0x0420: "cp932", 0x0100: "utf-16",
+        0x0500: "windows-1252", 0: "macintosh", 0x1000_0100: "utf-16be", 0x1400_0100: "utf-16le", 0x0c00_0100: "utf-32", 0x1800_0100: "utf-32be", 0x1c00_0100: "utf-32le",
+        0x0631: "gbk", 0x0632: "gb18030", 0x0930: "gb2312", 0x0940: "euc-kr", 0x0A03: "big5",
+    ]
+    return names[encoding].map { NSString(string: $0) }
+}
+
 public func CFStringConvertEncodingToNSStringEncoding(_ encoding: CFStringEncoding) -> UInt {
     switch encoding {
     case 0x0600: 1 // ASCII
@@ -461,4 +490,12 @@ public func CFStringConvertEncodingToNSStringEncoding(_ encoding: CFStringEncodi
 extension NSValue {
     /// A number kept as an address is that address.
     public var pointerValue: UnsafeMutableRawPointer? { (self as? NSNumber).flatMap { UnsafeMutableRawPointer(bitPattern: $0.uintValue) } }
+}
+
+extension NotificationCenter {
+    /// `addObserver(forName:object:queue:using:)` as Objective-C's header has it: its closure is of whom it is written by, before Swift 6.
+    @preconcurrency
+    public func _motuObserve(forName name: NSNotification.Name?, object: Any?, queue: OperationQueue?, using block: @escaping @Sendable (Notification) -> Void) -> any NSObjectProtocol {
+        addObserver(forName: name, object: object, queue: queue, using: block)
+    }
 }

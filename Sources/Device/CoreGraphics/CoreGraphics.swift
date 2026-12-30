@@ -359,3 +359,8 @@ extension CGContext {
     /// Whether it was taken: it never is.
     public func setEDRTargetHeadroom(_ headroom: Float) -> Bool { false }
 }
+
+// What a PDF says of itself, by the keys Core Graphics' documentation names.
+public let kCGPDFContextTitle = "kCGPDFContextTitle" as NSString, kCGPDFContextAuthor = "kCGPDFContextAuthor" as NSString, kCGPDFContextSubject = "kCGPDFContextSubject" as NSString, kCGPDFContextKeywords = "kCGPDFContextKeywords" as NSString, kCGPDFContextCreator = "kCGPDFContextCreator" as NSString
+public let kCGPDFContextOwnerPassword = "kCGPDFContextOwnerPassword" as NSString, kCGPDFContextUserPassword = "kCGPDFContextUserPassword" as NSString, kCGPDFContextAllowsPrinting = "kCGPDFContextAllowsPrinting" as NSString, kCGPDFContextAllowsCopying = "kCGPDFContextAllowsCopying" as NSString
+public let kCGPDFContextMediaBox = "kCGPDFContextMediaBox" as NSString, kCGPDFContextCropBox = "kCGPDFContextCropBox" as NSString

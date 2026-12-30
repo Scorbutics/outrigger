@@ -13,6 +13,7 @@ public struct AuthErrorCode: Error, Equatable, Sendable {
     }
     public let code: Code
     public init(_ code: Code) { self.code = code }
+    public init?(_bridgedNSError error: NSError) { guard error.domain == AuthErrorDomain else { return nil }; self.init(rawValue: error.code) }
     public init?(rawValue: Int) { guard let c = Code(rawValue: rawValue) else { return nil }; code = c }
     public var rawValue: Int { code.rawValue }
     public var errorCode: Int { code.rawValue }
@@ -20,6 +21,8 @@ public struct AuthErrorCode: Error, Equatable, Sendable {
     public static func ~= (a: Code, b: AuthErrorCode) -> Bool { a == b.code }
 }
 private let offline = NSError(domain: AuthErrorDomain, code: 17020, userInfo: [NSLocalizedDescriptionKey: "Network error (such as timeout, interrupted connection or unreachable host) has occurred."])
+
+public final class AuthSettings: NSObject { public var isAppVerificationDisabledForTesting = false }
 
 public protocol UserInfo: NSObjectProtocol {
     var providerID: String { get }
@@ -101,7 +104,7 @@ public final class Auth: NSObject, @unchecked Sendable {
     public class func auth() -> Auth { one }
     public class func auth(app: FirebaseApp) -> Auth { one }
     public var currentUser: User? { nil }
-    public var languageCode: String?, tenantID: String?, settings: Any?
+    public var languageCode: String?, tenantID: String?, settings: AuthSettings? = AuthSettings()
     public var app: FirebaseApp? { FirebaseApp.app() }
     /// Told the state there is at once, and none after: it does not change.
     @discardableResult public func addStateDidChangeListener(_ listener: @escaping (Auth, User?) -> Void) -> AuthStateDidChangeListenerHandle { DispatchQueue.main.async { listener(self, nil) }; return NSObject() }

@@ -226,6 +226,11 @@ extension URLError {
     public enum NetworkUnavailableReason: Int, Sendable { case cellular = 0, expensive = 1, constrained = 2 }
     public var networkUnavailableReason: NetworkUnavailableReason? { nil }
 }
+extension NSURLRequest.NetworkServiceType {
+    /// (Linux's has neither: the ordinary kind.)
+    public static var responsiveData: Self { .default }
+    public static var avStreaming: Self { .default }
+}
 extension URLRequest {
     /// The one network there is, neither metered nor in Low Data Mode: always allowed.
     public var allowsConstrainedNetworkAccess: Bool { get { true } set {} }
@@ -245,3 +250,8 @@ public func CFURLCreateWithFileSystemPath(_ allocator: Any?, _ path: NSString?, 
     path.map { NSURL(fileURLWithPath: $0._bridgeToSwift(), isDirectory: isDirectory) }
 }
 public func CFURLCreateWithString(_ allocator: Any?, _ string: NSString?, _ base: NSURL?) -> NSURL! { string.flatMap { NSURL(string: $0._bridgeToSwift()) } }
+
+extension NSObject {
+    /// A class's own words for itself, which Objective-C's have: its name.
+    public class func description() -> String { NSStringFromClass(self) }
+}

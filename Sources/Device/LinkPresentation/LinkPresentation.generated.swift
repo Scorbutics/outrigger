@@ -28,7 +28,7 @@ public struct LPError: Hashable, Swift.Error {
     }
 }
 extension LPError: StubDefault { public static var stubDefault: LPError { LPError() } }
-open class LPLinkMetadata: NSObject {
+open class LPLinkMetadata: NSObject { open class var supportsSecureCoding: Bool { true }; public required convenience init?(coder: NSCoder) { self.init(); func link(_ key: String) -> URL? { (coder.decodeObject(forKey: key) as? NSString).flatMap { URL(string: $0.description) } }; originalURL = link("originalURL"); url = link("URL"); title = (coder.decodeObject(forKey: "title") as? NSString)?.description }; open func encode(with coder: NSCoder) { for (key, text) in [("originalURL", originalURL?.absoluteString), ("URL", url?.absoluteString), ("title", title)] { if let text { coder.encode(NSString(string: text), forKey: key) } } }
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { LPLinkMetadata() } }

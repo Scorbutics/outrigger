@@ -73,6 +73,9 @@ open class NSEntityDescription: NSObject {
     public internal(set) weak var superentity: NSEntityDescription?
     public internal(set) var subentities: [NSEntityDescription] = []
     var parentName: String?
+    /// What is looked up fast. The store here is in memory, and looks at everything.
+    public var indexes: [NSFetchIndexDescription] = []
+    public var uniquenessConstraints: [[Any]] = []
     /// Setting them is how a model made in code says what an entity has.
     public var properties: [NSPropertyDescription] {
         get { Array(attributesByName.values) + Array(relationshipsByName.values) }
@@ -274,3 +277,21 @@ enum ModelFile {
 
 public typealias NSAttributeType = NSAttributeDescription.AttributeType
 public typealias NSDeleteRule = NSRelationshipDescription.DeleteRule
+
+public enum NSFetchIndexElementType: UInt, Sendable { case binary, rTree }
+open class NSFetchIndexElementDescription: NSObject {
+    public let property: NSPropertyDescription?
+    public var propertyName: String? { property?.name }
+    public var collationType: NSFetchIndexElementType
+    public var isAscending = true
+    public internal(set) weak var indexDescription: NSFetchIndexDescription?
+    public init(property: NSPropertyDescription, collationType: NSFetchIndexElementType) { self.property = property; self.collationType = collationType }
+}
+open class NSFetchIndexDescription: NSObject {
+    public var name: String
+    public var elements: [NSFetchIndexElementDescription] { didSet { own() } }
+    public var partialIndexPredicate: NSPredicate?
+    public internal(set) weak var entity: NSEntityDescription?
+    public init(name: String, elements: [NSFetchIndexElementDescription]?) { self.name = name; self.elements = elements ?? []; super.init(); own() }
+    private func own() { for element in elements { element.indexDescription = self } }
+}

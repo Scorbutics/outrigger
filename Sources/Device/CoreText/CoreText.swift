@@ -26,6 +26,11 @@ public func CTFontCreateWithName(_ name: CFString, _ size: CGFloat, _ matrix: Un
 public func CTFontCreateUIFontForLanguage(_ type: CTFontUIFontType, _ size: CGFloat, _ language: CFString?) -> CTFont? {
     CTFont(MotuFontFace(name: nil, size: size == 0 ? 12 : size, weight: type == .emphasizedSystem || type == .smallEmphasizedSystem ? 7 : 4))
 }
+extension CTFont {
+    /// As Swift says the functions here.
+    public convenience init(_ uiType: CTFontUIFontType, size: CGFloat, language: CFString? = nil) { self.init((CTFontCreateUIFontForLanguage(uiType, size, language) ?? CTFont(MotuFontFace(name: nil, size: size, weight: 4))).motuFace) }
+    public convenience init(_ name: CFString, size: CGFloat) { self.init(CTFontCreateWithName(name, size, nil).motuFace) }
+}
 /// The font by its name: a CGFont here has no glyphs of its own.
 public func CTFontCreateWithGraphicsFont(_ graphicsFont: CGFont, _ size: CGFloat, _ matrix: UnsafePointer<CGAffineTransform>?, _ attributes: CTFontDescriptor?) -> CTFont {
     CTFont(MotuFontFace(name: graphicsFont.postScriptName.map { "\($0)" } ?? attributes?.name, size: size == 0 ? 12 : size))

@@ -21,7 +21,12 @@ open class NSPersistentStore: NSObject {
     public var url: URL?, identifier: String! = UUID().uuidString, isReadOnly = false
     public let options: [AnyHashable: Any]?
     public weak var persistentStoreCoordinator: NSPersistentStoreCoordinator?
-    public var metadata: [String: Any]! { [NSStoreTypeKey: type, NSStoreUUIDKey: identifier!] }
+    /// What the app has added to it, beside what it always says.
+    var said: [String: Any] = [:]
+    public var metadata: [String: Any]! {
+        get { said.merging([NSStoreTypeKey: type, NSStoreUUIDKey: identifier!]) { _, own in own } }
+        set { said = newValue ?? [:] }
+    }
     init(type: String, configuration: String?, url: URL?, options: [AnyHashable: Any]?, in coordinator: NSPersistentStoreCoordinator) {
         self.type = type; configurationName = configuration ?? "PF_DEFAULT_CONFIGURATION_NAME"; self.url = url; self.options = options
         persistentStoreCoordinator = coordinator
@@ -40,6 +45,8 @@ extension NSPersistentStoreCoordinator {
     }
     public func remove(_ store: NSPersistentStore) throws { persistentStores.removeAll { $0 === store } }
     public func persistentStore(for url: URL) -> NSPersistentStore? { persistentStores.first { $0.url == url } }
+    public func metadata(for store: NSPersistentStore) -> [String: Any] { store.metadata }
+    public func setMetadata(_ metadata: [String: Any]?, for store: NSPersistentStore) { store.metadata = metadata }
     public func url(for store: NSPersistentStore) -> URL { store.url ?? URL(fileURLWithPath: "/dev/null") }
     public func destroyPersistentStore(at url: URL, ofType storeType: String, options: [AnyHashable: Any]? = nil) throws {}
     /// No file is read or written: there is nothing at the source.

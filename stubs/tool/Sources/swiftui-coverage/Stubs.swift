@@ -857,7 +857,10 @@ final class StubWriter {
         } else if keyword == "struct" {
             // A C struct: all its fields, and its empty value (`init()`).
             for m in entry.members where isStoredField(m) { keep(m.id) }
-            if !entry.members.contains(where: { $0.id == "\(id).init()" && kept.contains($0.id) }), !entry.members.contains(where: isGiven) { emit("public init() {}", depth + 1) }
+            if !entry.members.contains(where: { $0.id == "\(id).init()" && kept.contains($0.id) }), !entry.members.contains(where: isGiven) {
+                // The stub's own: public, it would be one more for `Transaction()`, SwiftUI's and StoreKit's both.
+                emit("init() {}", depth + 1)
+            }
         }
         for m in entry.members where kept.contains(m.id) && !skip.contains(m.id) {
             // `init()` is the stub's own, above, for classes (unless the interface's is failable or throws).

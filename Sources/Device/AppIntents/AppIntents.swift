@@ -621,3 +621,24 @@ extension Toggle {
     public init<I: AppIntent>(isOn: Bool, intent: I, @ViewBuilder label: () -> Label) { self.init(isOn: Binding(get: { isOn }, set: { _ in run(intent) }), label: label) }
 }
 private func run<I: AppIntent>(_ intent: I) { Task { @MainActor in _ = try? await intent.perform() } }
+
+public struct ShortcutsLinkStyle: Sendable, Hashable {
+    let named: String
+    public static let automatic = Self(named: "automatic"), automaticOutline = Self(named: "automaticOutline"), dark = Self(named: "dark"), darkOutline = Self(named: "darkOutline"), light = Self(named: "light"), lightOutline = Self(named: "lightOutline")
+}
+extension EnvironmentValues { @Entry var shortcutsLinkStyle = ShortcutsLinkStyle.automatic }
+extension View { public func shortcutsLinkStyle(_ style: ShortcutsLinkStyle) -> some View { environment(\.shortcutsLinkStyle, style) } }
+/// The button that opens the app's page in Shortcuts, which is not there to be opened. (Its look is not measured on iOS.)
+public struct ShortcutsLink: View {
+    private let action: () -> Void
+    @Environment(\.shortcutsLinkStyle) private var style
+    @Environment(\.colorScheme) private var scheme
+    public init(action: @escaping () -> Void = {}) { self.action = action }
+    public var body: some View {
+        let isDark = style.named.hasPrefix("dark") || style.named.hasPrefix("automatic") && scheme == .light
+        Button(action: action) {
+            Label("Shortcuts", systemImage: "square.2.layers.3d.bottom.filled").font(.body.weight(.medium)).foregroundStyle(isDark ? Color.white : .black)
+                .padding(.horizontal, 16).frame(height: 44).background(isDark ? Color.black : .white, in: Capsule())
+        }.buttonStyle(.plain)
+    }
+}

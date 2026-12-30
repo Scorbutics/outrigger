@@ -30,7 +30,10 @@ public final class GIDProfileData: NSObject, @unchecked Sendable {
     public let email = "", name = "", givenName: String? = nil, familyName: String? = nil, hasImage = false
     public func imageURL(withDimension dimension: UInt) -> URL? { nil }
 }
+/// Version 6's.
+public final class GIDAuthentication: NSObject, @unchecked Sendable { public let clientID = "", accessToken = "", refreshToken = "", idToken: String? = nil }
 public final class GIDGoogleUser: NSObject, @unchecked Sendable {
+    public let authentication = GIDAuthentication()
     public var userID: String?, profile: GIDProfileData?, grantedScopes: [String]?, idToken: GIDToken?
     public let configuration = GIDConfiguration(clientID: ""), accessToken = GIDToken(""), refreshToken = GIDToken("")
     public func refreshTokensIfNeeded(completion: @escaping (GIDGoogleUser?, (any Error)?) -> Void) { completion(nil, GIDSignInError(.unknown)) }
@@ -54,6 +57,9 @@ public final class GIDSignIn: NSObject, @unchecked Sendable {
     public func disconnect(completion: (((any Error)?) -> Void)? = nil) { completion?(nil) }
     public func disconnect() async throws {}
     private func ended(_ done: ((GIDSignInResult?, (any Error)?) -> Void)?) { DispatchQueue.main.async { done?(nil, GIDSignInError(.canceled)) } }
+    /// Version 6's.
+    public func signIn(with configuration: GIDConfiguration, presenting controller: UIViewController, callback: ((GIDGoogleUser?, (any Error)?) -> Void)? = nil) { DispatchQueue.main.async { callback?(nil, GIDSignInError(.canceled)) } }
+    public func signIn(with configuration: GIDConfiguration, presenting controller: UIViewController, hint: String?, callback: ((GIDGoogleUser?, (any Error)?) -> Void)? = nil) { signIn(with: configuration, presenting: controller, callback: callback) }
     public func signIn(withPresenting controller: UIViewController, completion: ((GIDSignInResult?, (any Error)?) -> Void)? = nil) { ended(completion) }
     public func signIn(withPresenting controller: UIViewController, hint: String?, completion: ((GIDSignInResult?, (any Error)?) -> Void)? = nil) { ended(completion) }
     public func signIn(withPresenting controller: UIViewController, hint: String?, additionalScopes: [String]?, completion: ((GIDSignInResult?, (any Error)?) -> Void)? = nil) { ended(completion) }

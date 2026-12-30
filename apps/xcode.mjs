@@ -43,6 +43,17 @@ export function parsePlist(text) {
 /** (RevenueCat has a class of the name in a file of the name.) */
 export const isManifest = (p) => /^Package(?:@swift-[\d.]+)?\.swift$/.test(basename(p)) && /^\s*\/\/\s*swift-tools-version/m.test(readFileSync(p, 'utf8').slice(0, 2000));
 
+/** Where a path is on this disk: a Mac's finds `Models` where the folder is `models`. */
+const listed = new Map();
+export function onDisk(path) {
+  if (existsSync(path)) return path;
+  const dir = dirname(path); if (dir === path) return path;
+  const at = onDisk(dir); if (!existsSync(at)) return path;
+  if (!listed.has(at)) { try { listed.set(at, readdirSync(at)); } catch { return path; } }
+  const same = listed.get(at).filter((n) => n.toLowerCase() === basename(path).toLowerCase());
+  return same.length === 1 ? join(at, same[0]) : path;
+}
+
 export function walk(dir, visit) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     if (e.name.startsWith('.')) continue;
@@ -67,7 +78,7 @@ function targetsOf(projectDir, type) {
     const o = O[id]; if (!o) return;
     const here = o.sourceTree === 'SOURCE_ROOT' ? resolve(root, o.path ?? '.') : o.sourceTree === '<group>' ? resolve(base, o.path ?? '.') : null;
     if (!here) return;
-    paths.set(id, here);
+    paths.set(id, onDisk(here));
     for (const c of o.children ?? []) place(c, here);
   };
   place(project.mainGroup, resolve(root, project.projectDirPath || '.'));

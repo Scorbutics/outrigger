@@ -34,7 +34,7 @@
     { "name": "SwiftData", "kind": "C", "apps": 4 },
     { "name": "SafariServices", "kind": "A", "apps": 4, "imports": ["UIKit"] },
     { "name": "PDFKit", "kind": "A", "apps": 4 },
-    { "name": "LinkPresentation", "kind": "A", "apps": 4 },
+    { "name": "LinkPresentation", "kind": "A", "apps": 4, "members": {"LPLinkMetadata": ["open class var supportsSecureCoding: Bool { true }", "public required convenience init?(coder: NSCoder) { self.init(); func link(_ key: String) -> URL? { (coder.decodeObject(forKey: key) as? NSString).flatMap { URL(string: $0.description) } }; originalURL = link(\"originalURL\"); url = link(\"URL\"); title = (coder.decodeObject(forKey: \"title\") as? NSString)?.description }", "open func encode(with coder: NSCoder) { for (key, text) in [(\"originalURL\", originalURL?.absoluteString), (\"URL\", url?.absoluteString), (\"title\", title)] { if let text { coder.encode(NSString(string: text), forKey: key) } } }"]} },
     { "name": "Intents", "kind": "B", "apps": 4, "exports": ["UserNotifications"] },
     { "name": "ImageIO", "kind": "C", "apps": 4 },
     { "name": "CoreSpotlight", "kind": "B", "apps": 4 },

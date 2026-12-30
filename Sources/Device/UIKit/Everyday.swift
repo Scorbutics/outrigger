@@ -24,6 +24,8 @@ extension UIWindow.Level: _UIKitNumericRawRepresentable {}
 // extension cannot write: the class makes itself.)
 extension UIColor {
     public static func _literal(red: Float, green: Float, blue: Float, alpha: Float) -> UIColor { UIColor(red: CGFloat(red), green: CGFloat(green), blue: CGFloat(blue), alpha: CGFloat(alpha)) }
+    /// The same in a file that knows Core Graphics' only.
+    public static func _cgLiteral(red: Float, green: Float, blue: Float, alpha: Float) -> CGColor { CGColor(red: CGFloat(red), green: CGFloat(green), blue: CGFloat(blue), alpha: CGFloat(alpha)) }
 }
 extension UIImage {
     public static func _literal(resourceName name: String) -> UIImage { UIImage(named: name) ?? UIImage() }

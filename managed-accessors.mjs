@@ -54,7 +54,8 @@ const getter = (key, type) => {
 
 const lines = [];
 const appModules = new Set(module ? [module] : []);
-const entries = mangled.map((symbol, i) => ({ symbol, text: demangled[i] ?? '' }));
+// (A class of one file only is demangled with its file: `(Item in _49FC…)`.)
+const entries = mangled.map((symbol, i) => ({ symbol, text: (demangled[i] ?? '').replace(/\((\w+) in _[0-9A-F]+\)/g, '$1') }));
 let n = 0;
 for (const { symbol, text } of entries) {
   let m = /^([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_.]*)\.([a-z_][A-Za-z0-9_]*)\.(getter|setter) : (.+)$/.exec(text);

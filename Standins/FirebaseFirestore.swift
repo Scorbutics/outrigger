@@ -158,6 +158,15 @@ open class Query: NSObject, @unchecked Sendable {
     }
     public func limit(to n: Int) -> Query { then { Array($0.prefix(n)) } }
     public func limit(toLast n: Int) -> Query { then { Array($0.suffix(n)) } }
+    /// Where the values stand in the query's own order, field by field: -1 before them, 0 at them, 1 after.
+    private func side(_ d: QueryDocumentSnapshot, _ values: [Any]) -> Int {
+        for ((k, down), v) in zip(orders, values) { let c = compare(d.get(k), v) ?? .orderedSame; if c != .orderedSame { return (c == .orderedAscending) != down ? -1 : 1 } }
+        return 0
+    }
+    public func start(after v: [Any]) -> Query { then { $0.filter { self.side($0, v) > 0 } } }
+    public func start(at v: [Any]) -> Query { then { $0.filter { self.side($0, v) >= 0 } } }
+    public func end(at v: [Any]) -> Query { then { $0.filter { self.side($0, v) <= 0 } } }
+    public func end(before v: [Any]) -> Query { then { $0.filter { self.side($0, v) < 0 } } }
     public func start(afterDocument d: DocumentSnapshot) -> Query { then { l in l.firstIndex { $0.reference.path == d.reference.path }.map { Array(l[($0 + 1)...]) } ?? l } }
     public func start(atDocument d: DocumentSnapshot) -> Query { then { l in l.firstIndex { $0.reference.path == d.reference.path }.map { Array(l[$0...]) } ?? l } }
     public func end(atDocument d: DocumentSnapshot) -> Query { then { l in l.firstIndex { $0.reference.path == d.reference.path }.map { Array(l[...$0]) } ?? l } }
