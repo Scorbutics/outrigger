@@ -1761,6 +1761,9 @@ is scrolled, a stack inside a pushed page, the background of a tab bar, a list's
 
 **Next to do, found by eye:** headers that stay (`pinnedViews`, and a plain list's sections). 20 and 58 of the 740 apps cloned so far use them, by their sources. How iOS draws one over the rows has to be recorded first.
 
+**Done (2026-12-31).** Recorded by a probe of 85 screens (`motu/Pins`, runs 52916160210 and 52920385358) and built from what they show: stacks, grids, sideways rows, plain and inset lists.
+2,180 of 2,253 items within 4 points; the 73 others are two lists one Mac flicked further than the other. By eye, a held header's background is a little lighter here than on iOS (252 against 246 over white).
+
 ### Five hundred names to mend from (2026-12-31)
 
 **Written before any of them was fetched.** Names 241 to 740 of the eighth batch's search are used up on purpose: surveyed all at once, and what stops the most of them is mended first. They score nothing but
