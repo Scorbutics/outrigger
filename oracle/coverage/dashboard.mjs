@@ -10,11 +10,10 @@
 //    (before the capture and the score were split, one run recorded both). The ENGINE: the
 //    ios-engine-<example> artifacts of <engine-run> (ios-engine.yml), or with --local the recordings
 //    oracle/local.sh wrote (<dir>/ios-engine-<example>/linux-recording.jsonl). Both into
-//    oracle/coverage/.runs/<run>, once. sdk-interfaces (SwiftUI's .swiftinterface files from the
-//    pinned SDK, with pin.json) comes with the oracle.
-// 2. Refuses a run that is not the pin: pin.json and every oracle bundle's environment must say
+//    oracle/coverage/.runs/<run>, once.
+// 2. Refuses a run that is not the pin: every oracle bundle's environment must say
 //    Xcode 16.4, iOS 18.5, iPhone 16 Pro.
-// 3. The DENOMINATOR: every public SwiftUI symbol of those interfaces (swiftui-coverage inventory).
+// 3. The DENOMINATOR: every public SwiftUI symbol of the pinned SDK, by name (symbols.json).
 // 4. The CORPUS: every frame the oracle recorded of every example (ios-hello, and ios-samples:
 //    OpenSwiftUI-Samples' apps and the lab probes). Each frame is scored by stage, each gating the
 //    next (GOAL.md), from compare.mjs:
@@ -22,7 +21,10 @@
 //      2 structure  the same accessibility nodes: texts in order, roles, and whether they act;
 //      3 layout     every matched node's bounds and the frame's size within 0.5 pt;
 //      4 pixels     at most 0.05% of pixels differ outside the text band and the symbol zone.
-// 5. TAGS: each case's SwiftUI symbols, read from the source its view reaches in its module.
+// 5. TAGS: each case's SwiftUI symbols, read from the source its view reaches in its module, and kept
+//    in symbols.json. To renew it when the corpus changed: SwiftUI's and SwiftUICore's interfaces (an
+//    ios-oracle run's artifact sdk-interfaces, Apple's: never committed nor published) in
+//    .runs/<capture>/sdk-interfaces, then --write-symbols.
 // 6. A symbol is COVERED when a case tagged with it passes stage 3. Usage-weighted coverage weighs
 //    each symbol by its uses in open-source apps (weights.json, mine.sh).
 //
@@ -31,7 +33,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -123,28 +125,38 @@ if (!localDir && !Object.keys(EXAMPLES).every((e) => existsSync(join(engineDir, 
 const engineFile = (e) => join(engineDir, `ios-engine-${e}`, 'linux-recording.jsonl');
 for (const e of Object.keys(EXAMPLES)) if (!existsSync(engineFile(e))) fail(`no engine recording at ${engineFile(e)}`);
 
-// 2. The pin.
-const pin = JSON.parse(readFileSync(join(runDir, 'sdk-interfaces', 'pin.json'), 'utf8'));
+// 2. The pin: pin.json while the capture still has it (it tells the image too); the recordings' own word always.
+const pinPath = join(runDir, 'sdk-interfaces', 'pin.json');
+const pin = existsSync(pinPath) ? JSON.parse(readFileSync(pinPath, 'utf8')) : { xcode: PIN.xcode, runtime: PIN.runtime, image: "the capture's", imageVersion: '' };
 if (!String(pin.xcode).startsWith(PIN.xcode) || pin.runtime !== PIN.runtime) fail(`capture ${oracleRun} is not the pin: ${JSON.stringify(pin)}`);
 const oracleFile = (e) => join(runDir, `ios-oracle-${e}`, 'ios-lab-recording.jsonl');
 for (const e of Object.keys(EXAMPLES)) {
+  let told = false;
   for (const line of readFileSync(oracleFile(e), 'utf8').trim().split('\n')) {
     for (const reply of JSON.parse(line).replies ?? []) {
       const env = reply.environment;
+      told ||= !!env;
       if (env && (env.xcode !== PIN.xcode || env.system !== PIN.system || env.model !== PIN.model)) fail(`${e}'s oracle was not recorded on the pin: ${JSON.stringify(env)}`);
     }
   }
+  if (!told) fail(`${e}'s oracle does not say what it was recorded on`);
 }
 
-// 3. The denominator.
+// 3. The denominator, and what each case uses of it: read from the SDK's interfaces where the capture
+// still has them (Apple's files: a run's artifact for a while, never in a release nor committed), else
+// from symbols.json, the NAMES they gave (--write-symbols keeps them).
+const symbolsPath = join(here, 'symbols.json');
+const interfacesDir = join(runDir, 'sdk-interfaces');
+const interfaces = argv.includes('--kept-symbols') || !existsSync(interfacesDir) ? []
+  : readdirSync(interfacesDir).filter((f) => f.endsWith('.swiftinterface')).map((f) => join(interfacesDir, f));
+const kept = interfaces.length ? null : JSON.parse(readFileSync(symbolsPath, 'utf8'));
+const read = { names: [], sources: {}, uses: {} };
 const swiftEnv = { ...process.env, PATH: `${process.env.SWIFT_TOOLCHAIN ?? '/mnt/dev/toolchains/swift-6.3.3-RELEASE-ubuntu24.04/usr/bin'}:${process.env.PATH}` };
 let tool;
-try {
+if (!kept) try {
   execFileSync('swift', ['build', '-c', 'release', '--package-path', join(root, 'stubs/tool')], { env: swiftEnv, stdio: 'ignore' });
   tool = join(execFileSync('swift', ['build', '-c', 'release', '--package-path', join(root, 'stubs/tool'), '--show-bin-path'], { env: swiftEnv }).toString().trim(), 'swiftui-coverage');
 } catch { fail('could not build swiftui-coverage'); }
-const interfaces = readdirSync(join(runDir, 'sdk-interfaces')).filter((f) => f.endsWith('.swiftinterface')).map((f) => join(runDir, 'sdk-interfaces', f));
-if (!interfaces.length) fail(`run ${runId} has no .swiftinterface in sdk-interfaces`);
 // What swiftui-coverage answers depends only on the tool and the files it reads: an answer is kept
 // under the hash of both (.runs/tool-cache), so a score whose sources did not change asks again for
 // nothing (the local loop's engine fixes change no Swift source the tags read).
@@ -163,13 +175,13 @@ function cachedTool(args, files) {
 }
 
 const inventoryPath = join(runDir, 'inventory.json');
-writeFileSync(inventoryPath, cachedTool(['inventory', ...interfaces], interfaces));
-const inventory = JSON.parse(readFileSync(inventoryPath, 'utf8'));
+if (!kept) writeFileSync(inventoryPath, cachedTool(['inventory', ...interfaces], interfaces));
+const inventory = kept ? kept.names.map((id) => ({ id })) : JSON.parse(readFileSync(inventoryPath, 'utf8'));
 const ids = new Set(inventory.map((s) => s.id));
 // Each symbol's declarations: the parameter and return types that type an implicit member (`.title`
 // passed to `font(_:)` is Font's) and a modifier's base, when the tags read a case.
 const signaturesPath = join(runDir, 'signatures.json');
-writeFileSync(signaturesPath, cachedTool(['signatures', '--inventory', inventoryPath, ...interfaces], [inventoryPath, ...interfaces]));
+if (!kept) writeFileSync(signaturesPath, cachedTool(['signatures', '--inventory', inventoryPath, ...interfaces], [inventoryPath, ...interfaces]));
 
 // 4. The corpus, scored by stage.
 const cases = [];
@@ -206,10 +218,29 @@ for (const [example, { modules }] of Object.entries(EXAMPLES)) {
   const targets = [...new Set(scored.map((c) => c.target))];
   const moduleArgs = Object.entries(modules).flatMap(([m, dir]) => ['--module', `${m}=${join(root, dir)}`]);
   const sources = Object.values(modules).flatMap((dir) => (existsSync(join(root, dir)) ? swiftFiles(join(root, dir)) : [])).sort();
-  const tags = JSON.parse(cachedTool(['tags', '--inventory', inventoryPath, '--signatures', signaturesPath, ...moduleArgs, ...targets],
-    [inventoryPath, signaturesPath, ...sources]).toString());
+  const sourcesHash = createHash('sha1');
+  for (const f of sources) sourcesHash.update(relative(root, f)).update(readFileSync(f));
+  const stamp = sourcesHash.digest('hex');
+  const tags = kept
+    ? Object.fromEntries(Object.entries(kept.uses[example] ?? {}).map(([target, uses]) => [target, uses.map((n) => kept.names[n])]))
+    : JSON.parse(cachedTool(['tags', '--inventory', inventoryPath, '--signatures', signaturesPath, ...moduleArgs, ...targets],
+      [inventoryPath, signaturesPath, ...sources]).toString());
+  if (kept && kept.sources[example] !== stamp) {
+    const untold = targets.filter((t) => t !== 'ApiCases.ApiCase' && !tags[t]).length;
+    console.error(`dashboard: ${example}'s sources changed since symbols.json: the SYMBOL figures are what they used then${untold ? ` (${untold} views not in it use nothing here)` : ''}; the stages are not affected. To renew it, see --write-symbols in dashboard.mjs`);
+  }
+  read.sources[example] = stamp;
+  read.uses[example] = tags;
   // The API-case island with no case named shows none (its dispatcher names them all): it exercises nothing.
   for (const c of scored) c.symbols = c.target === 'ApiCases.ApiCase' ? [] : (tags[c.target] ?? []).filter((id) => ids.has(id));
+}
+
+if (argv.includes('--write-symbols')) {
+  if (kept) fail(`capture ${oracleRun} has no SwiftUI interface to read the names from`);
+  const names = inventory.map((s) => s.id);
+  const at = new Map(names.map((id, n) => [id, n]));
+  const uses = Object.fromEntries(Object.entries(read.uses).map(([e, tags]) => [e, Object.fromEntries(Object.keys(tags).sort().map((t) => [t, tags[t].filter((id) => at.has(id)).map((id) => at.get(id))]))]));
+  writeFileSync(symbolsPath, `{"about": "The names of SwiftUI's public symbols on the pinned SDK, and by their places in that list the ones each view of the corpus uses. Written by dashboard.mjs --write-symbols.",\n"sources": ${JSON.stringify(read.sources)},\n"names": [\n${names.map((n) => JSON.stringify(n)).join(',\n')}\n],\n"uses": {\n${Object.entries(uses).map(([e, t]) => `${JSON.stringify(e)}: {\n${Object.entries(t).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n}`).join(',\n')}\n}}\n`);
 }
 
 // 6. Coverage.

@@ -4,7 +4,7 @@
 //   node fetch-oracle.mjs <capture-run> [--repo owner/name]
 //
 // What ios-oracle.yml recorded on the pinned image: ios-oracle-<example>/ (the recordings) and
-// sdk-interfaces/ (SwiftUI's interfaces, pin.json). From the capture's release, oracle-<run> (kept as
+// sdk-interfaces/ (SwiftUI's interfaces, pin.json), while the run still has that artifact. From the capture's release, oracle-<run> (kept as
 // long as the repository: what every engine score is judged against), else from the run's artifacts
 // (kept 90 days; captures from before the release existed). Prints the folder. Exits 2 if neither has it.
 import { execFileSync } from 'node:child_process';
@@ -20,11 +20,12 @@ const run = argv.find((a) => /^\d+$/.test(a));
 if (!run) { console.error('usage: fetch-oracle.mjs <capture-run> [--repo owner/name]'); process.exit(2); }
 const dir = join(here, '.runs', run);
 // What every capture has; an example added since (../examples.json) is fetched when the capture has it.
-const parts = ['sdk-interfaces', 'ios-oracle-ios-hello', 'ios-oracle-ios-samples'];
+const parts = ['ios-oracle-ios-hello', 'ios-oracle-ios-samples'];
 const examples = Object.keys(JSON.parse(readFileSync(join(here, '..', 'examples.json'), 'utf8')).examples);
 // And the other devices' captures (../devices.json: the iPad's ios-oracle-ios-samples-ipad).
 const devices = Object.keys(JSON.parse(readFileSync(join(here, '..', 'devices.json'), 'utf8')).devices);
-const optional = [...examples.map((e) => `ios-oracle-${e}`), ...devices.map((d) => `ios-oracle-ios-samples-${d}`)].filter((p) => !parts.includes(p));
+// Apple's interfaces are a run's artifact, gone in time: the score then reads symbols.json.
+const optional = ['sdk-interfaces', ...examples.map((e) => `ios-oracle-${e}`), ...devices.map((d) => `ios-oracle-ios-samples-${d}`)].filter((p) => !parts.includes(p));
 const have = () => parts.every((p) => existsSync(join(dir, p))) && optional.every((p) => existsSync(join(dir, p)) || existsSync(join(dir, `.absent-${p}`)));
 if (!have()) {
   mkdirSync(dir, { recursive: true });

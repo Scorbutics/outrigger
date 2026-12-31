@@ -1,4 +1,4 @@
-// node survey.mjs <apps dir> <capture dir> <out.json> [owner/name …]: how far each real app is from
+// node survey.mjs <apps dir> <out.json> [owner/name …]: how far each real app is from
 // compiling on Linux, and what stops it. No Mac.
 //
 // Each app of ../coverage/apps.txt that is an iOS app and not held out (held-out.json) is type-checked
@@ -13,8 +13,8 @@
 //
 // A module that is not there is replaced by an empty one, so the rest of the app is still checked: what
 // it was used for comes out as unknown names. Each error is then given a cause:
-//   the framework whose public interface declares the unknown name (the capture's sdk-interfaces and
-//   sdk-frameworks), a third-party module, Foundation or the language on Linux, or `cascade`: an error
+//   the framework whose public interface declares the unknown name (framework-names.json, by
+//   framework-names.mjs), a third-party module, Foundation or the language on Linux, or `cascade`: an error
 //   on a line, or about a type, that another cause already explains.
 // ERROR COUNTS ARE A LOWER BOUND: the compiler stops looking inside an expression it cannot type.
 import { execFile } from 'node:child_process';
@@ -28,9 +28,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
 // `--held-out` in place of the names: the held-out apps, once, at the end. Counts only: no file is written,
 // no error, name or cause is shown, so that nothing can be fixed from it.
-const [appsDir, capture, outFile, ...asked] = process.argv.slice(2);
+const [appsDir, outFile, ...asked] = process.argv.slice(2);
 const final = asked.length === 1 && asked[0] === '--held-out';
-if (!outFile) { console.error('usage: node survey.mjs <apps dir> <capture dir> <out.json> [owner/name …]'); process.exit(2); }
+if (!outFile) { console.error('usage: node survey.mjs <apps dir> <out.json> [owner/name …]'); process.exit(2); }
 const held = JSON.parse(readFileSync(join(here, 'held-out.json'), 'utf8'));
 const only = final ? held.apps : asked;
 const skip = new Set([...(final ? [] : held.apps), ...held.notIOS]);
@@ -71,12 +71,9 @@ const have = new Set([...Object.keys(aliases), 'Swift', 'Glibc', 'CoreFoundation
 
 // Which frameworks declare a name publicly.
 const declares = new Map(); const appleModules = new Set(['WatchConnectivity', 'WatchKit', 'CoreFoundation', 'os', 'ObjectiveC', 'Darwin', 'Accelerate', 'MessageUI', 'EventKit', 'Contacts', 'ContactsUI', 'CoreNFC', 'FamilyControls', 'ManagedSettings', 'DeviceActivity', 'HealthKit', 'MediaPlayer', 'VisionKit', 'AppKit', 'Cocoa', 'NaturalLanguage', 'RealityKit', 'SceneKit', 'SpriteKit', 'ARKit', 'IOKit', 'MetricKit', 'AdSupport', 'AppTrackingTransparency', 'CoreTelephony', 'SystemConfiguration', 'CoreBluetooth', 'FoundationModels', 'Translation', 'ImagePlayground', 'Metal', 'MetalKit', 'JavaScriptCore', 'CoreML', 'UserNotificationsUI', 'ManagedSettingsUI', 'FileProvider', 'CommonCrypto', 'CoreServices', 'MobileCoreServices', 'Messages', 'IntentsUI', 'NotificationCenter', 'CoreLocationUI', 'VideoToolbox', 'StoreKitTest', 'XCTest']);
-for (const dir of ['sdk-interfaces', 'sdk-frameworks']) for (const f of readdirSync(join(capture, dir))) {
-  const m = /^(\w+)\.(swiftinterface|synthesized\.swift)$/.exec(f); if (!m) continue;
-  const name = m[1] === 'SwiftUICore' ? 'SwiftUI' : m[1]; appleModules.add(name);
-  for (const d of readFileSync(join(capture, dir, f), 'utf8').matchAll(/\b(?:class|struct|enum|protocol|typealias|func|var|let|case|actor|macro|associatedtype)\s+`?(\w+)/g)) {
-    if (!declares.has(d[1])) declares.set(d[1], new Set()); declares.get(d[1]).add(name);
-  }
+for (const [name, names] of Object.entries(JSON.parse(readFileSync(join(here, 'framework-names.json'), 'utf8')).names)) {
+  appleModules.add(name);
+  for (const d of names.split(' ')) { if (!declares.has(d)) declares.set(d, new Set()); declares.get(d).add(name); }
 }
 
 const run = (cmd, a, options) => new Promise((done) => execFile(cmd, a, { maxBuffer: 1 << 28, ...options }, (error, stdout, stderr) => done({ code: error ? error.code ?? 1 : 0, signal: error?.signal, stdout, stderr })));

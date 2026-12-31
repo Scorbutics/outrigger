@@ -142,7 +142,7 @@ cases put the style on a text. A probe with a real list in each style, and a lin
 
 Run again (about 20 minutes on 4 cores, after `run-renderer.sh` has built the samples host, with the
 StoreKit, AppIntents, UniformTypeIdentifiers, UserNotifications, AVFoundation and motu-coredata-codegen
-targets): `node oracle/apps/survey.mjs <apps dir> <capture dir> <out.json>`.
+targets): `node oracle/apps/survey.mjs <apps dir> <out.json>`.
 
 ## What iOS answered (capture run 51113133664, iPhone)
 
