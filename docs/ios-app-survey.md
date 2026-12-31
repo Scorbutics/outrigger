@@ -1925,3 +1925,33 @@ at launch: Stock-Tracker (without its key: not a fault of ours), F1MV_RaceContro
 **The 20 to set beside iOS** are the first that open in the order above, without those whose work is a live server's (ai-image-generator, swiftui-webview_cookies, MeGPT, PortalBook, DALLE2-Swift, Spandex, swiftui-starter, MLB-The-Show-Flips-App), without iOS-SwiftUI-H4XOR-News, which is Xcode's empty template,
 and SwiftUI-Apple-Photos-App-Transition, which shows the photos of the device: To-DoList, Zoomin, CoffeeAppAnimation, SwiftUINotes, DragAndDrop, QRWidget, SwiftUI-Foundation-Series, Cards, SF-Symbols-Viewer, ClockSwiftUI, PizzaDeliveryApp, my-training-app, Mailer, FocusOnAppear, SnackBucks, spot-bvi,
 My-Secure-App, Emoji Quote, not-now, TripsCalendar. Tried here before iOS was seen: SwiftUI-Foundation-Series stops when a task is added, SF-Symbols-Viewer has empty places where our symbols lack one, PizzaDeliveryApp shows one tab where its first build had three, and TripsCalendar takes 1.1 s a tap.
+
+**Beside iOS** (ios-apps runs 53045986155 and, for CoffeeAppAnimation, 53053557228). iOS could show 18 of the 20. SnackBucks names a settings file its repository does not have, and the widget of TripsCalendar is written for a beta of 2020 that no Xcode has today: a Mac builds neither, so they leave the compile score too:
+**57 of 75 (76 %)**. The tenth and the eleventh batch together: 112 of 141 (79 %).
+
+**The bar: 8 of 18 (44 %)**, against 65 % in the tenth batch, 53 % in the ninth and 70 % at the finish line. All unseen batches together: 69 of 124 (56 %). Every tap of these 18 is answered within 0.7 s.
+
+| App | Within 1.5 points | Meets the bar | Why not, or what differs |
+| --- | --- | --- | --- |
+| To-DoList | 42/46 | yes | the four are one switch, which the two sides measure differently; it looks the same |
+| CoffeeAppAnimation | 15/15 | yes | the drinks' pictures are missing on iOS too; a back arrow is thinner |
+| DragAndDrop | 34/34 | yes | the drag moves nothing on either side: moving a row was not shown |
+| SwiftUI-Foundation-Series | 7/7 | yes | adding a task stops it on iOS too |
+| Cards | 10/10 | yes | the symbol of its frames is another one |
+| ClockSwiftUI | 10/10 | yes | |
+| my-training-app | 45/45 | yes | the keyboard stays over the sheet; it goes away on iOS |
+| Mailer | 23/23 | yes | |
+| Zoomin | 36/44 | no | a thin chevron is 8 points too wide and moves the two pages beside it; another symbol for `arrow.up.left.and.down.right.magnifyingglass` |
+| SwiftUINotes | 15/15 | no | the page under its menus is blue on iOS, white here |
+| QRWidget | 13/23 | no | the QR code is not drawn; the list's order is random on iOS |
+| SF-Symbols-Viewer | 49/49 | no | about half of the symbols on its first page are empty places |
+| PizzaDeliveryApp | 40/49 | no | the tab bar shows one tab of three; the rows wrap a word earlier |
+| FocusOnAppear | 4/5 | no | what is typed is not shown: its field, a UIKit one, has no width |
+| spot-bvi | 10/14 | no | a list under a title begins 35 points lower |
+| My-Secure-App | 5/23 | no | 6 points off while its keyboard is up (iOS's has a bar for passwords), and 128 points once logged in |
+| Emoji Quote | 9/24 | no | a text allowed to shrink does not shrink as far as on iOS |
+| not-now | 20/46 | no | its sheet is scrolled 73 points where iOS does not scroll it, or by 28; iOS's keyboard shows its first lesson there |
+
+What weighs on it: DragAndDrop, SwiftUI-Foundation-Series and Cards are met for little, being thin or doing no more on iOS. Without them it is 5 of 15 (33 %). Two batches of 17 and 18 differ this much by chance alone in part; the figure over all of them, 56 %, is the one to go by.
+
+Two steps of the first pass on Linux were typed wrong by our own script (Return, in To-DoList and Mailer), and My-Secure-App was not waited for; the three were done again with the same steps and the same engine, before anything was mended.
