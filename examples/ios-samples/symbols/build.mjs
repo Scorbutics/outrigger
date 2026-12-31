@@ -266,7 +266,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // Three thousand steps across the icon are more than any screen shows.
     const digits = 10 ** Math.max(0, 3 - Math.floor(Math.log10(Math.max(box[2], box[3])))), at = (v) => Math.round(v * digits) / digits;
     // What other sizes are scaled from: at 17 points a size is already rounded.
-    const sizes = measured(name, metrics.symbols[name] ?? [], uikit[name] ?? []).map((s) => (s.pointSize === 17 && exact[name]?.[`${s.weight} ${s.scale}`] ? { ...s, exact: exact[name][`${s.weight} ${s.scale}`] } : s));
+    // One in a circle or a square that was not measured is as large as they are.
+    const like = metrics.symbols[name] || uikit[name] ? name : icon.match(/^(circle|square)(?:-fill)?\(/)?.[1] ?? name;
+    const sizes = measured(like, metrics.symbols[like] ?? [], uikit[like] ?? []).map((s) => (s.pointSize === 17 && exact[like]?.[`${s.weight} ${s.scale}`] ? { ...s, exact: exact[like][`${s.weight} ${s.scale}`] } : s));
     symbols[name] = { viewBox: box.map(at), path: segments.map(([c, ...n]) => c + n.map(at).join(' ')).join(' '), ...(evenOdd ? { evenOdd } : {}), ...(ownColor[name] ? { color: ownColor[name] } : {}),
       label: metrics.labels?.[name], sizes: (sizes.length ? completed(sizes) : estimate(box, 24 / unit(icon))).map(row) };
   }

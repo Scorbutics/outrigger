@@ -5,6 +5,7 @@ import { manifest, sources } from './apps/packages.mjs';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { infoPlist } from './apps/bundle.mjs';
 import { intentClasses } from './apps/intents.mjs';
 import { startedApp } from './apps/units.mjs';
 import { linuxSource, moduleSources } from './apps/sources.mjs';
@@ -120,4 +121,12 @@ test('an app that a main of its own starts is found (LeetTracker)', () => {
     assert.equal(startedApp([file('MyApp.swift', 'struct MyApp: App { var body: some Scene { WindowGroup { Text("") } } }'), own]), 'MyApp');
     assert.equal(startedApp([own]), null);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the keys the build settings say are in the Info.plist Xcode makes (AfricaWildLife is dark)', () => {
+  const said = { GENERATE_INFOPLIST_FILE: 'YES', INFOPLIST_KEY_UIUserInterfaceStyle: 'Dark', INFOPLIST_KEY_UIRequiresFullScreen: 'NO', INFOPLIST_KEY_UISupportedInterfaceOrientations: 'A B', INFOPLIST_KEY_UILaunchScreen_Generation: 'YES' };
+  const plist = (more) => { const s = { ...said, ...more }; return infoPlist({ setting: (k) => s[k], keys: Object.keys(s) }, 'App'); };
+  assert.match(plist(), /<key>UIUserInterfaceStyle<\/key><string>Dark<\/string><key>UIRequiresFullScreen<\/key><false\/><key>UISupportedInterfaceOrientations<\/key><array><string>A<\/string><string>B<\/string><\/array>/);
+  assert.doesNotMatch(plist(), /Generation/);
+  assert.doesNotMatch(plist({ GENERATE_INFOPLIST_FILE: 'NO' }), /UIUserInterfaceStyle/);
 });

@@ -22,7 +22,7 @@
 // reaches it. Exits 0, 1 when the app contradicted (no window, nothing to
 // tap), 2 when it could not run. Held-out apps are refused.
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileCatalogs, infoPlist } from '../../apps/bundle.mjs';
@@ -114,7 +114,7 @@ async function build(appsDir, work, apps, page = false) {
       // Each package's own name (SwiftPM's would be this one's for all: `packageAccess`): what is a package's is not another's to see.
       targets.push(`app("${as}", of: ${quoted(own)}, uses: ${quoted(uses)}, defines: ${quoted(u.defines)}, modules: ${quoted([...linked].map(([m, n]) => `${m}=${n}`))}, regex: ${!!(u.app && t.bareSlashRegex)}, crypto: ${u.imports.has('CryptoKit') || u.imports.has('Crypto')}, features: ${quoted(['-package-name', u.third ? u.third.replace(/\W/g, '_') : `${name}_app`, ...(u.features ?? []).flatMap((f) => f.split(' ')), ...plugins.flatMap((p) => ['-load-plugin-library', p])])}, without: ${quoted(u.without ?? [])})`);
       // Its bundle: on iOS every resource is at the top of the app's folder.
-      for (const r of u.resources) { const model = /^.*\.xcdatamodeld(?=\/|$)/.exec(r)?.[0]; if (model) { packaged.add(model); continue; } if (r.endsWith('.xcstrings')) { catalogs[u.app ? 'unshift' : 'push']({ file: r, table: basename(r, '.xcstrings') }); continue; } const lproj = /\/([\w-]+\.lproj)\//.exec(r)?.[1]; if (existsSync(r) && (!statSync(r).isDirectory() || r.endsWith('.xcassets'))) { const to = join(bundle, lproj ?? '', basename(r)); cpSync(r, existsSync(to) ? join(bundle, lproj ?? '', `${u.name}~${basename(r)}`) : to, { recursive: true }); } }
+      for (const r of u.resources) { const model = /^.*\.xcdatamodeld(?=\/|$)/.exec(r)?.[0]; if (model) { packaged.add(model); continue; } if (r.endsWith('.xcstrings')) { catalogs[u.app ? 'unshift' : 'push']({ file: r, table: basename(r, '.xcstrings') }); continue; } const lproj = /\/([\w-]+\.lproj)\//.exec(r)?.[1]; /* (a folder that is a resource itself, as it is) */ if (existsSync(r)) { const to = join(bundle, lproj ?? '', basename(r)); cpSync(r, existsSync(to) ? join(bundle, lproj ?? '', `${u.name}~${basename(r)}`) : to, { recursive: true }); } }
     }
     vectors(bundle);
     compileCatalogs(catalogs, bundle);

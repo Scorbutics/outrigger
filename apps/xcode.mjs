@@ -110,7 +110,7 @@ function targetsOf(projectDir, type) {
       bareSlashRegex: setting('SWIFT_ENABLE_BARE_SLASH_REGEX') !== 'NO',
       bridging: setting('SWIFT_OBJC_BRIDGING_HEADER') ?? null, conditions: [setting('SWIFT_ACTIVE_COMPILATION_CONDITIONS') ?? ''].flat().join(' '),
       assetExtensions: setting('ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS') === 'YES',
-      info: { file: setting('INFOPLIST_FILE') && resolve(root, setting('INFOPLIST_FILE').replace(/\$\((?:SRCROOT|PROJECT_DIR)\)\/?/g, '')), setting },
+      info: { file: setting('INFOPLIST_FILE') && resolve(root, setting('INFOPLIST_FILE').replace(/\$\((?:SRCROOT|PROJECT_DIR)\)\/?/g, '')), setting, keys: [...new Set([base, own].flatMap((c) => Object.values(c)).flatMap(Object.keys))] },
       swiftFiles: present.filter((p) => p.endsWith('.swift')), objc: present.filter((p) => /\.(m|mm|c|cpp)$/.test(p)),
       missing: files.length - files.filter((p) => existsSync(p)).length,
       assets: present.filter((p) => p.endsWith('.xcassets') && statSync(p).isDirectory()), models: present.filter((p) => p.endsWith('.xcdatamodeld')),
