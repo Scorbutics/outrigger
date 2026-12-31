@@ -100,6 +100,7 @@ struct Pages: View {
                 }
             }
             .listStyle(.plain).headerProminence(.increased)
+        case 17: scroll { LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) { sections(footer: true) } }
         default:
             List { ForEach(0 ..< 5, id: \.self) { s in Section("Head \(s)") { rows(s) } } }
                 .listStyle(.plain).scrollContentBackground(.hidden).background(.mint)
