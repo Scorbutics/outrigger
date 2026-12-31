@@ -1867,3 +1867,28 @@ What stops the 11: a name of an Apple framework that is missing (`localizedStand
 **All 58 build optimised; 52 open.** Six stop at launch: mydiary (a Core Data entity asked for with no model loaded), NotizenApp (its model is not found), Smth (`URL.appendingPathComponent(_:conformingTo:)`), Permissionary (`AVAudioApplication.recordPermission`), DatingApp (a crash not yet looked into) and FancyKat (it stops by itself without the key of a service: not a fault of ours).
 
 **The 20 to set beside iOS** are the first that open in the order above, without those that show a live server (trip-ios, FullstackTodoApp, CryptoExchange, nanotool, mars-weather-app, TuneOn_Radio, Plated-app), a live map that needs a Mac beside it (SimulateLocation) or never stop moving (DuckChase), and without swiftpm-UI, a copy of the Scrumdinger the held-out set keeps. Their tasks were tried here before iOS was seen: 19 can be done, onlybirds shows no button to add a bird.
+
+**Beside iOS** (ios-apps run 52976059018). iOS could show 16 of the 20. SpendWise and HydroLog need Xcode 26 (Swift's default isolation; an icon for iOS 26), and saltmarsh-isles cannot be built for iOS at all: it links Sparkle, a Mac library. A Mac says so, so those three leave the compile score too: **55 of 66 (83 %)**. X2048 builds, and the recorder stopped there, on finding the app of its tests beside it: a fault of ours, mended, to record again.
+
+**The bar: 10 of 16 (63 %)**, against 53 % in the ninth batch and 70 % at the finish line. All unseen batches together: 60 of 105 (57 %). Every tap is answered within 0.7 s.
+
+| App | Within 4 points | Meets the bar | Why not, or what differs |
+| --- | --- | --- | --- |
+| PCPortalJava | 62/62 | yes | two lines wrap one word earlier |
+| Game-Level-SwiftUI-Demo | 20/20 | yes | its squares' colours are random |
+| FocusWater | 43/43 | yes | a stepper's minus at its least is not dimmed |
+| Navigation-DeeplinkSwiftUI | 20/20 | yes | a tab's symbol is not the filled one |
+| Roula-Polymenidou | 32/32 | yes | |
+| TinyMoonMobile | 24/24 | yes | the numbers follow the time of day |
+| jotty | 30/30 | yes | iOS's serif face is a plain one here; a segmented picker shows its labels' symbols too |
+| LINE-Friends gift card | 16/17 | yes | a tap on a switch's words turns it here, not on iOS, so its form is not compared |
+| ContactSearch | 4/4 | yes | the page for a refusal only: iOS's sample contacts are not here |
+| SwiftUI-WidgetKit-Gradient-Issue | the gradient | yes | nothing on it but a gradient |
+| WildLifeDemo-SwiftUI | 40/40 | no | dark on iOS, by its project's settings; light here |
+| ActionHub | 19/20 | no | a new action's page opens by itself on iOS; the list stays here |
+| onlybirds | 4/6 | no | the bottom bar put outside the navigation view is missing, and the button to add a bird with it |
+| EarLiLy | 22/26 | no | its cards' pictures are not found; a full screen's button has the app's tint |
+| RecipesApp | 11/18 | no | each row of the ingredients is 1.3 points too tall |
+| RestartApp | 7/9 | no | another symbol for `arrow.left.and.right.circle` |
+
+What weighs on it: ContactSearch and the gradient are thin apps, met for little. Without the two it is 8 of 14 (57 %).

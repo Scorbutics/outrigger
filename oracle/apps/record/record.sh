@@ -85,7 +85,7 @@ if ! xcodebuild "$kind" "$src/$project" -scheme "$scheme" -configuration Debug \
   echo "::error::$app does not build"; grep -E 'error:' "$out/build.log" | sort -u | head -20; tail -5 "$out/build.log"; exit 2
 fi
 product="$(for a in "$work"/dd/Build/Products/Debug-iphonesimulator/*.app; do
-  [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$a/Info.plist")" = "$bundle" ] && echo "$a"; done | head -1)"
+  [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$a/Info.plist")" = "$bundle" ] && echo "$a" || true; done | head -1)"
 [ -n "$product" ] || { echo "::error::no app $bundle was built"; ls "$work/dd/Build/Products/Debug-iphonesimulator"; exit 2; }
 
 xcrun simctl bootstatus "$device" -b > /dev/null
