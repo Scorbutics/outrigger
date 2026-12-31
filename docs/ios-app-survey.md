@@ -1897,6 +1897,9 @@ What weighs on it: ContactSearch and the gradient are thin apps, met for little.
 **After the score, mended**: four of the six that stopped at launch open (all but FancyKat, which wants its key, and NotizenApp, whose project names its model by a path of its author's own Mac), and three more compile (NoteMind, SwiftUI-SnacksShop, iUnus). An alert is made only when it is to be shown; a file type is one of the 140 Apple documents,
 with its names and what it conforms to (each was equal to every other before); a descriptor of a text sorts as the Files app does, as iOS's does unless told otherwise; iOS 17's microphone permission; a Core Data object made before its model is loaded. These do not change the score above.
 
+**The six that did not meet the bar, mended after the score** (2026-12-31, not a score: they are no longer unseen). Beside the same recordings: WildLifeDemo-SwiftUI 40/40 and dark, EarLiLy 27/27 with its pictures, RecipesApp 18/18, ActionHub 19/19 with the new action's page open, RestartApp 8/9 (its second
+picture is 17 points higher here). onlybirds has its bottom bar and its button to add a bird, 8/12: the birds it lists come from a server this machine does not reach. What was mended is in the fork's PROGRESS.md and in this repository's `apps/bundle.mjs`, `oracle/apps/launch.mjs` and `symbols/`.
+
 ### The eleventh unseen batch (2026-12-31)
 
 **A new search**, as the first one's 1,229 names are read. GitHub's public Swift repositories that say "swiftui app", with an MIT, Apache or GPL licence and 1 to 400 stars, asked by the half-year they were made in from 2020 to 2026: 2,722, of which 1,728 were never seen in any
