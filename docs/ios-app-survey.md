@@ -1798,3 +1798,47 @@ kod3000/SpeakEasy-iOS. Four nobody can build: yemigabriel/Etched (a source file 
 (Google's cast) and couchbaselabs/cbl-realm-template-app-swiftui-todo (Couchbase's enterprise edition, a binary). **67 count**:
 
 VitalJeevanjot/webkitViewer-tutorial · bekadeveloper/read-me-app · malhal/SplitRegularTabCompact · Jinya/BetterListPicker · JumppanenTomi/Geocache-ios-project · myuqa22/movieJournal · angelosstaboulis/Exporter · scheuringtamas/Portfolio · matteom/Pokemon · syedhy/LeetTracker · Faycel2015/MoodTrackerMVP · ryanzzff/todomvc-swiftui · AbGhost-cyber/TriviaAppp · PurnaJear06/Expense-iOS · lynns-lab/UIHostingMenu · albertolicea00/BancaRemota · mdossantosdev/tesla-app · Great-Visions-Code/Survive · gribanoid/Tempo · osrufung/appsneakers · jangtrinh/design-os-apple · KartBala07/SetupRush · entonio/Rowlpley · ChristianTietze/NowNowNowApp · Shakshi3104/TamagotchiPet · Furkanus/CheapHunt · yahyunee/LucyPlanner · weblineindia/SwiftUI-Side-Menu · nil4587/Todo-SwiftUI · OmPreetham/HabitTracker · sorinmiroiu97/HomeTwitter · robertwtucker/kfinderapp-ios · muhittincamdali/SwiftConcurrency · KsArt-IT/HabitCurrent-SwiftUI-iOS · kafran/Understanding-Core-Data-with-SwiftUI · below/SineCosine · mdiostest/ModularNotesApp · MwaiBanda/PersonalityQuiz · yrahul3910/SocialQR · ivansaul/SwiftUI-Crypto-Tracker · markbattistella/SwiftDataPreviewer · nealarch01/TriviaQuizApp · markbattistella/exposure-vic · W1W1-M/Lentit · DeveloperAcademy-POSTECH/2024-MC2-M1-PrincessMaker · JacobStephens2/drome · jaroshevskii/netflix-clone · angelosstampoulisgithub/SwiftUITextAnimationDemo · notoroid/SwiftUILifeCycleOverride · hackenbacker/Metaball · matthewferguson/PondFishing · ghermanowski/TimerNotifications · ferenozcelik/moss-text-editor-swiftui · Addydx/savra · Helloyunho/Depressed-Button · nil4587/CasinoGames-SwiftUI · hatimhtm/adpulse-ios · billycychan/swiftui-map-clustering · SwiftTemplates/Weather · alexislours/yours · angelosstampoulisgithub/SwiftUIMVP · 264Gaurav/UBER-ios · silviaespanagil/SwiftAndRive · mrandika/ios-gameon · spmburn/SwiftUI-Map-Tour · a360n/SecureVault · angelosstampoulisgithub/SwiftUIPuzzlePiece
+
+
+**Compiled untouched** (2026-12-31): 45 of the 67. Then the rule, applied to those that compile here as to those that do not:
+
+- *Nobody can build*, each tried on two Macs in run [52938910073](https://github.com/Scorbutics/outrigger/actions/runs/52938910073) and failing there as here: netflix-clone (its colour is misspelt, `NetflixLIghtGray`), MoodTrackerMVP
+  (every file twice in its folder), appsneakers (`if let` of what is not optional), CheapHunt (a pattern of a case that is not there). None compiled here.
+- *Need Xcode 26*, by the Swift version their packages ask for (6.2 and later): design-os-apple and SwiftConcurrency, **which compile here and are taken out all the same**, and UIHostingMenu, which does not.
+  The sift had read the project's SDK and not the packages' version; all 67 have been read again for it.
+
+| | compile | of | |
+|---|---|---|---|
+| **By the rule** | **43** | **60** | **72 %** |
+| Before anything was left out after compiling | 45 | 67 | 67 % |
+| Old count, all ordinary apps | 45 | 78 | 58 % |
+
+The other 17 that fail were not tried on a Mac: some of them may compile nowhere either, and count as failures until shown. They are read-me-app, movieJournal, Portfolio, LeetTracker, BancaRemota, NowNowNowApp, kfinderapp-ios,
+Understanding-Core-Data, ModularNotesApp, SocialQR, Lentit, PrincessMaker, drome, moss-text-editor, Depressed-Button, SwiftAndRive, ios-gameon: nearly one cause each, SwiftUIX (2), then Realm, `@FirestoreQuery`, `@main` on a type of its own, Contacts (2),
+libxml2, TelemetryDeck, Core Data's objects as `Identifiable`, a module's name, phone numbers and peers, Verge and Brightroom, Rust, a scroll view's delegate, `MultiDatePicker`,
+Rive (its package is a binary, but its source is public: counted).
+
+**All 45 open.** Beside iOS, the first 20 of them in the random order (without those that show a live server, a web page or never stop moving). Three have no picture of iOS 18.5: the two for Xcode 26, and SwiftDataPreviewer, for iOS 18.6 and later.
+Scored with nothing mended:
+
+| App | Items within 4 points | Meets the bar | What misses |
+|---|---|---|---|
+| SplitRegularTabCompact | 100 % | yes | |
+| BetterListPicker | 100 % | yes | |
+| Exporter | 100 % | yes | |
+| Pokemon | 100 % | yes | |
+| tesla-app | 100 % | yes | two pictures of symbols are near ones |
+| Survive | 100 % | yes | |
+| TamagotchiPet | 100 % | yes | ♂ drawn as an emoji, green |
+| Todo-SwiftUI | 100 % | yes | |
+| PersonalityQuiz | 100 % | yes | its last page is white for iOS's 246 grey: a material of UIKit's over nothing |
+| HabitCurrent-SwiftUI-iOS | 100 % | no | its tab bar has no background; two of its four pictures are others |
+| HabitTracker | 97 % | no | counting changes the row's identity: iOS goes back to the list, here the page stays at 0 |
+| LucyPlanner | 97 % | no | the page is wider than the screen, and the keyboard with it: half its keys are out of reach |
+| SetupRush | 48 % | no | a condensed width of the system font is not drawn: titles too wide, and broken |
+| SwiftUI-Side-Menu | 48 % | no | the page goes under the status bar |
+| Geocache-ios-project | 35 % | no | a pushed form 19 points too high, and moved 58 less by the keyboard |
+| todomvc-swiftui | 8 % | no | lines of a list cut and not wrapped, 3 to 4 seconds a tap, nothing left on screen after the filter |
+| Tempo | nothing | no | its database does not open, so nothing can be added |
+
+**9 of the 17 meet the bar (53 %).** With the batches before: 50 of 89 (56 %). The finish line is 80 % and 70 %: 72 % and 53 % here.
