@@ -4,6 +4,7 @@
 // unavailable ones: a format is parsed once (Apple's documented predicate format string syntax, the
 // part apps use: comparisons, string operators with [cd], IN, BETWEEN, ANY/ALL/NONE, AND/OR/NOT, the %@
 // %K %d %f arguments, @count) into a block predicate that reads a managed object's values by key.
+import AppleAdditions
 import Foundation
 
 extension NSPredicate {
@@ -14,18 +15,18 @@ extension NSPredicate {
     public convenience init(format: String, argumentArray: [Any]?) {
         let node = PredicateFormat.parse(format, argumentArray ?? [])
         self.init(block: { object, _ in node.evaluate(object) })
-        PredicateFormat.texts[ObjectIdentifier(self)] = format
+        PredicateFormat.texts[self] = format
     }
 
     /// The format a predicate was made from, when it was (Foundation's predicateFormat needs KVC).
-    public var motuFormat: String? { PredicateFormat.texts[ObjectIdentifier(self)] }
+    public var motuFormat: String? { PredicateFormat.texts[self] }
 }
 
 extension NSSortDescriptor {
     /// A sort by a key's value: as Foundation's key-path sort, by an identity key path, the key kept here.
     public convenience init(key: String?, ascending: Bool) {
         self.init(keyPath: \NSObject.hash, ascending: ascending)
-        SortKeys.keys[ObjectIdentifier(self)] = key
+        SortKeys.keys[self] = key
     }
 
     public convenience init(key: String?, ascending: Bool, selector: Any?) {
@@ -36,7 +37,7 @@ extension NSSortDescriptor {
     @_disfavoredOverload public convenience init<Root, Value>(keyPath: KeyPath<Root, Value>, ascending: Bool) {
         self.init(keyPath: \NSObject.hash, ascending: ascending)
         func order<T: Comparable>(_ x: T, _ y: Any) -> ComparisonResult { guard let y = y as? T else { return .orderedSame }; return x < y ? .orderedAscending : x > y ? .orderedDescending : .orderedSame }
-        SortKeys.comparators[ObjectIdentifier(self)] = { a, b in
+        SortKeys.comparators[self] = { a, b in
             guard let x = (a as? Root)?[keyPath: keyPath] as? any Comparable, let y = (b as? Root)?[keyPath: keyPath] else { return .orderedSame }
             return order(x, y)
         }
@@ -45,7 +46,7 @@ extension NSSortDescriptor {
     /// A key path to an optional value, which Foundation's comparable key path init does not take.
     public convenience init<Root, Value: Comparable>(keyPath: KeyPath<Root, Value?>, ascending: Bool) {
         self.init(keyPath: \NSObject.hash, ascending: ascending)
-        SortKeys.comparators[ObjectIdentifier(self)] = { a, b in
+        SortKeys.comparators[self] = { a, b in
             let x = (a as? Root)?[keyPath: keyPath], y = (b as? Root)?[keyPath: keyPath]
             switch (x, y) {
             case (nil, nil): return .orderedSame
@@ -59,18 +60,18 @@ extension NSSortDescriptor {
     /// By a yes or no, which is no Swift Comparable: no first, as its number sorts.
     public convenience init<Root>(keyPath: KeyPath<Root, Bool>, ascending: Bool) {
         self.init(keyPath: \NSObject.hash, ascending: ascending)
-        SortKeys.comparators[ObjectIdentifier(self)] = { a, b in
+        SortKeys.comparators[self] = { a, b in
             let x = (a as? Root)?[keyPath: keyPath] ?? false, y = (b as? Root)?[keyPath: keyPath] ?? false
             return x == y ? .orderedSame : y ? .orderedAscending : .orderedDescending
         }
     }
 
-    public var motuKey: String? { SortKeys.keys[ObjectIdentifier(self)] }
+    public var motuKey: String? { SortKeys.keys[self] }
 }
 
 enum SortKeys {
-    nonisolated(unsafe) static var keys: [ObjectIdentifier: String] = [:]
-    nonisolated(unsafe) static var comparators: [ObjectIdentifier: (Any, Any) -> ComparisonResult] = [:]
+    nonisolated(unsafe) static var keys = _MotuObjectTable<String>()
+    nonisolated(unsafe) static var comparators = _MotuObjectTable<(Any, Any) -> ComparisonResult>()
 
     static func sort(_ objects: [NSManagedObject], by descriptors: [NSSortDescriptor]) -> [NSManagedObject] {
         // A stable sort: equal objects stay in the order they were inserted.
@@ -85,9 +86,8 @@ enum SortKeys {
     }
 
     static func compare(_ a: NSManagedObject, _ b: NSManagedObject, _ descriptor: NSSortDescriptor) -> ComparisonResult {
-        let id = ObjectIdentifier(descriptor)
-        if let comparator = comparators[id] { return comparator(a, b) }
-        if let key = keys[id] { return Values.compare(a.value(forKeyPath: key), b.value(forKeyPath: key)) }
+        if let comparator = comparators[descriptor] { return comparator(a, b) }
+        if let key = keys[descriptor] { return Values.compare(a.value(forKeyPath: key), b.value(forKeyPath: key)) }
         // Foundation's own key-path sort: its key path read here.
         let keyPath = descriptor.keyPath
         return Values.compare(a[keyPath: keyPath], b[keyPath: keyPath])
@@ -208,7 +208,7 @@ indirect enum PredicateFormat {
         case this
     }
 
-    nonisolated(unsafe) static var texts: [ObjectIdentifier: String] = [:]
+    nonisolated(unsafe) static var texts = _MotuObjectTable<String>()
 
     static func parse(_ format: String, _ args: [Any]) -> PredicateFormat {
         var parser = Parser(tokens: Lexer.tokens(format), args: args)

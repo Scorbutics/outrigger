@@ -17,6 +17,7 @@ public struct AuthErrorCode: Error, Equatable, Sendable {
     public init?(rawValue: Int) { guard let c = Code(rawValue: rawValue) else { return nil }; code = c }
     public var rawValue: Int { code.rawValue }
     public var errorCode: Int { code.rawValue }
+    public static let accountExistsWithDifferentCredential = Code.accountExistsWithDifferentCredential
     public static let networkError = Code.networkError, invalidEmail = Code.invalidEmail, wrongPassword = Code.wrongPassword, userNotFound = Code.userNotFound, emailAlreadyInUse = Code.emailAlreadyInUse, weakPassword = Code.weakPassword, requiresRecentLogin = Code.requiresRecentLogin, invalidCredential = Code.invalidCredential, tooManyRequests = Code.tooManyRequests, userDisabled = Code.userDisabled, operationNotAllowed = Code.operationNotAllowed, credentialAlreadyInUse = Code.credentialAlreadyInUse, internalError = Code.internalError
     public static func ~= (a: Code, b: AuthErrorCode) -> Bool { a == b.code }
 }

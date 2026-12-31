@@ -318,3 +318,11 @@ extension TableColumnContent {
     nonisolated public static func _makeContent(content: _GraphValue<Self>, inputs: _TableColumnInputs) -> _TableColumnOutputs { _TableColumnOutputs() }
 }
 extension PreviewTrait where T == Preview.ViewTraits { nonisolated public init() { self = .defaultLayout } }
+
+/// A list of what a binding holds, each row a binding of its own.
+extension List where SelectionValue == Never {
+    public init<Data, ID, RowContent: View>(_ data: Binding<Data>, id: KeyPath<Data.Element, ID>, @ViewBuilder rowContent: @escaping (Binding<Data.Element>) -> RowContent)
+        where Content == ForEach<LazyMapSequence<Data.Indices, (Data.Index, ID)>, ID, RowContent>, Data: MutableCollection & RandomAccessCollection, Data.Index: Hashable {
+        self.init { ForEach(data, id: id, content: rowContent) }
+    }
+}

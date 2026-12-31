@@ -56,3 +56,7 @@ extension NSTextAttachment: NSSecureCoding {}
 extension UIColor: NSSecureCoding { public class var supportsSecureCoding: Bool { true } }
 
 extension UIEdgeInsets: Equatable { public static func == (a: Self, b: Self) -> Bool { a.top == b.top && a.left == b.left && a.bottom == b.bottom && a.right == b.right } }
+
+/// Core Text's font is UIKit's on iOS: what an app writes `as UIFont`.
+public func _motuUIFont(_ font: any MotuFont) -> UIFont { font as? UIFont ?? { let made = UIFont(); made._stubValues.set("UIFont.face", font.motuFace); return made }() }
+extension UIViewControllerTransitioningDelegate { public func isEqual(_ object: Any?) -> Bool { object as AnyObject? === self } }

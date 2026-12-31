@@ -54,6 +54,7 @@ public protocol NSItemProviderWriting: AnyObject {
 }
 
 /// Data dragged, dropped or shared, by its type identifiers: held in the app's memory.
+public enum NSItemProviderRepresentationVisibility: Int, Sendable { case all, team, group, ownProcess }
 open class NSItemProvider: NSObject, @unchecked Sendable {
     public typealias CompletionHandler = @Sendable (Any?, (any Error)?) -> Void
     public typealias LoadHandler = @Sendable (CompletionHandler?, AnyClass?, [AnyHashable: Any]?) -> Void
@@ -62,6 +63,10 @@ open class NSItemProvider: NSObject, @unchecked Sendable {
     private var items: [(type: String, load: (@escaping (Any?, (any Error)?) -> Void) -> Void)] = []
     private var object: AnyObject?
     open var suggestedName: String?
+    open func registerObject(_ object: any NSItemProviderWriting, visibility: NSItemProviderRepresentationVisibility) {
+        self.object = object
+        for type in Swift.type(of: object).writableTypeIdentifiersForItemProvider { items.append((type, { done in _ = object.loadData(withTypeIdentifier: type) { done($0, $1) } })) }
+    }
     open var registeredTypeIdentifiers: [String] { items.map(\.type) }
 
     public override init() {}
@@ -107,7 +112,7 @@ open class NSItemProvider: NSObject, @unchecked Sendable {
         return loaded
     }
 
-    open func registerDataRepresentation(forTypeIdentifier typeIdentifier: String, visibility: Int = 0, loadHandler: @escaping @Sendable (@escaping @Sendable (Data?, (any Error)?) -> Void) -> Progress?) {
+    open func registerDataRepresentation(forTypeIdentifier typeIdentifier: String, visibility: NSItemProviderRepresentationVisibility = .all, loadHandler: @escaping @Sendable (@escaping @Sendable (Data?, (any Error)?) -> Void) -> Progress?) {
         items.append((typeIdentifier, { done in nonisolated(unsafe) let done = done; _ = loadHandler { done($0, $1) } }))
     }
     @discardableResult
@@ -307,6 +312,7 @@ extension NSObject {
     public func responds(to selector: Selector!) -> Bool { false }
     @discardableResult public func perform(_ selector: Selector!) -> Unmanaged<AnyObject>! { selector.motuCall(on: self); return nil }
     @discardableResult public func perform(_ selector: Selector!, with object: Any!) -> Unmanaged<AnyObject>! { selector.motuCall(on: self, with: object); return nil }
+    @discardableResult public func perform(_ selector: Selector!, with object: Any!, with other: Any!) -> Unmanaged<AnyObject>! { selector.motuCall(on: self, with: object); return nil }
     public func perform(_ selector: Selector, with argument: Any?, afterDelay delay: TimeInterval) {
         nonisolated(unsafe) let object = self, argument = argument
         let id = ObjectIdentifier(self)

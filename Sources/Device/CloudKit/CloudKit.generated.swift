@@ -874,7 +874,7 @@ open class CKQueryOperation: CKDatabaseOperation {
     }
 }
 extension CKQueryOperation.Cursor: _StubMakeable {}
-open class CKRecord: NSObject {
+open class CKRecord: NSObject { required public init(coder: NSCoder) { super.init(); Behaviour.call("CloudKit.CKRecord.init(coder:)", [self, coder]) }
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { CKRecord() } }

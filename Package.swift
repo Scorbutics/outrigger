@@ -313,7 +313,7 @@ package.products.append(.library(name: "CoreData", targets: ["CoreData"]))
 package.targets.append(.executableTarget(name: "motu-coredata-codegen", path: "Sources/Device/CoreDataCodegen"))
 package.targets.append(.plugin(name: "CoreDataModels", capability: .buildTool(), dependencies: ["motu-coredata-codegen"]))
 package.products.append(.plugin(name: "CoreDataModels", targets: ["CoreDataModels"]))
-package.targets.append(.testTarget(name: "CoreDataTests", dependencies: ["CoreData"], resources: [.copy("Trips.xcdatamodeld")], plugins: ["CoreDataModels"]))
+package.targets.append(.testTarget(name: "CoreDataTests", dependencies: ["AppleAdditions", "CoreData"], resources: [.copy("Trips.xcdatamodeld")], plugins: ["CoreDataModels"]))
 // The kind-B stubs as an app uses them (knobs, witnesses, callbacks).
 if ["GameKit", "CoreHaptics", "Speech", "UserNotifications"].allSatisfy({ name in stubbed.contains { $0.name == name } }) {
     package.targets.append(.testTarget(name: "AppleStubsTests", dependencies: ["ActivityKit", "AppleStubs", "CoreImage", "GameKit", "Network", "CoreHaptics", "Speech", "UserNotifications", "UIKit", "AVFAudio", "AppleAdditions", "CoreData", "CloudKit", "MotuCoreGraphics", "MotuSimd"]))

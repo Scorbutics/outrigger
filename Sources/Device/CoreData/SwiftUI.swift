@@ -66,7 +66,7 @@ extension FetchRequest where Result: NSManagedObject {
     @_disfavoredOverload public init(sortDescriptors: [SortDescriptor<Result>], predicate: NSPredicate? = nil, animation: Animation? = nil) {
         self.init(sortDescriptors: sortDescriptors.map { descriptor in
             let sort = NSSortDescriptor(key: nil, ascending: descriptor.order == .forward)
-            SortKeys.comparators[ObjectIdentifier(sort)] = { a, b in
+            SortKeys.comparators[sort] = { a, b in
                 guard let a = a as? Result, let b = b as? Result else { return .orderedSame }
                 // The descriptor's own order, undone: the NSSortDescriptor's ascending applies it again.
                 let order = descriptor.compare(a, b)

@@ -351,7 +351,7 @@ public class NWProtocolQUIC: NWProtocol {
 extension NWProtocolQUIC.Options.Direction: StubFirstCase { public static var stubDefault: NWProtocolQUIC.Options.Direction { .bidirectional } }
 extension NWProtocolQUIC.ApplicationError: StubDefault { public static var stubDefault: NWProtocolQUIC.ApplicationError { NWProtocolQUIC.ApplicationError() } }
 extension NWProtocolQUIC.Metadata.KeepAliveBehavior: StubFirstCase { public static var stubDefault: NWProtocolQUIC.Metadata.KeepAliveBehavior { .on } }
-public enum NWError: Swift.Error, CustomDebugStringConvertible, Equatable {
+public enum NWError: Swift.Error, CustomDebugStringConvertible, Equatable { case dns(DNSServiceErrorType)
     case posix(POSIXErrorCode)
     case tls(OSStatus)
     public var debugDescription: String { get { Stub.answer(Behaviour.value("Network.NWError.debugDescription", [self]), "Network.NWError.debugDescription") } }

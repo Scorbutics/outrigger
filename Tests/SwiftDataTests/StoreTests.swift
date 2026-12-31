@@ -33,6 +33,23 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<Trip>()), 2)
     }
 
+    /// A model made where one that was deleted was is neither deleted nor that one.
+    func testAModelIsNotTheOneThatWasThere() throws { try MainActor.assumeIsolated {
+        let context = ModelContext(try ModelContainer(for: Trip.self))
+        var ids = Set<PersistentIdentifier>()
+        for i in 0 ..< 500 {
+            try { () throws in
+                let trip = Trip(name: "\(i)", days: 1)
+                XCTAssertFalse(trip.isDeleted)
+                XCTAssertNil(trip.modelContext)
+                XCTAssertTrue(ids.insert(trip.persistentModelID).inserted)
+                context.insert(trip)
+                context.delete(trip)
+                try context.save()
+            }()
+        }
+    } }
+
     func testInsertFetchSortFilterCountDelete() throws { try MainActor.assumeIsolated {
         let container = try ModelContainer(for: Trip.self, Stop.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let context = container.mainContext

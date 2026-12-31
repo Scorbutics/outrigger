@@ -97,3 +97,9 @@ test("a package's one target may keep its files in folders of Sources", () => {
   const [t] = said('let package = Package(name: "Data", targets: [.target(name: "Data", dependencies: []), .testTarget(name: "DataTests")])').targets;
   assert.equal(sources(dir, t).files?.length, 1); rmSync(dir, { recursive: true });
 });
+
+test('what a constant of the manifest switches off is not said', () => {
+  const of = (on) => said(`let native = ${on}\nvar own: [SwiftSetting] = []\nif native {\n  own += [\n    .define("NATIVE"),\n  ]\n}\nlet package = Package(name: "P", targets: [.target(name: "A", swiftSettings: own)])`).targets[0].defines;
+  assert.deepEqual(of('false'), []);
+  assert.deepEqual(of('true'), ['NATIVE']);
+});

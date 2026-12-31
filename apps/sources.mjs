@@ -23,6 +23,8 @@ export function linuxSource(text, { beside = false } = {}) {
   // What is written over SwiftNIO has a Linux of its own, over its sockets: the one over Network.framework is iOS's.
   if (/^\s*(?:@\w+(?:\([^)\n]*\))?\s+)*import\s+(?:struct\s+|class\s+)?_?NIO\w*/m.test(text)) text = text.replace(/\bcanImport\(Network\)/g, 'false');
   // Beside C of its own a package's Swift is Linux's: the C is compiled as Linux's, and the two halves must agree.
+  // glibc's `fclose` takes no nil (swift-nio-ssl keeps it as one that does).
+  text = text.replace(/(@convention\(c\)\s*\(FILEPointer\?\)\s*->\s*CInt\s*=\s*)fclose\b/g, '$1{ fclose($0!) }');
   if (beside) return { text: (stripped(text) ?? text).replace(/^(\s*import\s+)Darwin(?:\.[\w.]+)?[ \t]*$/gm, '$1Glibc'), objc: false, osIOS: false };
   // An Objective-C protocol is a class's: what `@objc` said, said in Swift before it is taken out.
   text = text.replace(/(@objc(?:\([^)]*\))?\s+(?:(?:public|internal|private|fileprivate|@\w+)\s+)*protocol\s+\w+)(\s*:\s*)?([^{]*)\{/g, (all, head, colon, bases) => (/\b(AnyObject|class)\b/.test(bases) ? all : `${head}: AnyObject${colon ? ', ' : ' '}${bases}{`));
@@ -94,6 +96,26 @@ export function linuxSource(text, { beside = false } = {}) {
   // every `#if canImport(ObjectiveC)`).
   text = text.replace(/^([ \t]*(?:@\w+\s+)?import\s+)(?:func\s+|class\s+)?ObjectiveC(?:\.\w+)*[ \t]*$/gm, '$1AppleAdditions');
   // A bridged constant is a string's object by its raw value.
+  // The compiler's own operations, in a file that says so to it and not here.
+  if (/\bBuiltin\.(?:Int|Raw|Word|atomic|cmpxchg|native)/i.test(text) && !/\bimport\s+Builtin\b/.test(text)) text = `import Builtin; ${text}`;
+  // SwiftUI's own half, by the name Xcode's completion writes.
+  text = text.replace(/^([ \t]*(?:@\w+\s+)*import\s+)SwiftUICore\b/gm, '$1SwiftUI');
+  // Foundation orders an app's languages by no one's choice here; the device speaks English.
+  text = text.replace(/\bBundle\.main\.preferredLocalizations\b/g, 'Bundle.main._motuPreferredLocalizations');
+  // Foundation gives NSURLs here, where a Mac gives URLs.
+  text = text.replace(/\.urls\((?=\s*forResourcesWithExtension:)/g, '._motuURLs(');
+  // Key-value coding asked of an object of any class.
+  text = text.replace(/\bas AnyObject\)\??\.value\((?=\s*forKey(?:Path)?:)/g, 'as AnyObject)._motuValue(').replace(/\(([^()\n]*?)\s+as AnyObject\)\._motuValue\(/g, 'AppleAdditions._value(of: $1, ');
+  // SwiftData's Query is a macro there: beside Firestore's class of that name, a type is the class.
+  if (/^\s*(?:@\w+\s+)?import\s+SwiftData\b/m.test(text) && /^\s*(?:@\w+\s+)?import\s+FirebaseFirestore\b/m.test(text)) text = text.replace(/((?::|->|\bas[!?]?|<|\[)\s*)Query\b(?!\s*[(.])/g, '$1FirebaseFirestore.Query');
+  // A number of any kind, as Objective-C's.
+  text = text.replace(/(?<=[\[(:,=]\s*)(\$\d+|[a-z_]\w*(?:\.\w+)*)\s+as\s+NSNumber\b(?![?!])/g, 'AppleAdditions._number($1)');
+  // (One that reads nothing.)
+  text = text.replace(/\bXMLParser\(\)/g, 'XMLParser(data: Data())');
+  // Core Text's font is UIKit's on iOS.
+  text = text.replace(/\b(font|ctFont)\s+as\s+(?:UIFont|AppKitOrUIKitFont)\b/g, '_motuUIFont($1)');
+  // A class of UIKit's found as it runs, made by its plain initializer.
+  for (const [, name, type] of [...text.matchAll(/\b(?:let|var)\s+(\w+)\s*=[^\n]*\bas\?\s*(UI[A-Z]\w+)\.Type\b/g)]) text = text.replace(new RegExp(`(?<![\\w.])${name}(?:\\.init)?\\(\\)`, 'g'), `(${name}._stubMake() as! ${type})`);
   text = text.replace(/\b(FileProtectionType\.\w+) as NSString\b/g, 'NSString(string: $1.rawValue)');
   // A formatter's reading of a text, by Objective-C's out parameter: Linux's formatter has none to override.
   text = text.replace(/\boverride\s+(func\s+getObjectValue\()/g, '$1');
@@ -173,7 +195,7 @@ export function linuxSource(text, { beside = false } = {}) {
   text = text.replace(/(\.(?:presentationController|scrollView|textField|textView|searchBar|tabBarController|navigationController|gestureRecognizer|application|scene|window)(?:Should|Will|Did)\w+)\?(?=\()/g, '$1');
   // `os(Linux)` is not so where the app believes it is on iOS, but for what Linux's own URLSession does not do either
   // way: it gathers no metrics of a task, and Alamofire waits for them for ever.
-  let ios = text.replace(/^(\s*#(?:else)?if\b.*)$/gm, (l) => l.replace(/\bos\(iOS\)/g, 'canImport(UIKit)').replace(/\btargetEnvironment\(simulator\)/g, 'canImport(UIKit)').replace(/\bos\(Linux\)/g, /\bmetrics\b/.test(l) ? '$&' : '(!canImport(UIKit))'));
+  let ios = text.replace(/^(\s*#(?:else)?if\b.*)$/gm, (l) => l.replace(/\bos\s*\(\s*iOS\s*\)/g, 'canImport(UIKit)').replace(/\btargetEnvironment\(simulator\)/g, 'canImport(UIKit)').replace(/\bos\(Linux\)/g, /\bmetrics\b/.test(l) ? '$&' : '(!canImport(UIKit))'));
   // Core Foundation's names as Foundation's classes (AppleAdditions says why), on the first line: lines keep
   // their numbers.
   const cf = coreFoundation.filter(([, n]) => new RegExp(`\\b${n}\\b`).test(ios)).map(([k, n]) => `import ${k} AppleAdditions.${n}; `).join('');
@@ -259,7 +281,8 @@ function live(text) {
   return (i) => !dead.some(([x, y]) => i >= x && i < y);
 }
 
-const classDeclaration = /^([^\n/"]*)\bclass\s+(?!func\b|var\b|let\b)(\w+)(?:<[^{>]*>)?\s*(?::\s*([\w.]+))?[^{}\n]*(?:\n[^{}]*)?\{/gm;
+// (Only what may stand before a class: prose says "class" too.)
+const classDeclaration = /^((?:[^\n"]*[;{}][ \t]*)?[ \t]*(?:(?:public|open|final|internal|private|fileprivate|package|nonisolated|dynamic|distributed|(?:nonisolated|private|fileprivate|internal)\([^()\n]*\)|@[\w.]+(?:\([^()\n]*\))?)[ \t]+)*)class\s+(?!func\b|var\b|let\b)(\w+)(?:<[^{>]*>)?\s*(?::\s*([\w.]+))?[^{}\n]*(?:\n[^{}]*)?\{/gm;
 
 /** A module's sources, by file, with what the Objective-C runtime did across them written in Swift: its protocols'
  *  optional methods, what an extension overrides or lets be overridden, and UIKit's own `init()`. */
@@ -492,6 +515,7 @@ function extensionOverrides(files) {
       for (const m of text.slice(start, blockEnd(text, start)).matchAll(/^\s*(?:(?:public|open|internal|@\w+)\s+)*func\s+(\w+)\s*(\([^)]*\))[^{\n]*\{/gm)) found.set(m[1], { file: f, at: start + m.index + m[0].length, bare: m[2] === '()' });
     }
   }
+  files = extensionProperties(files);
   const edits = new Map(); // file: [[at, length, text]]
   const edit = (f, ...e) => edits.set(f, [...(edits.get(f) ?? []), e]);
   for (const [f, text] of files) for (const m of text.matchAll(/\boverride\s+((?:(?:public|open|internal)\s+)*func\s+)(\w+)(?=\s*\()/g)) {
@@ -501,5 +525,27 @@ function extensionOverrides(files) {
     edit(f, m.index, m[0].length, `${m[1]}_motu_${m[2]}`);
     if (d.bare) edit(d.file, d.at, 0, ` if let own = self as? ${type} { return own._motu_${m[2]}() }; `);
   }
+  return files.map(([f, text]) => [f, (edits.get(f) ?? []).sort((a, b) => b[0] - a[0]).reduce((t, [at, n, s]) => t.slice(0, at) + s + t.slice(at + n), text)]);
+}
+
+/** The same of a property an extension of UIKit's class computes, and a class of the module overrides without asking for
+ *  the one above: the extension's asks first whether it is of that class, which says so by a protocol. */
+function extensionProperties(files) {
+  const found = new Map();
+  for (const [f, text] of files) { const on = live(text); for (const e of text.matchAll(/^[ \t]*(?:(?:public|open|internal|@\w+)\s+)*extension\s+UI[A-Z]\w*[^{]*\{/gm)) {
+    if (!on(e.index)) continue; const start = e.index + e[0].length;
+    for (const m of text.slice(start, blockEnd(text, start)).matchAll(/^\s*(?:(?:public|open|internal|@\w+)\s+)*var\s+(\w+)\s*:\s*([^{}=\n]+?)\s*\{(\s*get\s*\{)?/gm)) if (on(start + m.index)) found.set(m[1], found.has(m[1]) ? null : { file: f, at: start + m.index + m[0].length, type: m[2] });
+  } }
+  const edits = new Map(), asked = new Set(); const edit = (f, ...e) => edits.set(f, [...(edits.get(f) ?? []), e]);
+  if (found.size) for (const [f, text] of files) { const on = live(text); for (const m of text.matchAll(/\boverride\s+((?:(?:public|open|internal)\s+)*var\s+)(\w+)(\s*:[^{}=\n]+\{)/g)) {
+    const d = found.get(m[2]); if (!d || !on(m.index)) continue;
+    const start = m.index + m[0].length, type = [...text.slice(0, m.index).matchAll(classDeclaration)].filter((c) => blockEnd(text, c.index + c[0].length) > m.index).at(-1)?.[2];
+    if (!type || text.slice(start, blockEnd(text, start)).includes(`super.${m[2]}`)) continue;
+    edit(f, m.index, m[0].length, `${m[1]}_motu_${m[2]}${m[3]}`);
+    edit(f, text.length, 0, `\nextension ${type}: _MotuOwn_${m[2]} {}\n`);
+    if (asked.has(m[2])) continue; asked.add(m[2]);
+    edit(d.file, d.at, 0, ` if let own = self as? any _MotuOwn_${m[2]} { return own._motu_${m[2]} }; `);
+    edit(f, text.length, 0, `\n@MainActor protocol _MotuOwn_${m[2]} { var _motu_${m[2]}: ${d.type} { get } }\n`);
+  } }
   return files.map(([f, text]) => [f, (edits.get(f) ?? []).sort((a, b) => b[0] - a[0]).reduce((t, [at, n, s]) => t.slice(0, at) + s + t.slice(at + n), text)]);
 }

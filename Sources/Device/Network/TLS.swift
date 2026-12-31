@@ -11,3 +11,7 @@ extension NWProtocolTLS.Options {
     }
 }
 extension NWProtocolTLS.Metadata { public var securityProtocolMetadata: sec_protocol_metadata_t { sec_protocol_metadata_t() } }
+
+/// What the system's name service answers with (dns_sd.h).
+public typealias DNSServiceErrorType = Int32
+public let kDNSServiceErr_NoError: Int32 = 0, kDNSServiceErr_Unknown: Int32 = -65537, kDNSServiceErr_NoSuchName: Int32 = -65538, kDNSServiceErr_NameConflict: Int32 = -65548, kDNSServiceErr_Timeout: Int32 = -65568, kDNSServiceErr_DefunctConnection: Int32 = -65569, kDNSServiceErr_PolicyDenied: Int32 = -65570, kDNSServiceErr_NoAuth: Int32 = -65555

@@ -70,6 +70,8 @@ export function assetSymbols(catalogs, bundle, extensions) {
   // `AccentColor` is `.accent`, `gitHubMark` stays, `github_mark` is `.githubMark`, `URL icon` `.urlIcon`.
   const member = (n, kind) => {
     const w = words(n); if (!w.length) return null;
+    // A single letter is kept as it is (`.A`).
+    if (/^[A-Z]$/.test(n)) return n;
     let s = w.map((x, i) => (i ? x[0].toUpperCase() + x.slice(1) : x.replace(/^[A-Z]+(?=[A-Z][a-z])|^[A-Z]+$|^[A-Z]/, (h) => h.toLowerCase()))).join('');
     const cut = s.replace(kind === 'colorset' ? /Color$/ : /Image$/, ''); if (cut) s = cut;
     return safe(s);
@@ -89,18 +91,21 @@ export function assetSymbols(catalogs, bundle, extensions) {
   for (const c of catalogs) visit(c, []);
   const write = (t, line, at = '    ') => [...[...t.names].map(([n, asset]) => line(n, asset)).filter(Boolean).map((l) => at + l), ...[...t.under].map(([n, u]) => { const inner = write(u, line, at + '    '); return inner && `${at}enum ${n} {\n${inner}\n${at}}`; }).filter(Boolean)].join('\n');
   let out = '';
-  const block = (head, t, line) => { const b = write(t, line); if (b) out += `extension ${head} {\n${b}\n}\n`; };
-  for (const [kind, resource] of [['colorset', 'ColorResource'], ['imageset', 'ImageResource']]) block(resource, found[kind], (n, asset) => `static let ${n} = ${resource}(name: ${JSON.stringify(asset)}, bundle: ${bundle})`);
+  const block = (head, t, line) => { const b = write(t, line); if (b) out += `extension ${/Resource$/.test(head) ? `SwiftUI.${head}` : head} {\n${b}\n}\n`; };
+  for (const [kind, resource] of [['colorset', 'ColorResource'], ['imageset', 'ImageResource']]) block(resource, found[kind], (n, asset) => `static let ${n} = SwiftUI.${resource}(name: ${JSON.stringify(asset)}, bundle: ${bundle})`);
   if (!out) return null;
   if (extensions) {
     // (At the top only: a namespaced colour is reached by its resource.)
     const top = (t, taken) => ({ names: new Map([...t.names].filter(([n]) => !taken.has(n))), under: new Map() });
-    for (const head of ['Color', 'ShapeStyle where Self == Color']) block(head, top(found.colorset, swiftUIColors), (n) => `static var ${n}: Color { Color(ColorResource.${n}) }`);
-    block('UIColor', top(found.colorset, uiColors), (n) => `static var ${n}: UIColor { UIColor(resource: ColorResource.${n}) }`);
-    block('UIImage', top(found.imageset, uiColors), (n) => `static var ${n}: UIImage { UIImage(resource: ImageResource.${n}) }`);
+    for (const head of ['Color', 'ShapeStyle where Self == Color']) block(head, top(found.colorset, swiftUIColors), (n) => `static var ${n}: Color { Color(SwiftUI.ColorResource.${n}) }`);
+    block('UIColor', top(found.colorset, uiColors), (n) => `static var ${n}: UIColor { UIColor(resource: SwiftUI.ColorResource.${n}) }`);
+    block('UIImage', top(found.imageset, uiColors), (n) => `static var ${n}: UIImage { UIImage(resource: SwiftUI.ImageResource.${n}) }`);
   }
   return `import Foundation\nimport SwiftUI\nimport UIKit\n\n${out}`;
 }
+
+/** The files of a name in a folder. */
+function found(root, name) { const out = []; walk(root, (p, dir) => { if (dir) return !/\/(Pods|Carthage)$/.test(p); if (basename(p) === name) out.push(p); }); return out; }
 
 /** Every module of the app, written into <work>/<module>: `units`, the app's own the one with `app`, in the
  *  order they are compiled. `have`: the modules there already. `codegen`: motu-coredata-codegen. `plugins`: the libraries of
@@ -113,9 +118,12 @@ export async function appUnits(app, { appsDir, work, have, codegen, swiftc }) {
   const target = projects.flatMap(appTargets).map((t) => [t, opens(t)]).sort(([a, x], [b, y]) => y - x || b.swiftFiles.length - a.swiftFiles.length)[0]?.[0];
   if (!target) return { error: 'no iOS application target' };
   const rewriting = { objc: 0, osIOS: 0 };
-  const copy = (files, dir, beside) => {
+  // Apple's C modules its Objective-C header brings: every Swift file of the target sees them.
+  const header = target.bridging && [...found(root, basename(String(target.bridging)))][0];
+  const bridged = header ? [...new Set([...readFileSync(header, 'utf8').matchAll(/^[ \t]*#\s*(?:import|include)\s*<(?:(CommonCrypto|Accelerate|Security)\/[\w.]+|(zlib|sqlite3)\.h)>/gm)].map((m) => ({ zlib: 'zlib', sqlite3: 'SQLite3' })[m[2]] ?? m[1]))] : [];
+  const copy = (files, dir, beside, brought = []) => {
     mkdirSync(dir, { recursive: true });
-    const texts = files.map((f, i) => { const { text, objc, osIOS } = linuxSource(readFileSync(f, 'utf8'), { beside }); if (objc) rewriting.objc++; if (osIOS) rewriting.osIOS++; return [join(dir, `${i}~${basename(f)}`), text]; });
+    const texts = files.map((f, i) => { const { text, objc, osIOS } = linuxSource(brought.map((m) => `import ${m}; `).join('') + readFileSync(f, 'utf8'), { beside }); if (objc) rewriting.objc++; if (osIOS) rewriting.osIOS++; return [join(dir, `${i}~${basename(f)}`), text]; });
     for (const [to, text] of moduleSources(texts)) writeFileSync(to, text);
     return texts.map(([to]) => to);
   };
@@ -159,7 +167,7 @@ export async function appUnits(app, { appsDir, work, have, codegen, swiftc }) {
   // (Before the sources are rewritten: an extension's overrides go into the model's class.)
   const models = [], modelsDir = join(work, 'models'); mkdirSync(modelsDir, { recursive: true });
   for (const m of target.models) { const out = join(modelsDir, `${basename(m, '.xcdatamodeld')}~CoreData.swift`); try { execFileSync(codegen, [m, out], { stdio: 'ignore' }); if (existsSync(out)) { if (target.features?.some((f) => /default-isolation/.test(f))) writeFileSync(out, readFileSync(out, 'utf8').replace(/^(?=(?:public class|extension) )/gm, 'nonisolated ')); models.push(out); } } catch { rewriting.modelFailed = (rewriting.modelFailed ?? 0) + 1; } }
-  const main = { name: identifier(target.name), files: copy([...target.swiftFiles, ...models], join(work, identifier(target.name))), resources: target.resources, features: target.features, app: true };
+  const main = { name: identifier(target.name), files: copy([...target.swiftFiles, ...models], join(work, identifier(target.name)), undefined, bridged), resources: target.resources, features: target.features, app: true };
   units.push(main);
   for (const d of target.resources.filter((r) => r.endsWith('.intentdefinition'))) add(main, `${basename(d, '.intentdefinition')}~Intents.swift`, intentClasses(d));
   const symbols = assetSymbols(target.assets, 'Bundle.main', target.assetExtensions); if (symbols) add(main, 'Asset~symbols.swift', symbols);

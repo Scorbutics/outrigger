@@ -64,6 +64,9 @@ extension URLSessionConfiguration {
 }
 /// A queue is one of its own, in order, unless it is made concurrent: iOS 17 gives those a class.
 public typealias DispatchSerialQueue = DispatchQueue
+/// (Which queue runs is not asked here: none has a name.)
+nonisolated(unsafe) private let noQueue: UnsafeMutablePointer<CChar> = { let p = UnsafeMutablePointer<CChar>.allocate(capacity: 1); p.pointee = 0; return p }()
+public func __dispatch_queue_get_label(_ queue: DispatchQueue?) -> UnsafePointer<CChar> { UnsafePointer(noQueue) }
 
 #if !os(WASI)
 public func getrusage(_ who: __rusage_who, _ usage: UnsafeMutablePointer<rusage>!) -> Int32 { getrusage(__rusage_who_t(who.rawValue), usage) }
@@ -86,7 +89,6 @@ extension KeyValueCoding {
 extension URLSessionConfiguration {
     /// Of a background session, which there is none of.
     public var sessionSendsLaunchEvents: Bool { get { false } set {} }
-    public var isDiscretionary: Bool { get { false } set {} }
 }
 
 /// Later than every version an app compares it with; not iOS 18.5's own number.

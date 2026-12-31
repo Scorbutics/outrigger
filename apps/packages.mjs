@@ -30,7 +30,7 @@ function inside(text, at) {
 
 /** What Swift 6's mode has always on and lets code be written that Swift 5's refuses: everything is compiled in Swift 5's
  *  here, with these. */
-export const swift6Features = ['IsolatedDefaultValues', 'InferSendableFromCaptures', 'GlobalActorIsolatedTypesUsability'].map((f) => `-enable-upcoming-feature ${f}`);
+export const swift6Features = ['IsolatedDefaultValues', 'InferSendableFromCaptures', 'GlobalActorIsolatedTypesUsability', 'ImplicitOpenExistentials'].map((f) => `-enable-upcoming-feature ${f}`);
 
 /** What a manifest says, read as text. */
 export function manifest(source) {
@@ -44,6 +44,8 @@ export function manifest(source) {
   }
   // The same, asked once and kept by a name: `let checks = environment["CHECKS"] == "1"`.
   const kept = new Map([...text.matchAll(/^let\s+(\w+)(?:\s*:\s*Bool)?\s*=\s*(?:[\w.()]*\.)?environment\[[^\]\n]*\]\s*([!=]=)\s*(nil|"[^"\n]*")[ \t]*$/gm)].map((m) => [m[1], (m[2] === '==') === (m[3] === 'nil')]));
+  // Or a constant (swift-atomics' `useNativeBuiltins = false`).
+  for (const m of text.matchAll(/^let\s+(\w+)(?:\s*:\s*Bool)?\s*=\s*(true|false)[ \t]*$/gm)) kept.set(m[1], m[2] === 'true');
   for (const [name, holds] of kept) {
     for (let m, asked = new RegExp(`^[ \\t]*if[ \\t]+(!?)${name}[ \\t]*\\{`, 'm'); (m = asked.exec(text));) {
       const open = m.index + m[0].length, body = inside(text, open - 1), rest = text.slice(open + body.length + 1), other = /^\s*else\s*(?:if\b[^{\n]*)?\{/.exec(rest);
@@ -76,7 +78,7 @@ export function manifest(source) {
   const targets = [...calls('(?!test|binary|executable|plugin)\\w*[tT]arget').map((b) => ({ body: b })), ...calls('binaryTarget').map((b) => ({ body: b, binary: true })), ...calls('macro').map((b) => ({ body: b, macro: true })), ...calls('systemLibrary').map((b) => ({ body: b, system: true }))]
     // `.target(name: "X")` is also how a target names a dependency: the fuller of the two is kept.
     .sort((a, b) => a.body.length - b.body.length)
-    .map(({ body, binary, macro, system }) => ({ system, name: string(body, 'name'), path: string(body, 'path'), exclude: list(body, 'exclude') ?? [], sources: list(body, 'sources'), defines: defines(settings(body)), linuxDefines: defines(settings(body), linux), features: [...features(settings(text)), ...(/\.defaultIsolation\(\s*MainActor/.test(settings(body)) ? ['-default-isolation MainActor'] : []), ...(swift6(text) ? ['-enable-bare-slash-regex', ...swift6Features] : [])], binary, macro, include: string(body, 'publicHeadersPath'), cDefines: cDefines(body), links: links(body), needs: targetNames(body), search: [...body.matchAll(/\.headerSearchPath\(\s*"([^"]+)"/g)].map((m) => m[1]) }))
+    .map(({ body, binary, macro, system }) => ({ system, name: string(body, 'name'), path: string(body, 'path'), exclude: list(body, 'exclude') ?? [], sources: list(body, 'sources'), defines: defines(settings(body)), linuxDefines: defines(settings(body), linux), features: [...features(settings(text)), ...(/\.defaultIsolation\(\s*MainActor/.test(settings(body)) ? ['-default-isolation MainActor'] : []), ...(swift6(source) ? ['-enable-bare-slash-regex', ...swift6Features] : [])], binary, macro, include: string(body, 'publicHeadersPath'), cDefines: cDefines(body), links: links(body), needs: targetNames(body), search: [...body.matchAll(/\.headerSearchPath\(\s*"([^"]+)"/g)].map((m) => m[1]) }))
     .filter((t) => t.name);
   const packages = calls('package').map((b) => ({ url: string(b, 'url'), from: /(?:from:|upToNextMajor\(from:)\s*"([^"]+)"/.exec(b)?.[1], minor: /upToNextMinor\(from:\s*"([^"]+)"/.exec(b)?.[1], exact: /(?:exact:|\.exact\()\s*"([^"]+)"/.exec(b)?.[1], branch: /(?:branch:|\.branch\()\s*"([^"]+)"/.exec(b)?.[1], revision: /(?:revision:|\.revision\()\s*"([^"]+)"/.exec(b)?.[1], traits: list(b, 'traits') ?? [], range: /"([\d.]+)"\s*\.\.[.<]/.exec(b)?.[1] })).filter((p) => p.url);
   // Its traits on unless told otherwise, each a condition its sources can ask for.
@@ -139,7 +141,7 @@ export function sources(dir, t) {
 function plainC(include) {
   let plain = true; walk(include, (p, isDir) => { if (!isDir && p.endsWith('.h') && /^\s*(?:@interface|@protocol|@class|#\s*import\s*<|@import\b|#\s*include\s*<(?:Foundation|UIKit|objc|os|mach|TargetConditionals)\b)/m.test(readFileSync(p, 'latin1').replace(/#\s*if(?:def)?[^\n]*(?:__APPLE__|__OBJC__)[\s\S]*?#\s*endif/g, ''))) plain = false; });
   // (C++ behind its headers is built too; in them it cannot be imported.)
-  walk(include, (p, isDir) => { if (!isDir && /\.(?:hpp|h)$/.test(p) && /^\s*(?:namespace\s+\w|template\s*<|class\s+\w|#\s*include\s*<(?:string|vector|memory|map|functional)>)/m.test(readFileSync(p, 'latin1')) && !/__cplusplus/.test(readFileSync(p, 'latin1'))) plain = false; });
+  walk(include, (p, isDir) => { if (!isDir && /\.(?:hpp|h)$/.test(p) && /^\s*(?:namespace\s+\w|template\s*<|class\s+\w|#\s*include\s*<(?:string|vector|memory|map|functional)>)/m.test(readFileSync(p, 'latin1')) && !/__cplusplus|extern "C\+\+"/.test(readFileSync(p, 'latin1'))) plain = false; });
   return plain;
 }
 

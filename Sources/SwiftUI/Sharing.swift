@@ -99,3 +99,9 @@ extension Image: @retroactive Transferable {
         })
     }
 }
+
+extension SharePreview where Image == Never, Icon: Transferable {
+    public init(_ titleKey: LocalizedStringKey, icon: Icon) { title = Text(titleKey) }
+    @_disfavoredOverload public init<S: StringProtocol>(_ title: S, icon: Icon) { self.title = Text(title) }
+    public init(_ title: Text, icon: Icon) { self.title = title }
+}

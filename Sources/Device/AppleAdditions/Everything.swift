@@ -272,3 +272,64 @@ extension _MotuListedSet { public init(arrayLiteral elements: Any...) { self = S
 extension NSSet: _MotuListedSet {
     public static func _listed(_ elements: [Any]) -> Any { self == NSSet.self ? NSSet(array: elements) : NSMutableSet(array: elements) }
 }
+
+extension Bundle {
+    /// The app's languages, the device's first where it has it, else the one it was written in.
+    public var _motuPreferredLocalizations: [String] {
+        let first = ["en", developmentLocalization ?? "en"].first(where: localizations.contains) ?? preferredLocalizations.first ?? "en"
+        return [first] + preferredLocalizations.filter { $0 != first }
+    }
+    /// A Mac's gives URLs, and Foundation's NSURLs here.
+    public func _motuURLs(forResourcesWithExtension ext: String?, subdirectory: String?) -> [URL]? { urls(forResourcesWithExtension: ext, subdirectory: subdirectory)?.map { $0 as URL } }
+    public func _motuURLs(forResourcesWithExtension ext: String?, subdirectory: String?, localization: String?) -> [URL]? { urls(forResourcesWithExtension: ext, subdirectory: subdirectory, localization: localization)?.map { $0 as URL } }
+}
+/// Key-value coding, of what holds its values by name.
+public func _value(of object: Any?, forKey key: String) -> Any? {
+    if let values = object as? [String: Any] { return values[key] }
+    return (object as? NSObject)?.value(forKey: key)
+}
+public func _value(of object: Any?, forKeyPath path: String) -> Any? { path.split(separator: ".").reduce(object) { _value(of: $0, forKey: String($1)) } }
+/// `x as NSNumber`.
+public func _number(_ value: Any) -> NSNumber {
+    switch value {
+    case let n as NSNumber: return n
+    case let v as Bool: return NSNumber(value: v)
+    case let v as CGFloat: return NSNumber(value: Double(v))
+    case let v as Double: return NSNumber(value: v)
+    case let v as Float: return NSNumber(value: v)
+    case let v as UInt64: return NSNumber(value: v)
+    case let v as UInt: return NSNumber(value: v)
+    case let v as any BinaryInteger: return NSNumber(value: Int64(truncatingIfNeeded: v))
+    default: return 0
+    }
+}
+extension Range where Bound == AttributedString.Index {
+    public init?(_ range: NSRange, in string: some AttributedStringProtocol) {
+        let text = String(string.characters[...])
+        guard let of = Range<String.Index>(range, in: text) else { return nil }
+        let start = string.characters.index(string.startIndex, offsetBy: text.distance(from: text.startIndex, to: of.lowerBound))
+        self = start ..< string.characters.index(start, offsetBy: text.distance(from: of.lowerBound, to: of.upperBound))
+    }
+}
+extension CocoaError.Code { // Core Data's, of what is not valid.
+    public static var managedObjectValidation: CocoaError.Code { .init(rawValue: 1550) }
+    public static var validationMultipleErrors: CocoaError.Code { .init(rawValue: 1560) }
+    public static var validationMissingMandatoryProperty: CocoaError.Code { .init(rawValue: 1570) }
+    public static var validationRelationshipLacksMinimumCount: CocoaError.Code { .init(rawValue: 1580) }
+    public static var validationRelationshipExceedsMaximumCount: CocoaError.Code { .init(rawValue: 1590) }
+    public static var validationRelationshipDeniedDelete: CocoaError.Code { .init(rawValue: 1600) }
+    public static var validationNumberTooLarge: CocoaError.Code { .init(rawValue: 1610) }
+    public static var validationNumberTooSmall: CocoaError.Code { .init(rawValue: 1620) }
+    public static var validationDateTooLate: CocoaError.Code { .init(rawValue: 1630) }
+    public static var validationDateTooSoon: CocoaError.Code { .init(rawValue: 1640) }
+    public static var validationInvalidDate: CocoaError.Code { .init(rawValue: 1650) }
+    public static var validationStringTooLong: CocoaError.Code { .init(rawValue: 1660) }
+    public static var validationStringTooShort: CocoaError.Code { .init(rawValue: 1670) }
+    public static var validationStringPatternMatching: CocoaError.Code { .init(rawValue: 1680) }
+    public static var persistentStoreSave: CocoaError.Code { .init(rawValue: 134030) }
+    public static var managedObjectMerge: CocoaError.Code { .init(rawValue: 133020) }
+}
+/// The length of a name `uname` fills in, and what a library's version is where there is none.
+public let _SYS_NAMELEN: Int32 = 256
+public func NSVersionOfRunTimeLibrary(_ name: UnsafePointer<CChar>!) -> Int32 { -1 }
+public func NSVersionOfLinkTimeLibrary(_ name: UnsafePointer<CChar>!) -> Int32 { -1 }

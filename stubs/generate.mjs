@@ -164,7 +164,7 @@ for (const name of names) {
   };
   // `members` (frameworks.json): what motu adds inside a class, where a subclass can override it; written on
   // the class's own line, so the map's lines hold.
-  const withMembers = (text) => Object.entries(catalog.find((f) => f.name === name)?.members ?? {}).reduce((t, [type, own]) => t.replace(new RegExp(`^(.*\\bclass ${type}\\b[^{\\n]*\\{)$`, 'm'), (l) => `${l} ${own.join('; ')}`), adopted(based(ownRaw(text))));
+  const withMembers = (text) => Object.entries(catalog.find((f) => f.name === name)?.members ?? {}).reduce((t, [type, own]) => t.replace(new RegExp(`^(.*\\b(?:class|enum) ${type}\\b[^{\\n]*\\{)$`, 'm'), (l) => `${l} ${own.join('; ')}`), adopted(based(ownRaw(text))));
   // An enum whose raw values its interface leaves out: Swift's own (the case's name, its number), as asking for one by a raw
   // value nobody knows would ask itself again, for ever.
   const ownRaw = (text) => { let raw = false; return text.split('\n').map((l) => {

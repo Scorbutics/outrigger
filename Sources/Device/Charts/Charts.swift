@@ -18,6 +18,22 @@ enum ChartLook {
         func mixed(_ part: KeyPath<Color.Resolved, Float>) -> Double { Double(from[keyPath: part] + (to[keyPath: part] - from[keyPath: part]) * k) }
         return Color(.sRGB, red: mixed(\.red), green: mixed(\.green), blue: mixed(\.blue), opacity: mixed(\.opacity))
     }
+    /// What a number colours its mark in by itself: from a pale blue at the least to blue at the most, evenly to the eye
+    /// (SwiftCharts' twelve bars, motu's ios-apps run 52839443848, each within two of 255).
+    static func color(at t: Double) -> Color {
+        typealias Lab = SIMD3<Double>
+        func lab(_ r: Double, _ g: Double, _ b: Double) -> Lab {
+            func linear(_ c: Double) -> Double { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+            let (r, g, b) = (linear(r / 255), linear(g / 255), linear(b / 255))
+            let l = cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+            return Lab(0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s)
+        }
+        let pale = lab(211, 231, 255), full = lab(0, 122, 255), c = pale + (full - pale) * min(1, max(0, t))
+        func cube(_ v: Double) -> Double { v * v * v }
+        let l = cube(c.x + 0.3963377774 * c.y + 0.2158037573 * c.z), m = cube(c.x - 0.1055613458 * c.y - 0.0638541728 * c.z), s = cube(c.x - 0.0894841775 * c.y - 1.291485548 * c.z)
+        func encoded(_ v: Double) -> Double { let v = min(1, max(0, v)); return v <= 0.0031308 ? 12.92 * v : 1.055 * pow(v, 1 / 2.4) - 0.055 }
+        return Color(.sRGB, red: encoded(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s), green: encoded(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s), blue: encoded(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s))
+    }
     static let palette: [Color] = [.blue, .green, .orange, .purple, .red, .cyan, .yellow]
     // As iOS draws them (motu's Twenty, ios-apps run 52254263390): two pixels wide, the ones across the plot whole and the ones
     // up it dashed, on into the row of labels.
@@ -189,7 +205,7 @@ public struct _Mark {
     var x: Channel?, y: Channel?
     var width = MarkDimension.automatic, height = MarkDimension.automatic, stacking = MarkStackingMethod.standard
     var inner = MarkDimension.automatic, outer = MarkDimension.automatic, angularInset: CGFloat = 0
-    var series: String?, style: AnyShapeStyle?, by: String?, symbolBy: String?, positionBy: String?
+    var series: String?, style: AnyShapeStyle?, by: String?, symbolBy: String?, positionBy: String?, /** What it is coloured by, a number. */ byNumber: Double?
     var line: StrokeStyle?, interpolation: InterpolationMethod?, corner: CGFloat?, opacity = 1.0, area: CGFloat?, symbol: ((CGRect) -> Path)?, symbolView: AnyView?
     var offset = CGSize.zero, notes: [Note] = [], hidden = false, blur: CGFloat = 0, isRoundEnded = false, /** Set from zero, or from what it stands on. */ isStacked = false
     init(_ kind: Kind, x: Channel?, y: Channel?) { self.kind = kind; self.x = x; self.y = y }
@@ -311,7 +327,7 @@ extension ChartContent {
     private func with(_ change: @escaping (inout _Mark) -> Void) -> _ModifiedMarks<Self> { _ModifiedMarks(content: self, change: change) }
     // The innermost value of a style is the mark's, as in a view.
     public func foregroundStyle<S: ShapeStyle>(_ style: S) -> some ChartContent { with { if $0.style == nil, $0.by == nil { $0.style = AnyShapeStyle(style) } } }
-    public func foregroundStyle<D: Plottable>(by value: PlottableValue<D>) -> some ChartContent { with { if $0.style == nil, $0.by == nil { $0.by = "\(value.value.primitivePlottable)" } } }
+    public func foregroundStyle<D: Plottable>(by value: PlottableValue<D>) -> some ChartContent { with { if $0.style == nil, $0.by == nil { $0.by = "\(value.value.primitivePlottable)"; if case .number(let n) = value.from { $0.byNumber = n } } } }
     public func lineStyle(_ style: StrokeStyle) -> some ChartContent { with { $0.line = $0.line ?? style } }
     public func lineStyle<D: Plottable>(by value: PlottableValue<D>) -> some ChartContent { with { $0.series = $0.series ?? "\(value.from)" } }
     public func interpolationMethod(_ method: InterpolationMethod) -> some ChartContent { with { $0.interpolation = $0.interpolation ?? method } }
@@ -715,7 +731,7 @@ public struct Plot<Content: ChartContent>: _PrimitiveChartContent { let content:
 
 /// The marks with their styles, stacked, and the domains they span.
 @MainActor struct ChartPlan {
-    var marks: [_Mark] = [], names: [String] = [], legend: [(String, AnyShapeStyle)] = [], pie = false
+    var marks: [_Mark] = [], names: [String] = [], legend: [(String, AnyShapeStyle)] = [], /** What numbers colour the marks between. */ numbers: (low: Double, high: Double)?, pie = false
     var x: PlotScale?, y: PlotScale?
     /// Bars stand on x (or lie along it).
     var upright = true
@@ -724,16 +740,26 @@ public struct Plot<Content: ChartContent>: _PrimitiveChartContent { let content:
     init(_ all: [_Mark], _ s: ChartSettings) {
         marks = all; pie = !all.isEmpty && all.allSatisfy { $0.kind == .sector }
         for m in marks { if let n = m.by ?? m.symbolBy, !names.contains(n) { names.append(n) }; if let p = m.positionBy, !positions.contains(p) { positions.append(p) } }
+        let amounts = marks.compactMap(\.byNumber)
+        if s.gradient == nil, s.styles.isEmpty, s.styleList.isEmpty, s.styleFor == nil, let low = amounts.min(), let high = amounts.max(), !marks.contains(where: { $0.by != nil && $0.byNumber == nil }) { numbers = (low, high) }
         for i in marks.indices {
             if let by = marks[i].by { marks[i].style = marks[i].style ?? style(by, s) }
             if let by = marks[i].symbolBy, marks[i].symbol == nil { let shape = BasicChartSymbolShape(kind: symbols[(names.firstIndex(of: by) ?? 0) % symbols.count]); marks[i].symbol = { shape.path(in: $0) } }
         }
         legend = names.map { ($0, style($0, s)) }
-        upright = !marks.contains { $0.kind == .bar && $0.y.map { if case .category = $0.from { true } else { false } } == true && $0.x?.from.amount != nil }
+        upright = !marks.contains { m in
+            guard m.kind == .bar, let x = m.x, let y = m.y, x.from.amount != nil else { return false }
+            // (Beside a month, as beside a name.)
+            if y.bin, !x.bin, x.to == nil, case .number = x.from { return true }
+            if case .category = y.from { return true } else { return false }
+        }
         stack()
         x = scale(\.x, s.x, flipped: false, zero: marks.contains { $0.kind == .bar } && !upright)
-        y = scale(\.y, s.y, flipped: true, zero: marks.contains { ($0.kind == .bar && upright) || $0.kind == .area })
+        // What bars lie beside goes down from the first.
+        y = scale(\.y, s.y, flipped: upright || !marks.contains { $0.kind == .bar && $0.y?.bin == true }, zero: marks.contains { ($0.kind == .bar && upright) || $0.kind == .area })
     }
+
+    static func share(_ value: Double, _ numbers: (low: Double, high: Double)) -> Double { numbers.high > numbers.low ? (value - numbers.low) / (numbers.high - numbers.low) : 1 }
 
     func style(_ name: String, _ s: ChartSettings) -> AnyShapeStyle {
         if let v = s.styles.first(where: { $0.0 == name })?.1 ?? s.styleFor?(name) { return v }
@@ -741,6 +767,7 @@ public struct Plot<Content: ChartContent>: _PrimitiveChartContent { let content:
             let all = names.compactMap(Double.init), low = min(0, all.min() ?? 0), high = max(all.max() ?? 0, low)
             return AnyShapeStyle(ChartLook.color(at: high > low ? (value - low) / (high - low) : 0, of: gradient))
         }
+        if let numbers, let value = marks.first(where: { $0.by == name })?.byNumber { return AnyShapeStyle(ChartLook.color(at: Self.share(value, numbers))) }
         let i = names.firstIndex(of: name) ?? 0
         return s.styleList.isEmpty ? AnyShapeStyle(ChartLook.palette[i % ChartLook.palette.count]) : s.styleList[i % s.styleList.count]
     }
@@ -792,6 +819,33 @@ public struct Plot<Content: ChartContent>: _PrimitiveChartContent { let content:
     }
 }
 
+/// The legend of what numbers colour: a ramp over round numbers, with a line under each (SwiftCharts, motu's ios-apps run
+/// 52839443848: 120 by 12, 4 in, lines of 4, its numbers' middles 24⅓ from its top).
+private struct ChartRamp: View {
+    let numbers: (low: Double, high: Double)
+
+    var body: some View {
+        let low = min(0, numbers.low), high = max(numbers.high, low + 1), step = PlotScale.niceStep(low, high, PlotScale.intervals)
+        let first = (low / step + 1e-9).rounded(.down), last = (high / step - 1e-9).rounded(.up), count = max(1, Int(last - first))
+        VStack(alignment: .leading, spacing: 0) {
+            LinearGradient(stops: (0 ... 48).map { i in
+                let at = Double(i) / 48
+                return .init(color: ChartLook.color(at: ChartPlan.share((first + at * (last - first)) * step, numbers)), location: at)
+            }, startPoint: .leading, endPoint: .trailing).frame(width: 120, height: 12)
+            ZStack(alignment: .topLeading) {
+                ForEach(0 ... count, id: \.self) { i in
+                    let x = 120 * CGFloat(i) / CGFloat(count)
+                    ChartLook.grid.frame(width: 1, height: 4).offset(x: x - 0.5)
+                    Text(plain(.number((first + Double(i)) * step + 0), step: step)).font(ChartLook.labelFont).foregroundStyle(ChartLook.label).fixedSize()
+                        .frame(width: 0).offset(x: x, y: 5 + 2.0 / 3)
+                }
+            }
+            .frame(width: 120, height: 19, alignment: .topLeading)
+        }
+        .padding(.leading, 4)
+    }
+}
+
 private struct ChartBody: View {
     let plan: ChartPlan, settings: ChartSettings
 
@@ -828,12 +882,16 @@ private struct ChartBody: View {
                 }
             }
             if let l = settings.xLabel { l.font(ChartLook.labelFont).foregroundStyle(ChartLook.label).frame(maxWidth: .infinity, alignment: .leading) }
-            if showLegend, !settings.legendTop { legend.padding(.top, settings.xLabel == nil ? -3 : 0) }
+            if showLegend, !settings.legendTop { legend.padding(.top, settings.xLabel != nil ? 0 : isRamp ? 0.7 : -3) }
         }
     }
 
+    private var isRamp: Bool { settings.legendView == nil && plan.numbers != nil }
+
     @ViewBuilder private var legend: some View {
-        if let v = settings.legendView { v } else {
+        if let v = settings.legendView { v } else if let numbers = plan.numbers {
+            ChartRamp(numbers: numbers)
+        } else {
             HStack(spacing: 8) { ForEach(Array(plan.legend.enumerated()), id: \.offset) { _, e in HStack(spacing: 5) { Circle().fill(e.1).frame(width: 8, height: 8); Text(e.0).font(ChartLook.labelFont).foregroundStyle(ChartLook.label) } } }
         }
     }

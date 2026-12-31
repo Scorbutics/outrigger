@@ -82,33 +82,31 @@ extension PersistentModel {
 /// What the store knows of each model object, by identity.
 enum Store {
     private static let lock = NSLock()
-    nonisolated(unsafe) private static var numbers: [ObjectIdentifier: Int] = [:]
-    nonisolated(unsafe) private static var contexts: [ObjectIdentifier: Weak] = [:]
-    nonisolated(unsafe) private static var deleted: Set<ObjectIdentifier> = []
+    nonisolated(unsafe) private static var numbers = _MotuObjectTable<Int>()
+    nonisolated(unsafe) private static var contexts = _MotuObjectTable<Weak>()
+    nonisolated(unsafe) private static var deleted = _MotuObjectTable<Bool>()
     nonisolated(unsafe) private static var next = 1
     final class Weak { weak var context: ModelContext?; init(_ c: ModelContext) { context = c } }
 
     static func identifier(of model: AnyObject) -> PersistentIdentifier {
         lock.lock(); defer { lock.unlock() }
-        let key = ObjectIdentifier(model)
-        if let n = numbers[key] { return PersistentIdentifier(number: n) }
+        if let n = numbers[model] { return PersistentIdentifier(number: n) }
         defer { next += 1 }
-        numbers[key] = next
+        numbers[model] = next
         return PersistentIdentifier(number: next)
     }
     static func context(of model: AnyObject) -> ModelContext? {
         lock.lock(); defer { lock.unlock() }
-        return contexts[ObjectIdentifier(model)]?.context
+        return contexts[model]?.context
     }
     static func attach(_ model: AnyObject, to context: ModelContext?) {
         lock.lock(); defer { lock.unlock() }
-        let key = ObjectIdentifier(model)
-        contexts[key] = context.map(Weak.init)
-        if context == nil { deleted.insert(key) } else { deleted.remove(key) }
+        contexts[model] = context.map(Weak.init)
+        deleted[model] = context == nil ? true : nil
     }
     static func isDeleted(_ model: AnyObject) -> Bool {
         lock.lock(); defer { lock.unlock() }
-        return deleted.contains(ObjectIdentifier(model))
+        return deleted[model] == true
     }
 }
 

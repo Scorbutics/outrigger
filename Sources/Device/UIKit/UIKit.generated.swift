@@ -11338,7 +11338,7 @@ extension UITextDropRequest {
     public var isSameView: Bool { get { Stub.answer(Behaviour.value("UIKit.UITextDropRequest.isSameView", [self]), "UIKit.UITextDropRequest.isSameView") } }
     public var dropSession: any UIDropSession { get { Stub.answer(Behaviour.value("UIKit.UITextDropRequest.dropSession", [self]), "UIKit.UITextDropRequest.dropSession") } }
 }
-@preconcurrency @MainActor open class UITextField: UIControl, UITextInput, UIContentSizeCategoryAdjusting, UILetterformAwareAdjusting {
+@preconcurrency @MainActor open class UITextField: UIControl, UITextInput, UIContentSizeCategoryAdjusting, UILetterformAwareAdjusting { open var hasText: Bool { get { Stub.answer(Behaviour.value("UIKit.UIKeyInput.hasText", [self]), "UIKit.UIKeyInput.hasText") } }; open var selectedTextRange: UITextRange? { get { Stub.answer(Behaviour.value("UIKit.UITextInput.selectedTextRange", [self]), "UIKit.UITextInput.selectedTextRange") } set { Behaviour.call("UIKit.UITextInput.selectedTextRange=", [self, newValue]) } }
     nonisolated open override class func _stubMake() -> Any { Stub.made { UITextField() } }
     open var text: String? { get { _stubValues.get("UITextField.text", "UIKit.UITextField.text", Behaviour.value("UIKit.UITextField.text", [self])) } set { _stubValues.set("UITextField.text", newValue); Behaviour.call("UIKit.UITextField.text=", [self, newValue]) } }
     open var attributedText: NSAttributedString? { get { _stubValues.get("UITextField.attributedText", "UIKit.UITextField.attributedText", Behaviour.value("UIKit.UITextField.attributedText", [self])) } set { _stubValues.set("UITextField.attributedText", newValue); Behaviour.call("UIKit.UITextField.attributedText=", [self, newValue]) } }
@@ -12203,7 +12203,7 @@ extension UITextViewDelegate {
     public func textView(_ textView: UITextView, didEndFormattingWith viewController: UITextFormattingViewController) { Behaviour.call("UIKit.UITextViewDelegate.textView(_:didEndFormattingWith:)", [textView, viewController]) }
     public func textView(_ textView: UITextView, insertInputSuggestion inputSuggestion: UIInputSuggestion) { Behaviour.call("UIKit.UITextViewDelegate.textView(_:insertInputSuggestion:)", [textView, inputSuggestion]) }
 }
-@preconcurrency @MainActor open class UITextView: UIScrollView, UITextInput, UIContentSizeCategoryAdjusting, UILetterformAwareAdjusting {
+@preconcurrency @MainActor open class UITextView: UIScrollView, UITextInput, UIContentSizeCategoryAdjusting, UILetterformAwareAdjusting { open var hasText: Bool { get { Stub.answer(Behaviour.value("UIKit.UIKeyInput.hasText", [self]), "UIKit.UIKeyInput.hasText") } }; open var selectedTextRange: UITextRange? { get { Stub.answer(Behaviour.value("UIKit.UITextInput.selectedTextRange", [self]), "UIKit.UITextInput.selectedTextRange") } set { Behaviour.call("UIKit.UITextInput.selectedTextRange=", [self, newValue]) } }
     public override init() { super.init() }
     nonisolated open override class func _stubMake() -> Any { Stub.made { UITextView() } }
     open var text: String! { get { _stubValues.get("UITextView.text", "UIKit.UITextView.text", Behaviour.value("UIKit.UITextView.text", [self])) } set { _stubValues.set("UITextView.text", newValue); Behaviour.call("UIKit.UITextView.text=", [self, newValue]) } }

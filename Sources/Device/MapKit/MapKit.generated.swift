@@ -952,7 +952,7 @@ open class MKPinAnnotationView: MKAnnotationView {
     open var animatesDrop: Bool { get { _stubValues.get("MKPinAnnotationView.animatesDrop", "MapKit.MKPinAnnotationView.animatesDrop", Behaviour.value("MapKit.MKPinAnnotationView.animatesDrop", [self])) } set { _stubValues.set("MKPinAnnotationView.animatesDrop", newValue); Behaviour.call("MapKit.MKPinAnnotationView.animatesDrop=", [self, newValue]) } }
     open var pinColor: MKPinAnnotationColor { get { _stubValues.get("MKPinAnnotationView.pinColor", "MapKit.MKPinAnnotationView.pinColor", Behaviour.value("MapKit.MKPinAnnotationView.pinColor", [self])) } set { _stubValues.set("MKPinAnnotationView.pinColor", newValue); Behaviour.call("MapKit.MKPinAnnotationView.pinColor=", [self, newValue]) } }
 }
-open class MKPlacemark: CLPlacemark, MKAnnotation {
+open class MKPlacemark: CLPlacemark, MKAnnotation { public override init(placemark: CLPlacemark) { super.init(placemark: placemark); _stubValues.set("MKPlacemark.coordinate", placemark.location?.coordinate ?? CLLocationCoordinate2D()) }
     public override init() { super.init() }
     nonisolated open override class func _stubMake() -> Any { Stub.made { MKPlacemark() } }
     public init(coordinate: CLLocationCoordinate2D) { super.init(); Behaviour.call("MapKit.MKPlacemark.init(coordinate:)", [self, coordinate]) }

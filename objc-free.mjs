@@ -109,6 +109,11 @@ export function stripped(text) {
       const type = /^@convention\(c\)\s*(?=\(\s*(?:NSObject|AnyObject|Any|id|UI\w+)\b[^()]*\bSelector\b)/.exec(text.slice(i, i + 200));
       if (type) { i += type[0].length; changed = true; continue; }
     }
+    // A block that takes an object, which only Objective-C's runtime would call.
+    if (text.startsWith('@convention(block)', i)) {
+      const type = /^@convention\(block\)\s*(?=\([^()]*\b(?:NSObject|AnyObject|Any|UI[A-Z]\w+|WK[A-Z]\w+|Selector)\b)/.exec(text.slice(i, i + 300));
+      if (type) { i += type[0].length; changed = true; continue; }
+    }
     // Every error is an NSError: `catch let e as NSError {` catches what `catch let caught {` does.
     if (text.startsWith('catch', i) && !/\w/.test(text[i - 1] ?? '')) {
       const caught = /^catch\s*(\(?)\s*let\s+(\w+)\s+as\s+NSError\s*(\)?)(\s*(?:where\b[^{]*)?)\{/.exec(text.slice(i, i + 400));

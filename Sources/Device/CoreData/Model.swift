@@ -295,3 +295,8 @@ open class NSFetchIndexDescription: NSObject {
     public init(name: String, elements: [NSFetchIndexElementDescription]?) { self.name = name; self.elements = elements ?? []; super.init(); own() }
     private func own() { for element in elements { element.indexDescription = self } }
 }
+
+extension NSAttributeDescription.AttributeType { // By the names they had before Swift 3, which still compile.
+    public static var UUIDAttributeType: Self { .uuidAttributeType }
+    public static var URIAttributeType: Self { .uriAttributeType }
+}
