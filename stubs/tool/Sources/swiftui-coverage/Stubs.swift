@@ -777,6 +777,17 @@ final class StubWriter {
     /// What a framework's own views conform to, when it is generated with SwiftUI.
     private static let swiftUIProtocols: Set<String> = ["View", "ViewModifier", "DynamicProperty", "ButtonStyle", "Shape", "ShapeStyle", "Scene", "App"]
 
+    /// Whether a class above this one is written as NSCopying already.
+    private func copies(above id: String) -> Bool {
+        var s = superclass(of: id)
+        while let sup = s {
+            if index.external.contains(sup) { return true }
+            if let node = index.types[sup]?.node, inheritance(of: node).first?.inheritedTypes.contains(where: { simpleName($0.type.trimmedDescription) == "NSCopying" }) == true { return true }
+            s = superclass(of: sup)
+        }
+        return false
+    }
+
     private func inheritanceText(_ node: DeclSyntax, scope: String?, typeID: String) -> String {
         // Objective-C's protocols are of classes only: a property set through one does not copy it.
         // One that the Swift interface declares too is Swift's, which structures may conform to; and so is one with an
@@ -793,6 +804,8 @@ final class StubWriter {
             if imports.contains("SwiftUI"), Self.swiftUIProtocols.contains(simpleName(text.replacingOccurrences(of: "SwiftUICore.", with: "SwiftUI."))) { out.append(text); continue }
             if let id = index.resolve(name, from: scope), keptTypes.contains(id), !dropped.contains(id) { out.append(text); continue }
             if name == "NSObject", node.kind == .classDecl, ownInit(typeID) { continue }
+            // A value of Objective-C's is copied by its class; the copy itself is written by generate.mjs (`copied`).
+            if name == "NSCopying", node.kind == .classDecl, !copies(above: typeID) { out.append(name); continue }
             if name == "NSObjectProtocol", node.kind == .protocolDecl { out.append("AnyObject"); continue }
             if portableInheritance.contains(name) || (i == 0 && node.kind == .enumDecl) { out.append(text) }
         }
@@ -819,7 +832,7 @@ final class StubWriter {
         let start = lines.count + 1
         let keyword: String
         var generics = "", whereClause = ""
-        if let c = node.as(ClassDeclSyntax.self) { keyword = "class"; generics = c.genericParameterClause?.trimmedDescription ?? ""; whereClause = c.genericWhereClause.map { " " + $0.trimmedDescription } ?? "" }
+        if let c = node.as(ClassDeclSyntax.self) { keyword = "class"; generics = c.genericParameterClause?.trimmedDescription ?? ""; whereClause = c.genericWhereClause.map { " " + $0.trimmedDescription } ?? ""; if whereClause.contains(" NSCopying,") { whereClause = whereClause.replacingOccurrences(of: #", \w+ : NSSecureCoding"#, with: "", options: .regularExpression) } }
         else if let s = node.as(StructDeclSyntax.self) { keyword = "struct"; generics = s.genericParameterClause?.trimmedDescription ?? ""; whereClause = s.genericWhereClause.map { " " + $0.trimmedDescription } ?? "" }
         else if let e = node.as(EnumDeclSyntax.self) { keyword = "enum"; generics = e.genericParameterClause?.trimmedDescription ?? ""; whereClause = e.genericWhereClause.map { " " + $0.trimmedDescription } ?? "" }
         else if node.is(ProtocolDeclSyntax.self) { keyword = "protocol" }

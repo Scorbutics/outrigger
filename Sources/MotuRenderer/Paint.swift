@@ -27,6 +27,13 @@ enum Paint {
             guard let blur = item.blur else {
                 rest.removeFirst()
                 guard let projection = item.projection else {
+                    // One shadow of several things: together they cast it.
+                    let casters = item.shadow == nil ? [] : rest.prefix { $0.shadow?.isJoined == true && $0.blends == nil && $0.blur == nil && $0.projection == nil }
+                    if !casters.isEmpty {
+                        rest.removeFirst(casters.count)
+                        canvas.clipped(to: paths(item.clips)) { castTogether([item] + casters, on: canvas, fonts: fonts) }
+                        continue
+                    }
                     // Those after it in the very same clips are drawn in them too: a gauge is hundreds of strokes in one circle.
                     let with = item.clips?.isEmpty == false ? rest.prefix { $0.clips == item.clips && $0.blends == nil && $0.blur == nil && $0.projection == nil } : []
                     rest.removeFirst(with.count)
@@ -79,33 +86,70 @@ enum Paint {
         (clips ?? []).map { (svg: $0.path, evenOdd: $0.evenOdd ?? false) }
     }
 
+    /// What casts an item's shadow: its shape, opaque, in black.
+    private static func caster(of item: _HeadlessSnapshot.Item) -> _HeadlessSnapshot.Item {
+        guard var color = item.shadow?.color else { return item }
+        (color.red, color.green, color.blue, color.alpha) = (0, 0, 0, 1)
+        var caster = item
+        caster.shadow = nil
+        caster.gradient = nil
+        caster.color = color
+        caster.glyphs = item.glyphs?.map { run in
+            var run = run, black = color
+            black.alpha = run.color?.alpha ?? 1
+            run.color = black
+            return run
+        }
+        caster.opacity = 1
+        return caster
+    }
+
+    /// Where the caster draws: its path, else its rect; text, whose glyphs reach past the rect its line measures, half a
+    /// line more on every side.
+    private static func castingBounds(_ item: _HeadlessSnapshot.Item) -> (x: Double, y: Double, width: Double, height: Double) {
+        if let path = item.path { return VectorPath(svg: path, scale: 1).bounds as (Double, Double, Double, Double) }
+        let r = item.rect, pad = item.kind == .text ? Double(r.height) / 2 : 0
+        return (Double(r.minX) - pad, Double(r.minY) - pad, Double(r.width) + 2 * pad, Double(r.height) + 2 * pad)
+    }
+
+    /// The one shadow of several items: they are drawn over one another, each as opaque as it is, and that is blurred once.
+    private static func castTogether(_ items: [_HeadlessSnapshot.Item], on canvas: any Surface, fonts: FontSource) {
+        guard let shadow = items.first?.shadow else { return }
+        var bounds = CGRect.null
+        for item in items where item.opacity > 0 {
+            let b = castingBounds(item)
+            var own = CGRect(x: b.x, y: b.y, width: b.width, height: b.height)
+            // No further than the clips it is cast in.
+            for clip in shadow.clips ?? [] where clip.evenOdd != true {
+                let c = VectorPath(svg: clip.path, scale: 1).bounds
+                own = own.intersection(CGRect(x: c.x, y: c.y, width: c.width, height: c.height))
+            }
+            bounds = bounds.union(own)
+        }
+        guard !bounds.isNull, bounds.width > 0, bounds.height > 0 else { return }
+        canvas.shadow(
+            color: rgba(shadow.color), radius: Double(shadow.radius),
+            dx: Double(shadow.offset.first ?? 0), dy: Double(shadow.offset.dropFirst().first ?? 0),
+            bounds: (Double(bounds.minX), Double(bounds.minY), Double(bounds.width), Double(bounds.height))
+        ) { layer in
+            for item in items where item.opacity > 0 {
+                var one = caster(of: item)
+                one.color?.alpha = item.color?.alpha ?? 1
+                one.opacity = item.opacity
+                layer.clipped(to: paths(item.shadow?.clips)) { draw(one, on: layer, fonts: fonts) }
+            }
+        }
+    }
+
     private static func draw(_ item: _HeadlessSnapshot.Item, on canvas: any Surface, fonts: FontSource) {
         // (A page under another, at rest, is still listed.)
         guard item.opacity > 0 else { return }
         let r = item.rect
         if let shadow = item.shadow {
             // The caster's shape, as opaque as the caster is, its shadow in the shadow's colour.
-            var caster = item
-            caster.shadow = nil
-            caster.gradient = nil
-            let alpha = Double(item.color?.alpha ?? 1)
-            var black = shadow.color
-            (black.red, black.green, black.blue, black.alpha) = (0, 0, 0, 1)
-            caster.color = black
-            caster.glyphs = item.glyphs?.map { run in
-                var run = run
-                black.alpha = run.color?.alpha ?? 1
-                run.color = black
-                return run
-            }
+            let caster = Self.caster(of: item), bounds = castingBounds(item)
             var color = rgba(shadow.color)
-            color.alpha *= alpha * Double(item.opacity)
-            caster.opacity = 1
-            // Where the caster draws: its path, else its rect; text, whose glyphs reach past the rect its
-            // line measures, half a line more on every side.
-            let pad = item.kind == .text ? Double(r.height) / 2 : 0
-            let bounds = item.path.map { VectorPath(svg: $0, scale: 1).bounds }
-                ?? (Double(r.minX) - pad, Double(r.minY) - pad, Double(r.width) + 2 * pad, Double(r.height) + 2 * pad)
+            color.alpha *= Double(item.color?.alpha ?? 1) * Double(item.opacity)
             canvas.shadow(
                 color: color, radius: Double(shadow.radius),
                 dx: Double(shadow.offset.first ?? 0), dy: Double(shadow.offset.dropFirst().first ?? 0),
@@ -142,6 +186,16 @@ enum Paint {
             }
         case .text:
             for g in item.glyphs ?? [] {
+                // A narrow or a wide font's: the open font's glyphs, that much wider.
+                if let stretch = g.stretch, stretch > 0 {
+                    var plain = g
+                    plain.stretch = nil
+                    var one = item
+                    one.glyphs = [plain]
+                    let x = Double(r.minX + g.x), s = Double(stretch)
+                    canvas.placed(by: [s, 0, 0, 1, x * (1 - s), 0]) { draw(one, on: canvas, fonts: fonts) }
+                    continue
+                }
                 canvas.text(
                     TextRun(
                         x: Double(r.minX + g.x), baseline: Double(r.minY + g.baseline), text: g.text,

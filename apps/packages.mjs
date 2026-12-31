@@ -65,11 +65,11 @@ export function manifest(source) {
   // A target's own settings, or those its manifest gives them all by a name.
   // What a trait asks for is asked where the trait is on.
   const on = list(/\.default\(([^)]*)\)/s.exec(text)?.[1] ?? '', 'enabledTraits') ?? list(text, 'enabledTraits:[^\\[\\]]*') ?? [];
-  const settings = (body) => (/\bswiftSettings:\s*(?!\[)/.test(body) ? text : body).replace(/\.(?:define|enable(?:Experimental|Upcoming)Feature)\(\s*"\w+"\s*,\s*\.when\([^()]*\btraits:\s*\[([^\]]*)\][^()]*\)\s*\)/g, (all, traits) => [...traits.matchAll(/"([^"]+)"/g)].some((t) => on.includes(t[1])) ? all : '');
+  const settings = (body) => (/\bswiftSettings:(?!\s*\[)/.test(body) ? text : body).replace(/\.(?:define|enable(?:Experimental|Upcoming)Feature)\(\s*"\w+"\s*,\s*\.when\([^()]*\btraits:\s*\[([^\]]*)\][^()]*\)\s*\)/g, (all, traits) => [...traits.matchAll(/"([^"]+)"/g)].some((t) => on.includes(t[1])) ? all : '');
   // What is said for other systems alone is not said: its Swift is read as iOS's or Linux's, its C is compiled as Linux's.
   const linux = /\.linux\b/, here = (condition, own) => { const of = /\bplatforms:\s*\[([^\]]*)\]/.exec(condition ?? '')?.[1]; return of === undefined || !/\.\w/.test(of) || own.test(of); };
   const defines = (s, own = /\.(?:iOS|linux)\b/) => [...new Set([...s.matchAll(/\.define\(\s*"(\w+)"([^()]*(?:\([^()]*\))?)/g)].filter((m) => here(m[2], own)).map((m) => m[1]))];
-  const cDefines = (body) => { const s = /\bc(?:xx)?Settings:\s*(?!\[)/.test(body) ? text : body; return [...new Map([...s.matchAll(/\.define\(\s*"(\w+)"(?:\s*,\s*to:\s*"([^"]*)")?([^()]*(?:\([^()]*\))?)/g)].filter((m) => here(m[3], /\.linux\b/)).map((m) => [m[1], m[2] ?? null]))]; };
+  const cDefines = (body) => { const s = /\bc(?:xx)?Settings:(?!\s*\[)/.test(body) ? text : body; return [...new Map([...s.matchAll(/\.define\(\s*"(\w+)"(?:\s*,\s*to:\s*"([^"]*)")?([^()]*(?:\([^()]*\))?)/g)].filter((m) => here(m[3], /\.linux\b/)).map((m) => [m[1], m[2] ?? null]))]; };
   const links = (body) => [...body.matchAll(/\.linkedLibrary\(\s*"([^"]+)"([^()]*(?:\([^()]*\))?)/g)].filter((m) => here(m[2], /\.linux\b/)).map((m) => m[1]).filter((l) => !/^(?:c\+\+|iconv|objc)/.test(l));
 // (The upcoming ones only refuse more, but for the regex literals.)
   // A package of Swift 6's tools is in Swift 6's mode, where `/…/` is a regular expression, unless it asks for an older one.

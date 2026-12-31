@@ -121,7 +121,7 @@ for entity in reader.entities where entity.codegen == "class" || entity.codegen 
         }
     }
     out += "}\n"
-    if entity.codegen == "class" { out += "\nextension \(type): Identifiable {}\n" }
+    if entity.codegen != "manual" { out += "\nextension \(type): Identifiable {}\n" }
 }
 try out.write(to: output, atomically: true, encoding: .utf8)
 // The compiled model's place, as Xcode's momc writes it (<Name>.momd among the target's resources): here

@@ -574,6 +574,9 @@ open class NSPersistentStoreCoordinator: NSObject {
     let storage = Storage()
     /// The stores added, and the one a container loads (Coordinator.swift).
     public internal(set) var persistentStores: [NSPersistentStore] = []
+    /// A request run in one of its contexts.
+    @discardableResult
+    public func execute(_ request: NSPersistentStoreRequest, with context: NSManagedObjectContext) throws -> Any { try context.execute(request) }
     public init(managedObjectModel model: NSManagedObjectModel) {
         managedObjectModel = model
         super.init()

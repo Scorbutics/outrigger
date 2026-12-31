@@ -202,6 +202,16 @@ enum Behaviour {
                 controller.viewDidLoad()
                 return controller._stubValues.stored("UIViewController.view") as? UIView
             }
+        // What an app puts on a blur is in a view of its own there, as large as the blur.
+        case "UIKit.UIVisualEffectView.contentView":
+            guard Thread.isMainThread, let view = arguments.first as? UIVisualEffectView else { return nil }
+            return MainActor.assumeIsolated {
+                let content = UIView(frame: view.bounds)
+                content.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                insert(content, in: view) { _ in 0 }
+                view._stubValues.set("UIVisualEffectView.contentView", content as UIView)
+                return content
+            }
         case "UIKit.UIView.isUserInteractionEnabled": return true
         // Who is asked next: a view's controller, else what it is in, up to the window; what SwiftUI holds is in the root's.
         case "UIKit.UIResponder.next":
@@ -282,6 +292,9 @@ enum Behaviour {
         if symbol.hasPrefix("UIKit.UIControl."), Thread.isMainThread,
            MainActor.assumeIsolated({ UIKitControls.call(symbol.dropFirst("UIKit.UIControl.".count), arguments) }) != nil { return }
         switch symbol {
+        case "UIKit.UIBlurEffect.init(style:)":
+            guard let effect = arguments.first as? UIBlurEffect, let style = Arguments.get(arguments, 1, UIBlurEffect.Style.self) else { return }
+            effect._stubValues.set("UIBlurEffect.style", style)
         case "UIKit.UIBarAppearance.configureWithOpaqueBackground()":
             guard let look = arguments.first as? UIBarAppearance else { return }
             look._stubValues.set("UIBarAppearance.backgroundColor", UIColor.systemBackground)

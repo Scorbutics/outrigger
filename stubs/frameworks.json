@@ -65,7 +65,7 @@
     {"name": "CoreVideo", "kind": "B", "apps": 1},
     {"name": "CoreBluetooth", "kind": "B", "apps": 5},
     {"name": "CoreML", "kind": "B", "apps": 3, "imports": ["CoreVideo", "ImageIO"]},
-    {"name": "Contacts", "kind": "B", "apps": 2},
+    {"name": "Contacts", "kind": "B", "apps": 2, "leave": ["CNKeyDescriptor", "CNContactStore.enumerateContacts(with:usingBlock:)"] },
     {"name": "Metal", "kind": "B", "apps": 2},
     {"name": "DeviceCheck", "kind": "B", "apps": 1},
     {"name": "EventKit", "imports": ["CoreLocation"], "kind": "B", "apps": 1},

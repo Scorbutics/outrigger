@@ -164,7 +164,7 @@ for (const name of names) {
   };
   // `members` (frameworks.json): what motu adds inside a class, where a subclass can override it; written on
   // the class's own line, so the map's lines hold.
-  const withMembers = (text) => Object.entries(catalog.find((f) => f.name === name)?.members ?? {}).reduce((t, [type, own]) => t.replace(new RegExp(`^(.*\\b(?:class|enum) ${type}\\b[^{\\n]*\\{)$`, 'm'), (l) => `${l} ${own.join('; ')}`), adopted(based(ownRaw(text))));
+  const withMembers = (text) => Object.entries(catalog.find((f) => f.name === name)?.members ?? {}).reduce((t, [type, own]) => t.replace(new RegExp(`^(.*\\b(?:class|enum) ${type}\\b[^{\\n]*\\{)$`, 'm'), (l) => `${l} ${own.join('; ')}`), adopted(based(copied(ownRaw(text)))));
   // An enum whose raw values its interface leaves out: Swift's own (the case's name, its number), as asking for one by a raw
   // value nobody knows would ask itself again, for ever.
   const ownRaw = (text) => { let raw = false; return text.split('\n').map((l) => {
@@ -182,6 +182,9 @@ for (const name of names) {
     }
     return lines.join('\n');
   };
+  // An Objective-C value is copied by its class (NSCopying), here as itself: what it holds does not change. (What it is
+  // archived with, NSSecureCoding, is of no use here, and asked for by a generic class it would leave none.)
+  const copied = (text) => text.replace(/^open class \w+[^{\n]*[,:] NSCopying\b[^{\n]*\{$/gm, (l) => `${l} open func copy(with zone: NSZone? = nil) -> Any { self }`);
   // `required` (frameworks.json): a class no app inherits from, whose initializers are called through `Self` or its type, as
   // an Objective-C class's may be (a Swift class's only when they are required).
   const required = (text) => (catalog.find((f) => f.name === name)?.required ?? []).reduce((t, type) => t.replace(new RegExp(`^open class ${type}\\b[^\\n]*\\{[\\s\\S]*?\\n\\}`, 'm'), (body) => body.replace(/^    public (convenience )?init\(/gm, '    public required $1init(')), text);

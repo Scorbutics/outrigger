@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { intentClasses } from './apps/intents.mjs';
+import { startedApp } from './apps/units.mjs';
 import { linuxSource, moduleSources } from './apps/sources.mjs';
 
 const said = (body) => manifest(`// swift-tools-version: 6.1\nimport PackageDescription\n${body}`);
@@ -102,4 +103,21 @@ test('what a constant of the manifest switches off is not said', () => {
   const of = (on) => said(`let native = ${on}\nvar own: [SwiftSetting] = []\nif native {\n  own += [\n    .define("NATIVE"),\n  ]\n}\nlet package = Package(name: "P", targets: [.target(name: "A", swiftSettings: own)])`).targets[0].defines;
   assert.deepEqual(of('false'), []);
   assert.deepEqual(of('true'), ['NATIVE']);
+});
+
+test('what one target sets is not another\'s (TelemetryDeck, whose tests alone are on the main actor)', () => {
+  const m = said('let package = Package(name: "T", targets: [.target(name: "T", swiftSettings: [.define("A"), .defaultIsolation(nil)]), .testTarget(name: "TTests", swiftSettings: [.define("B"), .defaultIsolation(MainActor.self)])])');
+  const t = m.targets.find((x) => x.name === 'T');
+  assert.deepEqual(t.defines, ['A']);
+  assert.ok(!t.features.some((f) => f.includes('MainActor')));
+});
+
+test('an app that a main of its own starts is found (LeetTracker)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'started-'));
+  const file = (name, text) => { writeFileSync(join(dir, name), text); return join(dir, name); };
+  try {
+    const own = file('Main.swift', '@main\nenum AppMain {\n    static func main() { if quiet { exit(0) } else { MyApp.main() } }\n}\n');
+    assert.equal(startedApp([file('MyApp.swift', 'struct MyApp: App { var body: some Scene { WindowGroup { Text("") } } }'), own]), 'MyApp');
+    assert.equal(startedApp([own]), null);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

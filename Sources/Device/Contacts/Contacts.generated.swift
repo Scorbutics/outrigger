@@ -23,7 +23,7 @@ import FoundationNetworking
 #endif
 @_exported import MotuCoreGraphics
 
-open class CNChangeHistoryEvent: NSObject {
+open class CNChangeHistoryEvent: NSObject, NSCopying { open func copy(with zone: NSZone? = nil) -> Any { self }
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { CNChangeHistoryEvent() } }
@@ -124,9 +124,7 @@ public enum CNContactSortOrder: Int, @unchecked Sendable {
     case givenName = 2
     case familyName = 3
 }
-public protocol CNKeyDescriptor: AnyObject {
-}
-open class CNContact: NSObject {
+open class CNContact: NSObject, NSCopying { open func copy(with zone: NSZone? = nil) -> Any { self }
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { CNContact() } }
@@ -150,8 +148,13 @@ open class CNContact: NSObject {
     open var imageData: Data? { get { _stubValues.get("CNContact.imageData", "Contacts.CNContact.imageData", Behaviour.value("Contacts.CNContact.imageData", [self])) } }
     open var thumbnailImageData: Data? { get { _stubValues.get("CNContact.thumbnailImageData", "Contacts.CNContact.thumbnailImageData", Behaviour.value("Contacts.CNContact.thumbnailImageData", [self])) } }
     open var imageDataAvailable: Bool { get { _stubValues.get("CNContact.imageDataAvailable", "Contacts.CNContact.imageDataAvailable", Behaviour.value("Contacts.CNContact.imageDataAvailable", [self])) } }
+    open var phoneNumbers: [CNLabeledValue<CNPhoneNumber>] { get { _stubValues.get("CNContact.phoneNumbers", "Contacts.CNContact.phoneNumbers", Behaviour.value("Contacts.CNContact.phoneNumbers", [self])) } }
     open var emailAddresses: [CNLabeledValue<NSString>] { get { _stubValues.get("CNContact.emailAddresses", "Contacts.CNContact.emailAddresses", Behaviour.value("Contacts.CNContact.emailAddresses", [self])) } }
+    open var postalAddresses: [CNLabeledValue<CNPostalAddress>] { get { _stubValues.get("CNContact.postalAddresses", "Contacts.CNContact.postalAddresses", Behaviour.value("Contacts.CNContact.postalAddresses", [self])) } }
     open var urlAddresses: [CNLabeledValue<NSString>] { get { _stubValues.get("CNContact.urlAddresses", "Contacts.CNContact.urlAddresses", Behaviour.value("Contacts.CNContact.urlAddresses", [self])) } }
+    open var contactRelations: [CNLabeledValue<CNContactRelation>] { get { _stubValues.get("CNContact.contactRelations", "Contacts.CNContact.contactRelations", Behaviour.value("Contacts.CNContact.contactRelations", [self])) } }
+    open var socialProfiles: [CNLabeledValue<CNSocialProfile>] { get { _stubValues.get("CNContact.socialProfiles", "Contacts.CNContact.socialProfiles", Behaviour.value("Contacts.CNContact.socialProfiles", [self])) } }
+    open var instantMessageAddresses: [CNLabeledValue<CNInstantMessageAddress>] { get { _stubValues.get("CNContact.instantMessageAddresses", "Contacts.CNContact.instantMessageAddresses", Behaviour.value("Contacts.CNContact.instantMessageAddresses", [self])) } }
     open var birthday: DateComponents? { get { _stubValues.get("CNContact.birthday", "Contacts.CNContact.birthday", Behaviour.value("Contacts.CNContact.birthday", [self])) } }
     open var nonGregorianBirthday: DateComponents? { get { _stubValues.get("CNContact.nonGregorianBirthday", "Contacts.CNContact.nonGregorianBirthday", Behaviour.value("Contacts.CNContact.nonGregorianBirthday", [self])) } }
     open var dates: [CNLabeledValue<NSDateComponents>] { get { _stubValues.get("CNContact.dates", "Contacts.CNContact.dates", Behaviour.value("Contacts.CNContact.dates", [self])) } }
@@ -205,7 +208,7 @@ open class CNContactFormatter {
     open func attributedString(from contact: CNContact, defaultAttributes attributes: [AnyHashable : Any]? = nil) -> NSAttributedString? { Stub.answer(Behaviour.value("Contacts.CNContactFormatter.attributedString(from:defaultAttributes:)", [self, contact, attributes]), "Contacts.CNContactFormatter.attributedString(from:defaultAttributes:)") }
 }
 extension CNContactFormatter: _StubMakeable {}
-open class CNContactProperty: NSObject {
+open class CNContactProperty: NSObject, NSCopying { open func copy(with zone: NSZone? = nil) -> Any { self }
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { CNContactProperty() } }
@@ -216,7 +219,7 @@ open class CNContactProperty: NSObject {
     open var label: String? { get { _stubValues.get("CNContactProperty.label", "Contacts.CNContactProperty.label", Behaviour.value("Contacts.CNContactProperty.label", [self])) } }
 }
 extension CNContactProperty: _StubMakeable {}
-open class CNContactRelation: NSObject {
+open class CNContactRelation: NSObject, NSCopying { open func copy(with zone: NSZone? = nil) -> Any { self }
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { CNContactRelation() } }
@@ -243,7 +246,6 @@ open class CNContactStore: NSObject {
     open func requestAccess(for entityType: CNEntityType) async throws -> Bool { try Stub.attempt(Behaviour.value("Contacts.CNContactStore.requestAccess(for:)", [self, entityType]), "Contacts.CNContactStore.requestAccess(for:)") }
     open func unifiedContacts(matching predicate: NSPredicate, keysToFetch keys: [any CNKeyDescriptor]) throws -> [CNContact] { try Stub.attempt(Behaviour.value("Contacts.CNContactStore.unifiedContacts(matching:keysToFetch:)", [self, predicate, keys]), "Contacts.CNContactStore.unifiedContacts(matching:keysToFetch:)") }
     open func unifiedContact(withIdentifier identifier: String, keysToFetch keys: [any CNKeyDescriptor]) throws -> CNContact { try Stub.attempt(Behaviour.value("Contacts.CNContactStore.unifiedContact(withIdentifier:keysToFetch:)", [self, identifier, keys]), "Contacts.CNContactStore.unifiedContact(withIdentifier:keysToFetch:)") }
-    open func enumerateContacts(with fetchRequest: CNContactFetchRequest, usingBlock block: (CNContact, UnsafeMutablePointer<ObjCBool>) -> Void) throws { Behaviour.call("Contacts.CNContactStore.enumerateContacts(with:usingBlock:)", [self, fetchRequest, "<closure>"]) }
     open func groups(matching predicate: NSPredicate?) throws -> [CNGroup] { try Stub.attempt(Behaviour.value("Contacts.CNContactStore.groups(matching:)", [self, predicate]), "Contacts.CNContactStore.groups(matching:)") }
     open func containers(matching predicate: NSPredicate?) throws -> [CNContainer] { try Stub.attempt(Behaviour.value("Contacts.CNContactStore.containers(matching:)", [self, predicate]), "Contacts.CNContactStore.containers(matching:)") }
     open func execute(_ saveRequest: CNSaveRequest) throws { Behaviour.call("Contacts.CNContactStore.execute(_:)", [self, saveRequest]) }
@@ -275,7 +277,7 @@ public enum CNContainerType: Int, @unchecked Sendable {
     case exchange = 2
     case cardDAV = 3
 }
-open class CNContainer: NSObject {
+open class CNContainer: NSObject, NSCopying { open func copy(with zone: NSZone? = nil) -> Any { self }
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { CNContainer() } }
@@ -367,7 +369,7 @@ open class CNFetchResult<ValueType>: NSObject where ValueType : AnyObject {
     open var currentHistoryToken: Data { get { _stubValues.get("CNFetchResult.currentHistoryToken", "Contacts.CNFetchResult.currentHistoryToken", Behaviour.value("Contacts.CNFetchResult.currentHistoryToken", [self])) } }
 }
 extension CNFetchResult: _StubMakeable {}
-open class CNGroup: NSObject {
+open class CNGroup: NSObject, NSCopying { open func copy(with zone: NSZone? = nil) -> Any { self }
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { CNGroup() } }
@@ -377,7 +379,7 @@ open class CNGroup: NSObject {
     open class func predicateForGroupsInContainer(withIdentifier containerIdentifier: String) -> NSPredicate { Stub.answer(Behaviour.value("Contacts.CNGroup.predicateForGroupsInContainer(withIdentifier:)", [containerIdentifier]), "Contacts.CNGroup.predicateForGroupsInContainer(withIdentifier:)") }
 }
 extension CNGroup: _StubMakeable {}
-open class CNInstantMessageAddress: NSObject {
+open class CNInstantMessageAddress: NSObject, NSCopying { open func copy(with zone: NSZone? = nil) -> Any { self }
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { CNInstantMessageAddress() } }
@@ -388,7 +390,7 @@ open class CNInstantMessageAddress: NSObject {
     open class func localizedString(forService service: String) -> String { Stub.answer(Behaviour.value("Contacts.CNInstantMessageAddress.localizedString(forService:)", [service]), "Contacts.CNInstantMessageAddress.localizedString(forService:)") }
 }
 extension CNInstantMessageAddress: _StubMakeable {}
-open class CNLabeledValue<ValueType>: NSObject where ValueType : NSCopying, ValueType : NSSecureCoding {
+open class CNLabeledValue<ValueType>: NSObject, NSCopying where ValueType : NSCopying { open func copy(with zone: NSZone? = nil) -> Any { self }
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { CNLabeledValue() } }
@@ -421,8 +423,13 @@ open class CNMutableContact: CNContact {
     open override var phoneticOrganizationName: String { get { _stubValues.get("CNMutableContact.phoneticOrganizationName", "Contacts.CNMutableContact.phoneticOrganizationName", Behaviour.value("Contacts.CNMutableContact.phoneticOrganizationName", [self])) } set { _stubValues.set("CNMutableContact.phoneticOrganizationName", newValue); Behaviour.call("Contacts.CNMutableContact.phoneticOrganizationName=", [self, newValue]) } }
     open override var note: String { get { _stubValues.get("CNMutableContact.note", "Contacts.CNMutableContact.note", Behaviour.value("Contacts.CNMutableContact.note", [self])) } set { _stubValues.set("CNMutableContact.note", newValue); Behaviour.call("Contacts.CNMutableContact.note=", [self, newValue]) } }
     open override var imageData: Data? { get { _stubValues.get("CNMutableContact.imageData", "Contacts.CNMutableContact.imageData", Behaviour.value("Contacts.CNMutableContact.imageData", [self])) } set { _stubValues.set("CNMutableContact.imageData", newValue); Behaviour.call("Contacts.CNMutableContact.imageData=", [self, newValue]) } }
+    open override var phoneNumbers: [CNLabeledValue<CNPhoneNumber>] { get { _stubValues.get("CNMutableContact.phoneNumbers", "Contacts.CNMutableContact.phoneNumbers", Behaviour.value("Contacts.CNMutableContact.phoneNumbers", [self])) } set { _stubValues.set("CNMutableContact.phoneNumbers", newValue); Behaviour.call("Contacts.CNMutableContact.phoneNumbers=", [self, newValue]) } }
     open override var emailAddresses: [CNLabeledValue<NSString>] { get { _stubValues.get("CNMutableContact.emailAddresses", "Contacts.CNMutableContact.emailAddresses", Behaviour.value("Contacts.CNMutableContact.emailAddresses", [self])) } set { _stubValues.set("CNMutableContact.emailAddresses", newValue); Behaviour.call("Contacts.CNMutableContact.emailAddresses=", [self, newValue]) } }
+    open override var postalAddresses: [CNLabeledValue<CNPostalAddress>] { get { _stubValues.get("CNMutableContact.postalAddresses", "Contacts.CNMutableContact.postalAddresses", Behaviour.value("Contacts.CNMutableContact.postalAddresses", [self])) } set { _stubValues.set("CNMutableContact.postalAddresses", newValue); Behaviour.call("Contacts.CNMutableContact.postalAddresses=", [self, newValue]) } }
     open override var urlAddresses: [CNLabeledValue<NSString>] { get { _stubValues.get("CNMutableContact.urlAddresses", "Contacts.CNMutableContact.urlAddresses", Behaviour.value("Contacts.CNMutableContact.urlAddresses", [self])) } set { _stubValues.set("CNMutableContact.urlAddresses", newValue); Behaviour.call("Contacts.CNMutableContact.urlAddresses=", [self, newValue]) } }
+    open override var contactRelations: [CNLabeledValue<CNContactRelation>] { get { _stubValues.get("CNMutableContact.contactRelations", "Contacts.CNMutableContact.contactRelations", Behaviour.value("Contacts.CNMutableContact.contactRelations", [self])) } set { _stubValues.set("CNMutableContact.contactRelations", newValue); Behaviour.call("Contacts.CNMutableContact.contactRelations=", [self, newValue]) } }
+    open override var socialProfiles: [CNLabeledValue<CNSocialProfile>] { get { _stubValues.get("CNMutableContact.socialProfiles", "Contacts.CNMutableContact.socialProfiles", Behaviour.value("Contacts.CNMutableContact.socialProfiles", [self])) } set { _stubValues.set("CNMutableContact.socialProfiles", newValue); Behaviour.call("Contacts.CNMutableContact.socialProfiles=", [self, newValue]) } }
+    open override var instantMessageAddresses: [CNLabeledValue<CNInstantMessageAddress>] { get { _stubValues.get("CNMutableContact.instantMessageAddresses", "Contacts.CNMutableContact.instantMessageAddresses", Behaviour.value("Contacts.CNMutableContact.instantMessageAddresses", [self])) } set { _stubValues.set("CNMutableContact.instantMessageAddresses", newValue); Behaviour.call("Contacts.CNMutableContact.instantMessageAddresses=", [self, newValue]) } }
     open override var birthday: DateComponents? { get { _stubValues.get("CNMutableContact.birthday", "Contacts.CNMutableContact.birthday", Behaviour.value("Contacts.CNMutableContact.birthday", [self])) } set { _stubValues.set("CNMutableContact.birthday", newValue); Behaviour.call("Contacts.CNMutableContact.birthday=", [self, newValue]) } }
     open override var nonGregorianBirthday: DateComponents? { get { _stubValues.get("CNMutableContact.nonGregorianBirthday", "Contacts.CNMutableContact.nonGregorianBirthday", Behaviour.value("Contacts.CNMutableContact.nonGregorianBirthday", [self])) } set { _stubValues.set("CNMutableContact.nonGregorianBirthday", newValue); Behaviour.call("Contacts.CNMutableContact.nonGregorianBirthday=", [self, newValue]) } }
     open override var dates: [CNLabeledValue<NSDateComponents>] { get { _stubValues.get("CNMutableContact.dates", "Contacts.CNMutableContact.dates", Behaviour.value("Contacts.CNMutableContact.dates", [self])) } set { _stubValues.set("CNMutableContact.dates", newValue); Behaviour.call("Contacts.CNMutableContact.dates=", [self, newValue]) } }
@@ -442,7 +449,7 @@ open class CNMutablePostalAddress: CNPostalAddress {
     open override var country: String { get { _stubValues.get("CNMutablePostalAddress.country", "Contacts.CNMutablePostalAddress.country", Behaviour.value("Contacts.CNMutablePostalAddress.country", [self])) } set { _stubValues.set("CNMutablePostalAddress.country", newValue); Behaviour.call("Contacts.CNMutablePostalAddress.country=", [self, newValue]) } }
     open override var isoCountryCode: String { get { _stubValues.get("CNMutablePostalAddress.isoCountryCode", "Contacts.CNMutablePostalAddress.isoCountryCode", Behaviour.value("Contacts.CNMutablePostalAddress.isoCountryCode", [self])) } set { _stubValues.set("CNMutablePostalAddress.isoCountryCode", newValue); Behaviour.call("Contacts.CNMutablePostalAddress.isoCountryCode=", [self, newValue]) } }
 }
-open class CNPhoneNumber {
+open class CNPhoneNumber: NSCopying { open func copy(with zone: NSZone? = nil) -> Any { self }
     public let _stubValues = StubValues()
     public init(_stub: Void) {  }
     nonisolated open class func _stubMake() -> Any { Stub.made { CNPhoneNumber(_stub: ()) } }
@@ -452,7 +459,7 @@ open class CNPhoneNumber {
     open var stringValue: String { get { _stubValues.get("CNPhoneNumber.stringValue", "Contacts.CNPhoneNumber.stringValue", Behaviour.value("Contacts.CNPhoneNumber.stringValue", [self])) } }
 }
 extension CNPhoneNumber: _StubMakeable {}
-open class CNPostalAddress: NSObject {
+open class CNPostalAddress: NSObject, NSCopying { open func copy(with zone: NSZone? = nil) -> Any { self }
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { CNPostalAddress() } }
@@ -497,7 +504,7 @@ open class CNSaveRequest: NSObject {
     open var shouldRefetchContacts: Bool { get { _stubValues.get("CNSaveRequest.shouldRefetchContacts", "Contacts.CNSaveRequest.shouldRefetchContacts", Behaviour.value("Contacts.CNSaveRequest.shouldRefetchContacts", [self])) } set { _stubValues.set("CNSaveRequest.shouldRefetchContacts", newValue); Behaviour.call("Contacts.CNSaveRequest.shouldRefetchContacts=", [self, newValue]) } }
 }
 extension CNSaveRequest: _StubMakeable {}
-open class CNSocialProfile: NSObject {
+open class CNSocialProfile: NSObject, NSCopying { open func copy(with zone: NSZone? = nil) -> Any { self }
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { CNSocialProfile() } }

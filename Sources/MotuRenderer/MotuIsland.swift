@@ -31,6 +31,7 @@ public struct MotuIsland {
         outputs = []
         fillsScreen = true
         make = { _, _ in
+            AppHome.make()
             // Its window is there when its content is made, and its delegate has launched: UIKit code looks for it.
             let app = app()
             let root = MainActor.assumeIsolated {
@@ -93,7 +94,8 @@ public struct MotuIsland {
         outputs = []
         fillsScreen = true
         make = { _, _ in
-            try MainActor.assumeIsolated {
+            AppHome.make()
+            return try MainActor.assumeIsolated {
                 let (delegate, window, scene) = made()
                 guard let window else { throw MotuAppError(description: "\(type(of: delegate)) made no window") }
                 guard let controller = window.rootViewController, let root = controller as? any MotuViewHosting else {
@@ -226,5 +228,17 @@ public struct MotuRoot {
     public init(places: [String], make: @escaping (_ place: @escaping (String) -> AnyView) -> AnyView) {
         self.places = places
         self.make = make
+    }
+}
+
+/// The folders an app finds in its home, on a fresh install too: iOS makes Documents, Library and its caches' with the
+/// app (Apple's File System Programming Guide), and leaves it to make what it asks for in them. (Tempo's database, in
+/// its documents: motu's ios-apps run 52938910073.)
+private enum AppHome {
+    static func make() {
+        for folder in [FileManager.SearchPathDirectory.documentDirectory, .libraryDirectory, .cachesDirectory] {
+            guard let url = FileManager.default.urls(for: folder, in: .userDomainMask).first else { continue }
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        }
     }
 }

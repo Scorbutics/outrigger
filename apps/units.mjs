@@ -107,6 +107,13 @@ export function assetSymbols(catalogs, bundle, extensions) {
 /** The files of a name in a folder. */
 function found(root, name) { const out = []; walk(root, (p, dir) => { if (dir) return !/\/(Pods|Carthage)$/.test(p); if (basename(p) === name) out.push(p); }); return out; }
 
+/** The app that a `@main` of the project's own starts (`enum Main { static func main() { MyApp.main() } }`), or null. */
+export function startedApp(files) {
+  const texts = files.map((f) => readFileSync(f, 'utf8')), own = texts.find((x) => /^\s*@main\b/m.test(x) && /\b[A-Z]\w*\.main\(\)/.test(x));
+  for (const [, name] of own?.matchAll(/\b([A-Z]\w*)\.main\(\)/g) ?? []) if (texts.some((x) => new RegExp(`\\bstruct\\s+${name}\\s*:[^{]*\\bApp\\b`).test(x))) return name;
+  return null;
+}
+
 /** Every module of the app, written into <work>/<module>: `units`, the app's own the one with `app`, in the
  *  order they are compiled. `have`: the modules there already. `codegen`: motu-coredata-codegen. `plugins`: the libraries of
  *  the macros they use, which the compiler `swiftc` loads. */
@@ -114,7 +121,7 @@ export async function appUnits(app, { appsDir, work, have, codegen, swiftc }) {
   const root = join(appsDir, app.replace('/', '__'));
   const projects = []; walk(root, (p, dir) => { if (!dir) return; if (/\/(Pods|Carthage)$/.test(p)) return false; if (p.endsWith('.xcodeproj')) { if (existsSync(join(p, 'project.pbxproj'))) projects.push(p); return false; } });
   // The largest of those that make their window in Swift: a storyboard, which is not read here, opens nothing.
-  const opens = (t) => t.swiftFiles.some((f) => /@main\s+(?:@\w+\s+|(?:public|final)\s+)*(?:struct|class|enum)\s+\w+[^{]*\bApp\b|\brootViewController\s*=/.test(readFileSync(f, 'utf8')));
+  const opens = (t) => !!startedApp(t.swiftFiles) || t.swiftFiles.some((f) => /@main\s+(?:@\w+\s+|(?:public|final)\s+)*(?:struct|class|enum)\s+\w+[^{]*\bApp\b|\brootViewController\s*=/.test(readFileSync(f, 'utf8')));
   const target = projects.flatMap(appTargets).map((t) => [t, opens(t)]).sort(([a, x], [b, y]) => y - x || b.swiftFiles.length - a.swiftFiles.length)[0]?.[0];
   if (!target) return { error: 'no iOS application target' };
   const rewriting = { objc: 0, osIOS: 0 };

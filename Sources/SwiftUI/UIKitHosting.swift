@@ -314,7 +314,7 @@ struct UIKitTree: View {
     let updates: Int
 
     static func draws(_ view: UIView) -> Bool {
-        view.backgroundColor != nil || view.motuController is any MotuViewHosting || !view.subviews.isEmpty || UIKitCanvas.draws(view)
+        view.backgroundColor != nil || UIKitBlur.style(of: view) != nil || view.motuController is any MotuViewHosting || !view.subviews.isEmpty || UIKitCanvas.draws(view)
     }
 
     var body: some View {
@@ -348,6 +348,7 @@ struct UIKitTree: View {
         let clips = view.clipsToBounds || view is UIScrollView
         return ZStack(alignment: .topLeading) {
             view.backgroundColor.map { Color(uiColor: $0) } ?? Color.clear
+            if let style = UIKitBlur.style(of: view) { UIKitBlur(style: style) }
             if size != nil, UIKitCanvas.draws(view) { UIKitCanvas(view: view, updates: updates) }
             if let hosted = (view.motuController as? any MotuViewHosting)?.motuHostedView { hosted }
             ForEach(Array(view.subviews.enumerated()), id: \.offset) { _, child in
@@ -360,6 +361,42 @@ struct UIKitTree: View {
         }
         .clipShape(Rectangle().inset(by: clips ? 0 : -10000))
         .opacity(Double(view.alpha))
+    }
+}
+
+/// A blur view's material: UIKit's system materials are SwiftUI's own, of the same names (Apple's documentation of
+/// both); the older styles are the nearest of them.
+struct UIKitBlur: View {
+    let style: UIBlurEffect.Style
+
+    static func style(of view: UIView) -> UIBlurEffect.Style? {
+        let effect = (view as? UIVisualEffectView)?._stubValues.stored("UIVisualEffectView.effect") as? UIBlurEffect
+        return effect?._stubValues.stored("UIBlurEffect.style") as? UIBlurEffect.Style
+    }
+
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Rectangle().fill(material).environment(\.colorScheme, own ?? scheme).accessibilityHidden(true)
+    }
+
+    private var material: Material {
+        switch style {
+        case .systemUltraThinMaterial, .systemUltraThinMaterialLight, .systemUltraThinMaterialDark: .ultraThin
+        case .systemThinMaterial, .systemThinMaterialLight, .systemThinMaterialDark, .light, .dark: .thin
+        case .systemThickMaterial, .systemThickMaterialLight, .systemThickMaterialDark, .extraLight, .prominent: .thick
+        case .systemChromeMaterial, .systemChromeMaterialLight, .systemChromeMaterialDark: .bar
+        default: .regular
+        }
+    }
+
+    /// The scheme a style is of, whatever is around it.
+    private var own: ColorScheme? {
+        switch style {
+        case .light, .extraLight, .systemUltraThinMaterialLight, .systemThinMaterialLight, .systemMaterialLight, .systemThickMaterialLight, .systemChromeMaterialLight: .light
+        case .dark, .systemUltraThinMaterialDark, .systemThinMaterialDark, .systemMaterialDark, .systemThickMaterialDark, .systemChromeMaterialDark: .dark
+        default: nil
+        }
     }
 }
 

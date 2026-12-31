@@ -26,7 +26,7 @@ import { copyFileSync, cpSync, existsSync, linkSync, mkdirSync, readFileSync, re
 import { basename, dirname, join, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileCatalogs, infoPlist } from '../../apps/bundle.mjs';
-import { aliases, appUnits, implicitImports, solverLimits } from '../../apps/units.mjs';
+import { aliases, appUnits, implicitImports, solverLimits, startedApp } from '../../apps/units.mjs';
 
 /** `(press) text`, `(swipe left) text`, `(swipe right) text`, `(swipe left far) text`: AppShots' words, on what says it. */
 const FINGER = /^\((press|swipe left|swipe right|swipe left far)\) (.+)$/;
@@ -102,6 +102,7 @@ async function build(appsDir, work, apps, page = false) {
       const own = [];
       for (const m of u.imports.keys()) { if (linked.has(m)) own.push(linked.get(m)); else if (units.some((x) => x.c && x.name === m)) own.push(m); else if ((by[m] ?? m) === 'Crypto') continue; /* `crypto` below: a package's, not the renderer's */ else if (products.has(by[m] ?? m)) uses.add(by[m] ?? m); else if (missing[m]) { console.error(`${app}: ${m} is not there (${missing[m].why ?? 'nothing gives it'})`); process.exit(2); } }
       if (u.app) {
+        main ??= startedApp(u.files);
         if (!main && !scene && !delegate) { console.error(`${app}: neither an App, nor a scene delegate, nor an app delegate`); process.exit(2); }
         // Made in the app's own module, where its types need no module's name (Weather has a type Weather).
         const given = launched.get(app).length ? `UserDefaults.standard.register(defaults: [${launched.get(app).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(', ')}]); return ` : '';

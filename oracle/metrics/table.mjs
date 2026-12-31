@@ -7,7 +7,7 @@
 // A character's advance over the size of its font is, up to 17 points, a number of its own plus one for the size
 // (`tracking`); from 28 up the same with other numbers; between the two it is measured at each of `sizes` and
 // interpolated. All in ten-thousandths of the size. Prints how far the table is from every measure it comes from.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [folder, out] = process.argv.slice(2);
@@ -33,6 +33,17 @@ for (const design of ['default', 'rounded', 'monospaced', 'serif']) for (const [
   if (design === 'default' && !italic) face.digit = [em(digits(17).advances[0], 17), em(digits(28).advances[0], 28)];
   faces.push(face);
 }
+// The narrow and the wide ones (`Font.Width`), where they were measured: ASCII only, each size as it is.
+if (existsSync(join(folder, 'widths.json'))) {
+  const w = JSON.parse(readFileSync(join(folder, 'widths.json'), 'utf8'));
+  for (const width of Object.keys(w.values)) {
+    if (width === 'standard') continue;
+    for (const [name, weight] of Object.entries(weights)) {
+      const all = w.fonts.filter((f) => f.width === width && f.weight === name).sort((a, b) => a.size - b.size);
+      if (all.length) faces.push({ design: 'default', weight, italic: false, width: w.values[width], sizes: all.map((f) => f.size), advances: all.map((f) => f.advances.map((v) => em(v, f.size))), tracking: [], display: [] });
+    }
+  }
+}
 const kerns = m.pairs.map((p) => ({ weight: weights[p.weight], size: p.size, pairs: Object.fromEntries(Object.entries(p.kerns).map(([k, v]) => [k, em(v, p.size)])) }));
 const line = m.fonts.find((f) => f.design === 'default' && f.weight === 'regular' && f.size === 40).lines;
 const styles = Object.fromEntries(Object.entries(m.styles).map(([style, sizes]) => [style, Object.fromEntries(Object.entries(sizes).map(([c, l]) => [c, [l.size, l.leading]]))]));
@@ -51,7 +62,7 @@ const lerp = (points, x) => {
 };
 let worst = 0, what = '';
 for (const f of m.fonts) {
-  const face = faces.find((x) => x.design === f.design && x.weight === weights[f.weight] && x.italic === f.italic);
+  const face = faces.find((x) => !x.width && x.design === f.design && x.weight === weights[f.weight] && x.italic === f.italic);
   f.advances.forEach((v, i) => {
     if (v === 0) return;
     const now = f.size <= 17 ? face.advances[0][i] + lerp(face.tracking, f.size) : f.size >= 28 ? face.advances.at(-1)[i] + lerp(face.display, f.size)

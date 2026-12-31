@@ -172,6 +172,12 @@ public final class StubValues: @unchecked Sendable {
         lock.lock(); values[key] = value; lock.unlock()
     }
 
+    /// Another object's values, each under the key `named` gives it (none: left out): what a copy starts with.
+    public func take(_ other: StubValues, named: (String) -> String?) {
+        other.lock.lock(); let theirs = other.values; other.lock.unlock()
+        for (key, value) in theirs { if let key = named(key) { set(key, value) } }
+    }
+
     /// The key as if it had never been set.
     public func clear(_ key: String) {
         lock.lock(); values[key] = nil; lock.unlock()

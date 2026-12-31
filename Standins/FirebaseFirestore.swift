@@ -2,6 +2,7 @@
 // the app starts, whose queries and listeners answer from what the app itself has written.
 @_exported import FirebaseCore
 import Foundation
+import SwiftUI
 
 public let FirestoreErrorDomain = "FIRFirestoreErrorDomain"
 public struct FirestoreErrorCode: Error, Sendable { public enum Code: Int, Sendable { case OK, cancelled, unknown, invalidArgument, deadlineExceeded, notFound, alreadyExists, permissionDenied, resourceExhausted, failedPrecondition, aborted, outOfRange, unimplemented, `internal`, unavailable, dataLoss, unauthenticated }
@@ -443,3 +444,105 @@ private protocol ServerTimestampValue { init(read: Any?); var unset: Bool { get 
 extension ServerTimestamp: Equatable where Value: Equatable {}
 extension ServerTimestamp: Hashable where Value: Hashable {}
 extension ServerTimestamp: Sendable where Value: Sendable {}
+
+// MARK: - @FirestoreQuery
+
+/// One condition of a `@FirestoreQuery`.
+public enum QueryPredicate {
+    case isEqualTo(_ field: String, _ value: Any), isIn(_ field: String, _ values: [Any]), isNotIn(_ field: String, _ values: [Any])
+    case arrayContains(_ field: String, _ value: Any), arrayContainsAny(_ field: String, _ values: [Any])
+    case isLessThan(_ field: String, _ value: Any), isGreaterThan(_ field: String, _ value: Any)
+    case isLessThanOrEqualTo(_ field: String, _ value: Any), isGreaterThanOrEqualTo(_ field: String, _ value: Any)
+    case orderBy(_ field: String, _ value: Bool), limitTo(_ value: Int), limitToLast(_ value: Int)
+
+    public static func whereField(_ field: String, isEqualTo value: Any) -> QueryPredicate { .isEqualTo(field, value) }
+    public static func whereField(_ field: String, isIn values: [Any]) -> QueryPredicate { .isIn(field, values) }
+    public static func whereField(_ field: String, isNotIn values: [Any]) -> QueryPredicate { .isNotIn(field, values) }
+    public static func whereField(_ field: String, arrayContains value: Any) -> QueryPredicate { .arrayContains(field, value) }
+    public static func whereField(_ field: String, arrayContainsAny values: [Any]) -> QueryPredicate { .arrayContainsAny(field, values) }
+    public static func whereField(_ field: String, isLessThan value: Any) -> QueryPredicate { .isLessThan(field, value) }
+    public static func whereField(_ field: String, isGreaterThan value: Any) -> QueryPredicate { .isGreaterThan(field, value) }
+    public static func whereField(_ field: String, isLessThanOrEqualTo value: Any) -> QueryPredicate { .isLessThanOrEqualTo(field, value) }
+    public static func whereField(_ field: String, isGreaterThanOrEqualTo value: Any) -> QueryPredicate { .isGreaterThanOrEqualTo(field, value) }
+    public static func `where`(_ field: String, isEqualTo value: Any) -> QueryPredicate { .isEqualTo(field, value) }
+    public static func order(by field: String, descending value: Bool = false) -> QueryPredicate { .orderBy(field, value) }
+    public static func limit(to value: Int) -> QueryPredicate { .limitTo(value) }
+    public static func limit(toLast value: Int) -> QueryPredicate { .limitToLast(value) }
+
+    fileprivate func on(_ q: Query) -> Query {
+        switch self {
+        case .isEqualTo(let f, let v): q.whereField(f, isEqualTo: v)
+        case .isIn(let f, let v): q.whereField(f, in: v)
+        case .isNotIn(let f, let v): q.whereField(f, notIn: v)
+        case .arrayContains(let f, let v): q.whereField(f, arrayContains: v)
+        case .arrayContainsAny(let f, let v): q.whereField(f, arrayContainsAny: v)
+        case .isLessThan(let f, let v): q.whereField(f, isLessThan: v)
+        case .isGreaterThan(let f, let v): q.whereField(f, isGreaterThan: v)
+        case .isLessThanOrEqualTo(let f, let v): q.whereField(f, isLessThanOrEqualTo: v)
+        case .isGreaterThanOrEqualTo(let f, let v): q.whereField(f, isGreaterThanOrEqualTo: v)
+        case .orderBy(let f, let down): q.order(by: f, descending: down)
+        case .limitTo(let n): q.limit(to: n)
+        case .limitToLast(let n): q.limit(toLast: n)
+        }
+    }
+}
+
+/// What a `@FirestoreQuery` does with a document it cannot decode.
+public enum DecodingFailureStrategy { case ignore, raise }
+
+/// A view's documents of a collection, followed as they change.
+@propertyWrapper public struct FirestoreQuery<T>: DynamicProperty {
+    /// Its settings, as `$items`.
+    public struct Configuration {
+        public var path: String
+        public var predicates: [QueryPredicate]
+        public var decodingFailureStrategy: DecodingFailureStrategy = .raise
+        public var error: Error?
+        public var animation: Animation? = .default
+    }
+
+    @MainActor fileprivate final class Followed: ObservableObject {
+        @Published var value: T
+        var configuration: Configuration { didSet { follow() } }
+        private let decode: (QuerySnapshot, DecodingFailureStrategy) -> (T?, Error?)
+        private var listener: ListenerRegistration?
+
+        init(_ configuration: Configuration, _ start: T, _ decode: @escaping (QuerySnapshot, DecodingFailureStrategy) -> (T?, Error?)) {
+            (self.configuration, value, self.decode) = (configuration, start, decode); follow()
+        }
+        private func follow() {
+            listener?.remove()
+            let q = configuration.predicates.reduce(Firestore.firestore().collection(configuration.path) as Query) { $1.on($0) }
+            listener = q.addSnapshotListener { [weak self] snapshot, _ in
+                MainActor.assumeIsolated {
+                    guard let self, let snapshot else { return }
+                    let (value, _) = self.decode(snapshot, self.configuration.decodingFailureStrategy)
+                    if let value { withAnimation(self.configuration.animation) { self.value = value } }
+                }
+            }
+        }
+    }
+
+    @StateObject private var followed: Followed
+
+    @MainActor public var wrappedValue: T { get { followed.value } nonmutating set { followed.value = newValue } }
+    @MainActor public var projectedValue: Configuration { get { followed.configuration } nonmutating set { followed.objectWillChange.send(); followed.configuration = newValue } }
+
+    private static func decoded<U: Decodable>(_ s: QuerySnapshot, _ strategy: DecodingFailureStrategy) -> ([U], Error?) {
+        var error: Error?
+        let all = s.documents.compactMap { d -> U? in do { return try d.data(as: U.self) } catch let e { error = error ?? e; return nil } }
+        return strategy == .raise && error != nil ? ([], error) : (all, error)
+    }
+
+    @MainActor public init<U: Decodable>(collectionPath: String, predicates: [QueryPredicate] = [], decodingFailureStrategy: DecodingFailureStrategy = .raise, animation: Animation? = .default) where T == [U] {
+        _followed = StateObject(wrappedValue: Followed(Configuration(path: collectionPath, predicates: predicates, decodingFailureStrategy: decodingFailureStrategy, animation: animation), []) { s, strategy in
+            let (all, error): ([U], Error?) = Self.decoded(s, strategy); return (all, error)
+        })
+    }
+
+    @MainActor public init<U: Decodable>(collectionPath: String, predicates: [QueryPredicate] = [], decodingFailureStrategy: DecodingFailureStrategy = .raise, animation: Animation? = .default) where T == Result<[U], Error> {
+        _followed = StateObject(wrappedValue: Followed(Configuration(path: collectionPath, predicates: predicates, decodingFailureStrategy: decodingFailureStrategy, animation: animation), .success([])) { s, strategy in
+            let (all, error): ([U], Error?) = Self.decoded(s, strategy); return (strategy == .raise ? error.map { .failure($0) } ?? .success(all) : .success(all), error)
+        })
+    }
+}

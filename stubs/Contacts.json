@@ -11,21 +11,13 @@
   "Contacts.swiftinterface",
   "Contacts.synthesized.swift"
  ],
- "summary": "Contacts (whole): 47 types, 657 declarations written of 47 types",
+ "summary": "Contacts (whole): 46 types, 665 declarations written of 47 types",
  "whole": true,
  "used": 5,
  "dropped": {
-  "CNContact.contactRelations": "type 'CNContactRelation' does not conform to protocol 'NSCopying'",
-  "CNContact.instantMessageAddresses": "type 'CNInstantMessageAddress' does not conform to protocol 'NSCopying'",
-  "CNContact.phoneNumbers": "type 'CNPhoneNumber' does not conform to protocol 'NSCopying'",
-  "CNContact.postalAddresses": "type 'CNPostalAddress' does not conform to protocol 'NSCopying'",
-  "CNContact.socialProfiles": "type 'CNSocialProfile' does not conform to protocol 'NSCopying'",
+  "CNContactStore.enumerateContacts(with:usingBlock:)": "motu declares it (frameworks.json leave)",
   "CNError.init(_nsError:)": "return from initializer without initializing all stored properties",
-  "CNMutableContact.contactRelations": "type 'CNContactRelation' does not conform to protocol 'NSCopying'",
-  "CNMutableContact.instantMessageAddresses": "type 'CNInstantMessageAddress' does not conform to protocol 'NSCopying'",
-  "CNMutableContact.phoneNumbers": "type 'CNPhoneNumber' does not conform to protocol 'NSCopying'",
-  "CNMutableContact.postalAddresses": "type 'CNPostalAddress' does not conform to protocol 'NSCopying'",
-  "CNMutableContact.socialProfiles": "type 'CNSocialProfile' does not conform to protocol 'NSCopying'",
+  "CNKeyDescriptor": "motu declares it (frameworks.json leave)",
   "again: CNContact.id": "invalid redeclaration of 'id'"
  }
 }

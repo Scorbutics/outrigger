@@ -4,6 +4,11 @@
 import AppleStubs
 import Foundation
 
+/// The delegate of a scene whose app names none.
+private final class SceneOwner: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+}
+
 @MainActor public enum UIKitWindow {
     /// Called when a controller presents another, or dismisses it.
     public static var changed: () -> Void = {}
@@ -17,6 +22,13 @@ import Foundation
         scene._stubValues.set("UIWindowScene.windows", [window])
         scene._stubValues.set("UIWindowScene.keyWindow", window as UIWindow?)
         scene._stubValues.set("UIScene.activationState", UIScene.ActivationState.foregroundActive)
+        // A scene of SwiftUI's own has a delegate too, which knows its window (SwiftUI-Side-Menu reads the safe area
+        // through it: motu's ios-apps run 52938910073), until the app's takes its place.
+        if scene._stubValues.stored("UIScene.delegate") == nil {
+            let delegate = SceneOwner()
+            delegate.window = window
+            scene._stubValues.set("UIScene.delegate", delegate as (any UISceneDelegate)?)
+        }
         let app = UIApplication.shared
         app._stubValues.set("UIApplication.windows", [window])
         app._stubValues.set("UIApplication.keyWindow", window as UIWindow?)
