@@ -127,6 +127,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: sdk-interfaces
+          # Apple's: kept only long enough to fetch it once.
+          retention-days: 1
           path: ${{ runner.temp }}/sdk-interfaces
 
       - name: The app builds with no motu in it
@@ -317,6 +319,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: sdk-frameworks
+          # Apple's: kept only long enough to fetch it once.
+          retention-days: 1
           path: ${{ runner.temp }}/sdk-frameworks
 
   # The capture, kept: what every engine score is judged against (oracle/coverage/fetch-oracle.mjs).
