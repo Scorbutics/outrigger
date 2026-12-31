@@ -1,6 +1,6 @@
 // Where a section's header stays while its rows go by, and how the next one pushes it out: in lazy stacks and
 // grids that pin their headers or footers, and in lists. Asked because the real apps that use them (flight-log
-// the first) are drawn without. One page after another, by "next"; the stacks are put at exact offsets by the
+// the first) are drawn without. (Rows of two sections with one identity between them are not drawn by iOS: each has its own.) One page after another, by "next"; the stacks are put at exact offsets by the
 // buttons, the lists by a finger.
 import SwiftUI
 
@@ -46,7 +46,7 @@ struct Pages: View {
                 .padding(20)
                 Text("below").frame(maxWidth: .infinity, minHeight: 60).background(.mint)
             }
-        case 4: scroll { LazyVGrid(columns: [GridItem(), GridItem()], spacing: 0, pinnedViews: [.sectionHeaders]) { sections() } }
+        case 4: scroll { LazyVGrid(columns: [GridItem(), GridItem()], spacing: 0, pinnedViews: [.sectionHeaders]) { sections(9) } }
         // Under a bar with a large title: what it is held by is the bar, not the screen's top.
         case 5:
             NavigationStack {
@@ -56,7 +56,7 @@ struct Pages: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
                     ForEach(0 ..< 5, id: \.self) { s in
-                        Section { ForEach(0 ..< 6, id: \.self) { r in Text("\(s).\(r)").frame(width: 40, height: 100).background(tint(s, r)) } }
+                        Section { ForEach(s * 10 ..< s * 10 + 6, id: \.self) { n in Text("\(s).\(n - s * 10)").frame(width: 40, height: 100).background(tint(s, n - s * 10)) } }
                         header: { Text("h\(s)").frame(width: 30, height: 100).background(.yellow) }
                     }
                 }
@@ -126,7 +126,7 @@ struct Pages: View {
     }
 
     private func rows(_ s: Int) -> some View {
-        ForEach(0 ..< 6, id: \.self) { r in Text("row \(s).\(r)").frame(maxWidth: .infinity, minHeight: 40).background(tint(s, r)) }
+        ForEach(s * 10 ..< s * 10 + 6, id: \.self) { n in Text("row \(s).\(n - s * 10)").frame(maxWidth: .infinity, minHeight: 40).background(tint(s, n - s * 10)) }
     }
 
     private func tint(_ s: Int, _ r: Int) -> Color { (s + r) % 2 == 0 ? Color(white: 0.85) : Color(red: 0.7, green: 0.85, blue: 1) }
