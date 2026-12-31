@@ -39,26 +39,26 @@ modules=(--module "HelloWorld=$samples/HelloWorld/Sources" --module "Game2048=$s
 
 say "registry: the islands' targets → ios/Generated/Registry.generated.swift"
 node "$here/../ios/targets.mjs" > "$build/targets.txt"
-swift run --quiet --package-path "$repo/swift" --scratch-path "$build/registry" motu-ios-registry \
+swift run --quiet --package-path "$repo/motu/swift" --scratch-path "$build/registry" motu-ios-registry \
   "${modules[@]}" --targets-from "$build/targets.txt" --out "$here/../ios/Generated/Registry.generated.swift" >&2
 
 # A target whose sources declare Objective-C names, which Swift on Linux cannot compile: its mirror
 # without them (ObjCFree/<target>), which Package.swift compiles in its place.
 for target in "$here"/Sources/*; do
   [ -L "$target" ] || continue
-  node "$repo/swift/linux-renderer/objc-free.mjs" "$target" "$here/ObjCFree/$(basename "$target")" > /dev/null
+  node "$repo/objc-free.mjs" "$target" "$here/ObjCFree/$(basename "$target")" > /dev/null
 done
 
 say "building the lagoon host on ${MOTU_OPENSWIFTUI:-the fork, linux/text branch}"
-# shellcheck source=../../../../swift/linux-renderer/engine-env.sh
-source "$repo/swift/linux-renderer/engine-env.sh"
+# shellcheck source=../../../../engine-env.sh
+source "$repo/engine-env.sh"
 motu_engine_changed "$here" "$build/host"
 # Core Data's accessors of the probes' @NSManaged declarations, which iOS supplies at run time: read
 # from LabProbes' object files (left undefined there), written into Sources/ManagedAccessors, linked.
 say "Core Data: the probes' @NSManaged accessors → Sources/ManagedAccessors"
 swift build --package-path "$here" --scratch-path "$build/host" --target LabProbes -c "$config" "${testable[@]}" >&2
 bin="$(swift build --package-path "$here" --scratch-path "$build/host" -c "$config" "${testable[@]}" --show-bin-path)"
-node "$repo/swift/linux-renderer/managed-accessors.mjs" "$here/Sources/ManagedAccessors/Accessors.generated.swift" "$bin/LabProbes.build" >&2
+node "$repo/managed-accessors.mjs" "$here/Sources/ManagedAccessors/Accessors.generated.swift" "$bin/LabProbes.build" >&2
 swift build --package-path "$here" --scratch-path "$build/host" --product motu-lagoon-linux \
   -c "$config" "${testable[@]}" >&2
 

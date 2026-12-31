@@ -14,7 +14,8 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
-const repo = argv.includes('--repo') ? argv[argv.indexOf('--repo') + 1] : 'Scorbutics/motu';
+// The captures before the comparison moved here are motu's.
+const repos = [...new Set([argv.includes('--repo') ? argv[argv.indexOf('--repo') + 1] : 'Scorbutics/outrigger', 'Scorbutics/motu'])];
 const run = argv.find((a) => /^\d+$/.test(a));
 if (!run) { console.error('usage: fetch-oracle.mjs <capture-run> [--repo owner/name]'); process.exit(2); }
 const dir = join(here, '.runs', run);
@@ -28,15 +29,18 @@ const have = () => parts.every((p) => existsSync(join(dir, p))) && optional.ever
 if (!have()) {
   mkdirSync(dir, { recursive: true });
   const tmp = join(dir, '.release');
-  try {
-    execFileSync('gh', ['release', 'download', `oracle-${run}`, '-R', repo, '-D', tmp, '--clobber'], { stdio: 'ignore' });
-    for (const f of readdirSync(tmp).filter((f) => f.endsWith('.tar.gz'))) execFileSync('tar', ['-xzf', join(tmp, f), '-C', dir]);
-  } catch {
+  for (const repo of repos) {
+    if (have()) break;
+    try {
+      execFileSync('gh', ['release', 'download', `oracle-${run}`, '-R', repo, '-D', tmp, '--clobber'], { stdio: 'ignore' });
+      for (const f of readdirSync(tmp).filter((f) => f.endsWith('.tar.gz'))) execFileSync('tar', ['-xzf', join(tmp, f), '-C', dir]);
+    } catch { /* no release there: its artifacts */ } finally { rmSync(tmp, { recursive: true, force: true }); }
+    // What the release has not (Apple's interfaces are only an artifact), or a run without one.
     for (const p of [...parts, ...optional]) {
       if (existsSync(join(dir, p))) continue;
       try { execFileSync('gh', ['run', 'download', run, '-R', repo, '-n', p, '-D', join(dir, p)], { stdio: 'ignore' }); } catch {}
     }
-  } finally { rmSync(tmp, { recursive: true, force: true }); }
+  }
   // An example the capture predates: noted, so it is not asked for again.
   for (const p of optional) if (!existsSync(join(dir, p))) writeFileSync(join(dir, `.absent-${p}`), '');
   if (!have()) { console.error(`fetch-oracle: capture ${run} has no release oracle-${run} nor artifacts ${parts.join(', ')}`); process.exit(2); }

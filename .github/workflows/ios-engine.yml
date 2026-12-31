@@ -14,11 +14,12 @@ on:
   push:
     branches: [main, ios-oracle]
     paths:
-      # The renderer and the stand-ins, another repository (Outrigger): its pin.
-      - 'swift/linux-renderer'
+      - 'Sources/**'
+      - 'Package.swift'
       - 'examples/*/motu/linux/**'
       - 'examples/*/symbols/**'
       - 'oracle/**'
+      - '!oracle/apps/**'
       - '.github/workflows/ios-engine.yml'
   # Called by a capture once its release exists (ios-oracle.yml's score job): a completion trigger
   # would fire only for workflows on the default branch.
@@ -59,16 +60,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          # Outrigger (swift/linux-renderer).
-          submodules: true
 
       - run: corepack enable
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: node scripts/build-packages.mjs
+      - name: motu, at the pin
+        run: oracle/motu.sh
 
       - name: Swift 6.3.3, the engine's libraries, the lab font (Inter)
         run: |
@@ -88,9 +86,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/motu/skia
-          key: skia-${{ hashFiles('swift/linux-renderer/fetch-skia.sh') }}
+          key: skia-${{ hashFiles('fetch-skia.sh') }}
       - name: Skia
-        run: echo "MOTU_SKIA=$(swift/linux-renderer/fetch-skia.sh)" >> "$GITHUB_ENV"
+        run: echo "MOTU_SKIA=$(./fetch-skia.sh)" >> "$GITHUB_ENV"
 
       - name: The engine's revision (the cache key)
         id: engine
@@ -98,12 +96,12 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: examples/${{ matrix.example }}/motu/linux/.build
-          key: ios-engine-${{ matrix.example }}-${{ steps.engine.outputs.sha }}-${{ hashFiles('swift/linux-renderer/**', 'swift/Sources/**', format('examples/{0}/**/*.swift', matrix.example)) }}
+          key: ios-engine-${{ matrix.example }}-${{ steps.engine.outputs.sha }}-${{ hashFiles('Package.swift', 'Sources/**', 'oracle/motu.sh', format('examples/{0}/**/*.swift', matrix.example)) }}
           restore-keys: ios-engine-${{ matrix.example }}-${{ steps.engine.outputs.sha }}-
 
       - name: Install chromium
         run: npx playwright install --with-deps chromium
-        working-directory: packages/cli
+        working-directory: motu/packages/cli
 
       - name: The capture this score is judged against
         id: capture
@@ -180,7 +178,7 @@ jobs:
           RECORD="$RUNNER_TEMP/linux/linux-recording.jsonl"
           test -s "$RECORD" || { echo "::error::the Linux renderer recorded nothing"; exit 1; }
           mkdir -p "$RUNNER_TEMP/linux/lagoon"
-          node ../../../packages/cli/src/cli.mjs lagoon publish --slug ${{ matrix.example }}-linux --native-recorded "$RECORD" --out "$RUNNER_TEMP/linux/lagoon/index.html"
+          node ../../../motu/packages/cli/src/cli.mjs lagoon publish --slug ${{ matrix.example }}-linux --native-recorded "$RECORD" --out "$RUNNER_TEMP/linux/lagoon/index.html"
 
       - name: The renderer's log
         if: always()
@@ -213,8 +211,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          # Outrigger (swift/linux-renderer).
-          submodules: true
       - uses: actions/setup-node@v4
         with:
           node-version: 22

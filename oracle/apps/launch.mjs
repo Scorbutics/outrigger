@@ -25,8 +25,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compileCatalogs, infoPlist } from '../../swift/linux-renderer/apps/bundle.mjs';
-import { aliases, appUnits, implicitImports, solverLimits } from '../../swift/linux-renderer/apps/units.mjs';
+import { compileCatalogs, infoPlist } from '../../apps/bundle.mjs';
+import { aliases, appUnits, implicitImports, solverLimits } from '../../apps/units.mjs';
 
 /** `(press) text`, `(swipe left) text`, `(swipe right) text`, `(swipe left far) text`: AppShots' words, on what says it. */
 const FINGER = /^\((press|swipe left|swipe right|swipe left far)\) (.+)$/;
@@ -48,7 +48,7 @@ async function build(appsDir, work, apps, page = false) {
   const launched = new Map(apps.map((a) => a.split(/:(.*)/s)).map(([a, args]) => [a, [...(args ?? '').matchAll(/-(\S+)\s+(\S+)/g)].map(([, k, v]) => [k, v])]));
   apps = [...launched.keys()];
   refuse(apps);
-  const renderer = join(repo, 'swift/linux-renderer'), host = join(repo, 'examples/ios-samples/motu/linux/.build/host/debug');
+  const renderer = repo, host = join(repo, 'examples/ios-samples/motu/linux/.build/host/debug');
   const products = new Set([...readFileSync(join(renderer, 'Package.swift'), 'utf8').matchAll(/(?:name: |^for \(name.*|\(|\), \()"(\w+)"/gm)].flatMap((m) => [...m[0].matchAll(/"(\w+)"/g)].map((x) => x[1])));
   for (const m of ['MotuQuartzCore', 'MotuImageIO']) products.add(m); // named by Package.swift's module()
   const by = { ...aliases, Combine: 'Combine' };
@@ -149,7 +149,7 @@ func app(_ name: String, of own: [String], uses: [String], defines: [String], mo
 }
 let package = Package(
     name: "AppsOnLinux",
-    dependencies: [.package(path: "${renderer}"), engine, .package(url: "https://github.com/apple/swift-crypto.git", from: "3.8.0")],
+    dependencies: [.package(name: "linux-renderer", path: "${renderer}"), engine, .package(url: "https://github.com/apple/swift-crypto.git", from: "3.8.0")],
     targets: [
         ${targets.join(',\n        ')},
         .executableTarget(name: "AppsHost", dependencies: [${[...modules, ...hostUses].map((a) => `"${a}"`).join(', ')}, .product(name: "SwiftUI", package: "linux-renderer"), .product(name: "MotuRenderer", package: "linux-renderer")], swiftSettings: [.unsafeFlags(aliases)]),

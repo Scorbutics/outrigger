@@ -1,15 +1,15 @@
 # The iOS ORACLE: every declared state of the iOS example rendered by the app's own SwiftUI views in the
 # iOS Simulator, its flows run against them, and the result published as a static lagoon that replays
 # what the Simulator answered. No Apple hardware: GitHub's macOS runners are free for public
-# repositories. Plan: docs/proposals/ios-oracle.md.
+# repositories. Plan: motu's docs/proposals/ios-oracle.md.
 #
 #   swift   (Linux)  the parts that need no Apple framework: the protocol, the registry generator, the
 #                    app's ledger. Quick, and what a contributor without a Mac can run in Docker.
 #   oracle  (macOS)  the app builds without motu; the renderer starts; `motu check`, `integrate check`
 #                    and the runtime check drive it while it records every answer; the recording
 #                    becomes the published lagoon (an artifact, and the lagoon host when configured).
-#   release          the CAPTURE kept: the oracle's recordings and the SDK's interfaces as the release
-#                    oracle-<run>, what the engine is scored against (ios-engine.yml, oracle/local.sh)
+#   release          the CAPTURE kept: the oracle's recordings as the release oracle-<run> (Apple's interfaces
+#                    are not published there: an artifact of the run, 90 days), what the engine is scored against (ios-engine.yml, oracle/local.sh)
 #                    until oracle/bundle.json names a newer one. The oracle changes only when what it
 #                    sees changes: an engine fix never needs a capture.
 #   score            the engine scored against this capture at once (ios-engine.yml, called)
@@ -17,11 +17,11 @@
 name: ios-oracle
 
 on:
-  # What the oracle sees: the apps, their islands and cases, the iOS host. Not the Linux engine
-  # (swift/linux-renderer, the examples' motu/linux, the symbol table only Linux reads):
-  # ios-engine.yml scores it against a capture.
+  # What the oracle sees: the apps, their islands and cases, the iOS host (motu's, at oracle/motu.sh's pin). Not the
+  # Linux engine (Sources, the examples' motu/linux, the symbol table only Linux reads): ios-engine.yml scores it
+  # against a capture. A push to main records nothing: main moves with every fix of the engine.
   push:
-    branches: [main, ios-oracle]
+    branches: [ios-oracle]
     paths:
       - 'examples/ios-hello/**'
       - 'examples/ios-samples/**'
@@ -29,10 +29,7 @@ on:
       - 'examples/ios-scrumdinger/**'
       - '!examples/*/motu/linux/**'
       - '!examples/*/symbols/**'
-      - 'swift/**'
-      - '!swift/linux-renderer'
-      - 'packages/native/**'
-      - 'packages/cli/src/**'
+      - 'oracle/motu.sh'
       - 'oracle/coverage/prune.mjs'
       - 'oracle/coverage/record-cases.mjs'
       - 'oracle/motion/**'
@@ -44,9 +41,7 @@ on:
       - 'examples/ios-sudoku/**'
       - 'examples/ios-scrumdinger/**'
       - '!examples/*/motu/linux/**'
-      - 'swift/**'
-      - '!swift/linux-renderer'
-      - 'packages/native/**'
+      - 'oracle/motu.sh'
       - '.github/workflows/ios-oracle.yml'
   workflow_dispatch:
 
@@ -63,8 +58,6 @@ jobs:
     container: swift:6.0-jammy
     steps:
       - uses: actions/checkout@v4
-      - name: motu's Swift side (protocol, registry generator)
-        run: swift test --package-path swift
       - name: The example app's ledger
         run: swift test --package-path examples/ios-hello
 
@@ -105,9 +98,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: node scripts/build-packages.mjs
+      - name: motu, at the pin
+        run: oracle/motu.sh
       - run: brew install xcodegen
 
       - name: The toolchain the frames come from, pinned
@@ -167,16 +159,16 @@ jobs:
       - name: motu check (static) and integrate check
         working-directory: examples/${{ matrix.example }}/motu
         run: |
-          node ../../../packages/cli/src/cli.mjs check
+          node ../../../motu/packages/cli/src/cli.mjs check
           # integrate check is about regions: ios-samples has islands only (it exits 2, nothing to check).
-          if [ "${{ matrix.example }}" = ios-hello ]; then node ../../../packages/cli/src/cli.mjs integrate check; fi
+          if [ "${{ matrix.example }}" = ios-hello ]; then node ../../../motu/packages/cli/src/cli.mjs integrate check; fi
 
       - name: Start the iOS renderer (builds the lagoon host, boots the Simulator), recording
         working-directory: examples/${{ matrix.example }}/motu
         run: |
           export MOTU_RECORD="$RUNNER_TEMP/ios-recording.jsonl"
           : > "$MOTU_RECORD"
-          nohup node ../../../packages/cli/src/cli.mjs renderer --verbose > "$RUNNER_TEMP/renderer.log" 2>&1 &
+          nohup node ../../../motu/packages/cli/src/cli.mjs renderer --verbose > "$RUNNER_TEMP/renderer.log" 2>&1 &
           for i in $(seq 1 240); do
             if grep -q MOTU_RENDERER_READY "$RUNNER_TEMP/renderer.log"; then grep MOTU_RENDERER_READY "$RUNNER_TEMP/renderer.log"; exit 0; fi
             if grep -qE 'exited|✗' "$RUNNER_TEMP/renderer.log"; then break; fi
@@ -189,19 +181,19 @@ jobs:
       # playwright is a dependency of `@motujs/cli` and pnpm does not hoist it: installed from there (as verify.yml does).
       - name: Install chromium
         run: npx playwright install chromium
-        working-directory: packages/cli
+        working-directory: motu/packages/cli
 
       - name: The oracle — every island and region in the browser, against the Simulator
         if: ${{ !matrix.device }}
         working-directory: examples/${{ matrix.example }}/motu
-        run: node ../../../packages/cli/src/cli.mjs check --runtime
+        run: node ../../../motu/packages/cli/src/cli.mjs check --runtime
 
       # The checks visit what they assert; a person can open every declared state. Each is opened once
       # against the live renderer, which records it, so the published lagoon can replay them all.
       - name: Every declared state, opened once against the Simulator (recorded)
         working-directory: examples/${{ matrix.example }}/motu
         run: |
-          node ../../../packages/cli/src/cli.mjs lagoon publish --live --out "$RUNNER_TEMP/live.html"
+          node ../../../motu/packages/cli/src/cli.mjs lagoon publish --live --out "$RUNNER_TEMP/live.html"
           node ios/crawl.mjs "$RUNNER_TEMP/live.html"
 
       # The LAB build: the same states again, the system UI font drawn as Inter (swift/ios-lab-font), the
@@ -220,7 +212,7 @@ jobs:
           export MOTU_IOS_LAB_FONT="$RUNNER_TEMP/fonts/InterVariable.ttf"
           export MOTU_RECORD="$RUNNER_TEMP/ios-lab-recording.jsonl"
           : > "$MOTU_RECORD"
-          nohup node ../../../packages/cli/src/cli.mjs renderer --verbose > "$RUNNER_TEMP/renderer-lab.log" 2>&1 &
+          nohup node ../../../motu/packages/cli/src/cli.mjs renderer --verbose > "$RUNNER_TEMP/renderer-lab.log" 2>&1 &
           ready=""
           for i in $(seq 1 240); do
             if grep -q MOTU_RENDERER_READY "$RUNNER_TEMP/renderer-lab.log"; then ready=1; break; fi
@@ -235,7 +227,7 @@ jobs:
             # The iPad is itself an environment: its cases are drawn under the device's own settings only.
             if [ -n "${{ matrix.device }}" ]; then export MOTU_ENVIRONMENTS=0; fi
             node ../../../oracle/coverage/record-cases.mjs 8787 \
-              --restart 'pkill -f "cli.mjs renderer" || true; nohup node ../../../packages/cli/src/cli.mjs renderer --verbose >> "$RUNNER_TEMP/renderer-lab.log" 2>&1 &' \
+              --restart 'pkill -f "cli.mjs renderer" || true; nohup node ../../../motu/packages/cli/src/cli.mjs renderer --verbose >> "$RUNNER_TEMP/renderer-lab.log" 2>&1 &' \
               | tee "$RUNNER_TEMP/record-cases.log"
             grep '^stopped by' "$RUNNER_TEMP/record-cases.log" | sed 's/^/::warning::/' || true
           fi
@@ -284,7 +276,7 @@ jobs:
           test -s "$RECORD" || { echo "::error::the renderer recorded nothing"; exit 1; }
           echo "$(wc -l < "$RECORD") answer(s) recorded"
           mkdir -p "$OUT"
-          node ../../../packages/cli/src/cli.mjs lagoon publish --native-recorded "$RECORD" --out "$OUT/index.html"
+          node ../../../motu/packages/cli/src/cli.mjs lagoon publish --native-recorded "$RECORD" --out "$OUT/index.html"
 
       - name: The renderer's log
         if: always()
@@ -306,10 +298,10 @@ jobs:
             ${{ runner.temp }}/motion
           if-no-files-found: warn
 
-  # The public interfaces of the Apple frameworks motu stubs on Linux (swift/linux-renderer/stubs/frameworks.json),
+  # The public interfaces of the Apple frameworks stubbed on Linux (stubs/frameworks.json),
   # from the pinned SDK: Swift modules and overlays as their .swiftinterface, Objective-C modules as
   # the Swift interface the compiler synthesizes for them (swift-synthesize-interface). Apple's files:
-  # kept in the capture, never committed; swift/linux-renderer/stubs/generate.mjs keeps the symbols apps use.
+  # an artifact of the run, never committed nor in the release; stubs/generate.mjs keeps the symbols apps use.
   # Never blocks the capture: a framework that cannot be read is said in log.txt.
   interfaces:
     if: github.event_name != 'pull_request'
@@ -320,10 +312,8 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true
       - name: The frameworks' interfaces
-        run: bash oracle/coverage/interfaces.sh $(node -p 'const f = require("./swift/linux-renderer/stubs/frameworks.json"); [...f.frameworks.map(f => f.name), ...f.requested].join(" ")')
+        run: bash oracle/coverage/interfaces.sh $(node -p 'const f = require("./stubs/frameworks.json"); [...f.frameworks.map(f => f.name), ...f.requested].join(" ")')
       - uses: actions/upload-artifact@v4
         with:
           name: sdk-frameworks
@@ -345,7 +335,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd capture
-          for part in sdk-interfaces sdk-frameworks ios-oracle-* api-cases-ios; do
+          for part in ios-oracle-* api-cases-ios; do
             [ -d "$part" ] && tar -czf "$part.tar.gz" "$part"
           done
           ls -la *.tar.gz

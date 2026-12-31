@@ -21,8 +21,8 @@ import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { offline } from '../../swift/linux-renderer/apps/macros.mjs';
-import { identifier, moduleMap, aliases, appUnits, implicitImports, solverLimits } from '../../swift/linux-renderer/apps/units.mjs';
+import { offline } from '../../apps/macros.mjs';
+import { identifier, moduleMap, aliases, appUnits, implicitImports, solverLimits } from '../../apps/units.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
@@ -61,7 +61,7 @@ shared.push('-I', modules, '-Xfrontend', '-load-plugin-executable', '-Xfrontend'
 // FoundationNetworking on Linux), @FetchRequest (SwiftUI's on iOS, in motu's CoreData module). OUR HOSTS
 // DO NOT GIVE THE LAST TWO: each is an implicit import to add there.
 // SQLite, the system's own: SQLite3 hands its C module on.
-for (const c of ['CMotuSQLite', 'CMotuZ']) shared.push('-Xcc', `-fmodule-map-file=${join(repo, `swift/linux-renderer/Sources/${c}/module.modulemap`)}`);
+for (const c of ['CMotuSQLite', 'CMotuZ']) shared.push('-Xcc', `-fmodule-map-file=${join(repo, `Sources/${c}/module.modulemap`)}`);
 for (const [name, module] of Object.entries(aliases)) shared.push('-module-alias', `${name}=${module}`);
 shared.push('-parse-as-library', '-suppress-warnings');
 

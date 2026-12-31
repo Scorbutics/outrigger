@@ -43,7 +43,7 @@ node "$here/../ios/targets.mjs" | node -e '
   const excluded = new Set(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).islands);
   const lines = require("fs").readFileSync(0, "utf8").split("\n").filter((t) => t && !excluded.has(t));
   process.stdout.write(lines.join("\n") + "\n");' "$here/excluded.json" > "$build/targets.txt"
-swift run --quiet --package-path "$repo/swift" --scratch-path "$build/registry" motu-ios-registry \
+swift run --quiet --package-path "$repo/motu/swift" --scratch-path "$build/registry" motu-ios-registry \
   "${modules[@]}" --targets-from "$build/targets.txt" --out "$here/Sources/MotuLagoonLinux/Registry.generated.swift" >&2
 
 # excluded.json's files into Package.swift (SwiftPM caches a manifest's evaluation: it would not see the
@@ -60,8 +60,8 @@ node -e '
   if (next !== text) fs.writeFileSync(manifest, next);' "$here/excluded.json" "$here/Package.swift"
 
 say "building the lagoon host on ${MOTU_OPENSWIFTUI:-the fork, linux/text branch}"
-# shellcheck source=../../../../swift/linux-renderer/engine-env.sh
-source "$repo/swift/linux-renderer/engine-env.sh"
+# shellcheck source=../../../../engine-env.sh
+source "$repo/engine-env.sh"
 motu_engine_changed "$here" "$build/host"
 swift build --package-path "$here" --scratch-path "$build/host" --product motu-lagoon-linux \
   -c "$config" "${testable[@]}" >&2

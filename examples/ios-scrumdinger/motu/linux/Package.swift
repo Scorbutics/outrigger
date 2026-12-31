@@ -1,13 +1,13 @@
 // swift-tools-version:6.0
 // Scrumdinger's lagoon host on LINUX: the same islands as motu/ios, the app's own modules (links into
 // ../../upstream's packages, one target per module the app's packages declare) drawn by OpenSwiftUI instead
-// of the iOS Simulator. `import SwiftUI` is OpenSwiftUI here (swift/linux-renderer's SwiftUI).
+// of the iOS Simulator. `import SwiftUI` is OpenSwiftUI here (this repository's SwiftUI).
 //
 // The app's Configuration module (AppScene, which only its App uses) is not built: no island mounts it.
 // What does not compile against the engine is left out of this build only, by excluded.json: its files out
 // of their module, its islands out of the Linux registry (run-renderer.sh). iOS keeps everything.
 //
-// Built by run-renderer.sh, which sets the engine's build settings (swift/linux-renderer/engine-env.sh).
+// Built by run-renderer.sh, which sets the engine's build settings (engine-env.sh).
 import PackageDescription
 
 // excluded.json's files, per module: run-renderer.sh writes them here from it (SwiftPM caches what a
@@ -27,7 +27,7 @@ let swiftUI: Target.Dependency = .product(name: "SwiftUI", package: "linux-rende
 // what Linux's Foundation lacks (ListFormatter: the engine's AppleAdditions). So the app's files import both
 // implicitly, as they get them from Foundation on iOS.
 let foundationBringsObservation: [SwiftSetting] = [.unsafeFlags(["-Xfrontend", "-import-module", "-Xfrontend", "Observation", "-Xfrontend", "-import-module", "-Xfrontend", "AppleAdditions"])]
-// `import Combine` is the engine's Combine, whose module is MotuCombine (swift/linux-renderer/Package.swift
+// `import Combine` is the engine's Combine, whose module is MotuCombine (Package.swift
 // says why).
 let combineByAlias: [SwiftSetting] = [.unsafeFlags(["-module-alias", "Combine=MotuCombine"])]
 
@@ -50,7 +50,7 @@ let package = Package(
     name: "ScrumdingerLagoonLinux",
     defaultLocalization: "en",
     dependencies: [
-        .package(path: "../../../../swift/linux-renderer"),
+        .package(name: "linux-renderer", path: "../../../.."),
     ],
     targets: [
         // upstream/Models

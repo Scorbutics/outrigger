@@ -14,7 +14,7 @@ repo="$(cd "$here/../../../.." && pwd)"
 out="$(mkdir -p "$1" && cd "$1" && pwd)"
 oracle="${2:-}"
 port="${MOTU_RENDERER_PORT:-8787}"
-cli="$repo/packages/cli/src/cli.mjs"
+cli="$repo/motu/packages/cli/src/cli.mjs"
 cd "$here/.."
 
 export MOTU_RECORD="$out/linux-recording.jsonl" MOTU_RENDERER_PORT="$port"

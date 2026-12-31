@@ -8,3 +8,7 @@ Package.resolved
 *.swiftinterface
 *.synthesized.swift
 !stubs/test/*.synthesized.swift
+# motu, for the comparison with iOS (oracle/motu.sh).
+/motu
+examples/*/motu/.motu/
+examples/*/motu/roots/lagoon/dist/

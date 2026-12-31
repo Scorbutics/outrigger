@@ -13,9 +13,8 @@ compile, open and draw on Linux.
 - **`Standins`**: other people's libraries that have no Linux build (Firebase, Sentry…), by the names apps call: they compile and do nothing. `Standins/WishApp` is
   one example app's.
 
-It came out of [motu](https://github.com/Scorbutics/motu), with its history. motu mounts it at `swift/linux-renderer` (a git submodule; the folder's name is
-the package's identity) and keeps what judges it: the iOS captures, their comparison, and the surveys of real apps. A path in a comment here that begins
-with `oracle/`, `examples/`, `packages/` or `docs/` is motu's.
+It came out of [motu](https://github.com/Scorbutics/motu), with its history. motu mounts it at `swift/linux-renderer` (a git submodule; that folder's name is
+the package's). A path in a comment here that begins with `packages/`, or `docs/proposals/`, is motu's.
 
 ## Build and test
 
@@ -28,6 +27,20 @@ swift test
 ```
 
 `MOTU_OPENSWIFTUI` names a checkout of the engine to build against; `MOTU_SKIA`, a Skia build (`fetch-skia.sh` gets one). Scripts: `node --test *.test.mjs`.
+
+## Beside iOS
+
+What is drawn here is judged by what iOS draws, never by eye alone:
+
+- **`oracle`**: the same views in the iOS Simulator (GitHub's Macs, a pinned iOS) and here, compared in four steps: it renders, its parts, its places, its pixels.
+  `oracle/bundle.json` names the capture everything is scored against; `oracle/local.sh` records and scores it on this machine.
+- **`examples`**: what they draw: the API cases and probes (`ios-samples`), and three apps. Those of `oracle/coverage/held-out.json` are never looked at by a fix: counts only.
+- **`oracle/apps`**: real apps, unmodified: which compile (`survey.mjs`), built and tapped through (`launch.mjs`), and their screens on iOS (`record/`). What came of it is in
+  [`docs/ios-app-survey.md`](docs/ios-app-survey.md).
+- **Workflows**: `ios-oracle` (a capture, on the branch `ios-oracle` or by hand), `ios-engine` (the score), `ios-apps` (apps' screens), `ios-metrics`, `ios-interfaces`. Runs before
+  2027 are [motu's](https://github.com/Scorbutics/motu/actions), and so are the captures' releases.
+
+The sample projects are opened through motu's command line: `oracle/motu.sh` puts motu at `./motu` (the checkout around this one, or a pinned commit).
 
 ## Where the code comes from
 

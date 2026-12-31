@@ -16,11 +16,11 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..', '..', '..');
-const require = createRequire(join(repo, 'packages', 'cli', 'package.json'));
+const require = createRequire(join(repo, 'motu', 'packages', 'cli', 'package.json'));
 const { chromium } = require('playwright');
 
 const page = readFileSync(process.argv[2]);
-const states = JSON.parse(execFileSync('node', [join(repo, 'packages/cli/src/cli.mjs'), 'lagoon', 'states', '--json'], { cwd: join(here, '..'), encoding: 'utf8' }));
+const states = JSON.parse(execFileSync('node', [join(repo, 'motu/packages/cli/src/cli.mjs'), 'lagoon', 'states', '--json'], { cwd: join(here, '..'), encoding: 'utf8' }));
 const urls = [];
 const collect = (v) => {
   if (Array.isArray(v)) v.forEach(collect);

@@ -61,7 +61,7 @@ function swift(dir) {
 function ignored() {
   const nothing = new Map(), something = new Set();
   const fork = process.env.OPENSWIFTUI_DIR ?? resolve(repo, '../OpenSwiftUI');
-  for (const dir of [join(repo, 'swift/linux-renderer/Sources/SwiftUI'), join(fork, 'Sources/OpenSwiftUI'), join(fork, 'Sources/OpenSwiftUICore')]) {
+  for (const dir of [join(repo, 'Sources/SwiftUI'), join(fork, 'Sources/OpenSwiftUI'), join(fork, 'Sources/OpenSwiftUICore')]) {
     for (const f of swift(dir)) {
       const text = readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, '');
       for (const m of text.matchAll(/func (\w+)\s*(?:<[^{]*?>)?\([^{]*?\)\s*->\s*some View[^{]*\{\s*([^\n]*)\n?\s*([^\n]*)/g)) {

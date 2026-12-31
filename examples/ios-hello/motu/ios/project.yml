@@ -10,7 +10,7 @@ packages:
   Settle:
     path: ../..
   MotuIOS:
-    path: ../../../../swift
+    path: ../../../../motu/swift
 targets:
   MotuLagoon:
     type: application

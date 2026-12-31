@@ -40,7 +40,7 @@ modules=(--module "Scrum=$here/../../upstream/Library/Sources/Scrum" --module "S
 
 say "registry: the islands' targets → Generated/Registry.generated.swift"
 node "$here/targets.mjs" > "$build/targets.txt"
-swift run --quiet --package-path "$repo/swift" --scratch-path "$build/swift" motu-ios-registry \
+swift run --quiet --package-path "$repo/motu/swift" --scratch-path "$build/swift" motu-ios-registry \
   "${modules[@]}" --targets-from "$build/targets.txt" --out "$here/Generated/Registry.generated.swift" >&2
 
 if [ -n "${MOTU_IOS_DEVICE:-}" ]; then
@@ -66,8 +66,8 @@ if [ -n "${MOTU_IOS_LAB_FONT:-}" ]; then
   xcrun -sdk iphonesimulator clang -dynamiclib -O2 -target "$(uname -m)-apple-ios17.0-simulator" \
     -framework CoreText -framework CoreFoundation \
     -DMOTU_LAB_INTERPOSE \
-    -o "$build/libmotu-lab-font.dylib" "$repo/swift/ios-lab-font/lab_font.c" \
-    "$repo/swift/linux-renderer/Sources/MotuLab/lab_random.c" >&2
+    -o "$build/libmotu-lab-font.dylib" "$repo/motu/swift/ios-lab-font/lab_font.c" \
+    "$repo/Sources/MotuLab/lab_random.c" >&2
   export SIMCTL_CHILD_DYLD_INSERT_LIBRARIES="$build/libmotu-lab-font.dylib"
   export SIMCTL_CHILD_MOTU_LAB_FONT="$MOTU_IOS_LAB_FONT"
   export SIMCTL_CHILD_MOTU_LAB_FONT_LOG=1

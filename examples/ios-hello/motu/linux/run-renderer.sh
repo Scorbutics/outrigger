@@ -35,12 +35,12 @@ modules=(--module "SettleKit=$here/../../Sources/SettleKit")
 
 say "registry: the islands' targets → ios/Generated/Registry.generated.swift"
 node "$here/../ios/targets.mjs" > "$build/targets.txt"
-swift run --quiet --package-path "$repo/swift" --scratch-path "$build/registry" motu-ios-registry \
+swift run --quiet --package-path "$repo/motu/swift" --scratch-path "$build/registry" motu-ios-registry \
   "${modules[@]}" --targets-from "$build/targets.txt" --out "$here/../ios/Generated/Registry.generated.swift" >&2
 
 say "building the lagoon host on ${MOTU_OPENSWIFTUI:-the fork, linux/text branch}"
-# shellcheck source=../../../../swift/linux-renderer/engine-env.sh
-source "$repo/swift/linux-renderer/engine-env.sh"
+# shellcheck source=../../../../engine-env.sh
+source "$repo/engine-env.sh"
 motu_engine_changed "$here" "$build/host"
 swift build --package-path "$here" --scratch-path "$build/host" --product motu-lagoon-linux \
   -c "$config" "${testable[@]}" >&2

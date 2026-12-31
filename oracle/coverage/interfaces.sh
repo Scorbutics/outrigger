@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # interfaces.sh <framework…>: each one's public interface as the pinned SDK gives it, into $RUNNER_TEMP/sdk-frameworks
-# (an artifact, never committed: swift/linux-renderer/stubs/generate.mjs reads it). Run on a macOS runner.
+# (an artifact, never committed: stubs/generate.mjs reads it). Run on a macOS runner.
 set -eu
 sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
 target="arm64-apple-ios$(xcrun --sdk iphonesimulator --show-sdk-version)-simulator"

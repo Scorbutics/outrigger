@@ -3,7 +3,7 @@
 // SettleKit sources), drawn by OpenSwiftUI instead of the iOS Simulator. Nothing of the app is copied:
 // Sources/SettleKit and the registry are links to the app's sources and to motu/ios/Generated.
 //
-// Built by run-renderer.sh, which sets the engine's build settings (swift/linux-renderer/engine-env.sh).
+// Built by run-renderer.sh, which sets the engine's build settings (engine-env.sh).
 import PackageDescription
 
 // On iOS, Foundation brings Observation: an app file importing Foundation alone may use @Observable
@@ -11,14 +11,14 @@ import PackageDescription
 // what Linux's Foundation lacks (ListFormatter: the engine's AppleAdditions). So the app's files import both
 // implicitly, as they get them from Foundation on iOS.
 let foundationBringsObservation: [SwiftSetting] = [.unsafeFlags(["-Xfrontend", "-import-module", "-Xfrontend", "Observation", "-Xfrontend", "-import-module", "-Xfrontend", "AppleAdditions"])]
-// `import Combine` is the engine's Combine, whose module is MotuCombine (swift/linux-renderer/Package.swift
+// `import Combine` is the engine's Combine, whose module is MotuCombine (Package.swift
 // says why).
 let combineByAlias: [SwiftSetting] = [.unsafeFlags(["-module-alias", "Combine=MotuCombine"])]
 
 let package = Package(
     name: "SettleLagoonLinux",
     dependencies: [
-        .package(path: "../../../../swift/linux-renderer"),
+        .package(name: "linux-renderer", path: "../../../.."),
         .package(path: "../.."),
     ],
     targets: [

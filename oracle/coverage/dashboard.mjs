@@ -38,7 +38,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
 const argv = process.argv.slice(2);
 const repoAt = argv.indexOf('--repo');
-const repo = repoAt >= 0 ? argv[repoAt + 1] : 'Scorbutics/motu';
+const repo = repoAt >= 0 ? argv[repoAt + 1] : 'Scorbutics/outrigger';
 const asJson = argv.includes('--json');
 const valueOf = (flag) => (argv.indexOf(flag) >= 0 ? argv[argv.indexOf(flag) + 1] : null);
 const flagged = new Set(['--repo', '--oracle', '--local'].map((f) => argv.indexOf(f) + 1).filter((i) => i > 0));
@@ -140,8 +140,8 @@ for (const e of Object.keys(EXAMPLES)) {
 const swiftEnv = { ...process.env, PATH: `${process.env.SWIFT_TOOLCHAIN ?? '/mnt/dev/toolchains/swift-6.3.3-RELEASE-ubuntu24.04/usr/bin'}:${process.env.PATH}` };
 let tool;
 try {
-  execFileSync('swift', ['build', '-c', 'release', '--package-path', join(root, 'swift/linux-renderer/stubs/tool')], { env: swiftEnv, stdio: 'ignore' });
-  tool = join(execFileSync('swift', ['build', '-c', 'release', '--package-path', join(root, 'swift/linux-renderer/stubs/tool'), '--show-bin-path'], { env: swiftEnv }).toString().trim(), 'swiftui-coverage');
+  execFileSync('swift', ['build', '-c', 'release', '--package-path', join(root, 'stubs/tool')], { env: swiftEnv, stdio: 'ignore' });
+  tool = join(execFileSync('swift', ['build', '-c', 'release', '--package-path', join(root, 'stubs/tool'), '--show-bin-path'], { env: swiftEnv }).toString().trim(), 'swiftui-coverage');
 } catch { fail('could not build swiftui-coverage'); }
 const interfaces = readdirSync(join(runDir, 'sdk-interfaces')).filter((f) => f.endsWith('.swiftinterface')).map((f) => join(runDir, 'sdk-interfaces', f));
 if (!interfaces.length) fail(`run ${runId} has no .swiftinterface in sdk-interfaces`);
@@ -236,7 +236,7 @@ const top = inventory.map((s) => ({ id: s.id, uses: weightOf(s.id), covered: cov
 
 const result = {
   run: localDir ? `local recordings ${localDir}` : `https://github.com/${repo}/actions/runs/${runId}`,
-  oracle: `https://github.com/${repo}/actions/runs/${oracleRun}`,
+  oracle: `https://github.com/${bundle.run === Number(oracleRun) ? bundle.repo : repo}/actions/runs/${oracleRun}`,
   pin,
   symbols: { covered: covered.size, exercised: exercised.size, total: inventory.length, pct: pct(covered.size, inventory.length) },
   usageWeighted: { pct: pct(coveredWeight, totalWeight), coveredUses: coveredWeight, totalUses: totalWeight, apps: weights.apps.length },
