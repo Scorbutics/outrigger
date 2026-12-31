@@ -12,7 +12,7 @@ enum Device {
     private static let profile: [String: Any]? = {
         guard let name = ProcessInfo.processInfo.environment["MOTU_DEVICE"], !name.isEmpty, name != "iphone" else { return nil }
         let path = ProcessInfo.processInfo.environment["MOTU_DEVICES"]
-            ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../oracle/devices.json").path
+            ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../oracle/devices.json").path
         guard let data = FileManager.default.contents(atPath: path),
               let all = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let devices = all["devices"] as? [String: Any], let profile = devices[name] as? [String: Any] else {
