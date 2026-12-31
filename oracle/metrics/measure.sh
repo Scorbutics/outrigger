@@ -14,6 +14,7 @@ xcrun -sdk iphonesimulator swiftc -O -target "$arch-apple-ios17.0-simulator" "$h
 status=0
 run() { xcrun simctl spawn "$device" "$out/Measure" "$@" 2> "$out/$1.log" || { echo "::error::$1 was not measured"; tail -20 "$out/$1.log"; status=1; }; }
 run text "$out/text.json"
+run widths "$out/widths.json"
 run symbols "$out/names.txt" "$out/symbols.json"
 run large "$out/names.txt" "$out/large.json"
 run sheet "$out/names.txt" "$out"

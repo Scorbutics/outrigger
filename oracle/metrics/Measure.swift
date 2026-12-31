@@ -3,6 +3,7 @@
 // outline is read.
 //
 //   Measure text <out.json>      advances by size, weight and design; line metrics; text styles by content size
+//   Measure widths <out.json>    ASCII's advances in the narrow and wide system fonts (`Font.width`), by weight and size
 //   Measure symbols <names> <out.json>   each symbol's image: its size, alignment rect, baseline and ink, by weight and scale
 //   Measure swiftui <names> <out.json>   what SwiftUI makes of both: lines of text by style, images by scale
 //   Measure large <names> <out.json>     each symbol at 170 points, by weight and scale (what 17 rounds to a pixel), and
@@ -99,6 +100,17 @@ func text(_ out: String) {
         byStyle[name] = sizes
     }
     write(["characters": characters, "fonts": fonts, "pairs": pairs, "digits": digits, "styles": byStyle], out)
+}
+
+func widths(_ out: String) {
+    let ascii = (0x20 ... 0x7E).map { String(UnicodeScalar(UInt8($0))) }
+    let named: [(String, UIFont.Width)] = [("compressed", .compressed), ("condensed", .condensed), ("standard", .standard), ("expanded", .expanded)]
+    var fonts: [[String: Any]] = []
+    for (name, wide) in named { for (weight, w) in weights { for size in [10, 13, 17, 20, 24, 28, 40, 66] {
+        let font = UIFont.systemFont(ofSize: CGFloat(size), weight: w, width: wide)
+        fonts.append(["width": name, "weight": weight, "size": size, "lines": lines(font), "advances": ascii.map { r(width($0, font)) }])
+    } } }
+    write(["characters": ascii, "values": Dictionary(uniqueKeysWithValues: named.map { ($0.0, r($0.1.rawValue)) }), "fonts": fonts], out)
 }
 
 let scales: [(String, UIImage.SymbolScale, Image.Scale)] = [("small", .small, .small), ("medium", .medium, .medium), ("large", .large, .large)]
@@ -200,6 +212,7 @@ func large(_ list: [String], _ out: String) {
 switch args[1] {
 case "large": large(names(args[2]), args[3])
 case "text": text(args[2])
+case "widths": widths(args[2])
 case "symbols": symbols(names(args[2]), args[3])
 case "swiftui": MainActor.assumeIsolated { swiftui(names(args[2]), args[3]) }
 case "sheet": MainActor.assumeIsolated { sheet(names(args[2]), args[3]) }
