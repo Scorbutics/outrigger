@@ -3,3 +3,8 @@ import AppleAdditions
 import Foundation
 extension GKError: NSErrorBridged {}
 extension GKGameSessionError: NSErrorBridged {}
+
+// Asked by two of the protocols GKLocalPlayerListener joins: this one stands for both, optional in Objective-C.
+extension GKInviteEventListener where Self: GKTurnBasedEventListener {
+    public func player(_ player: GKPlayer, didRequestMatchWithPlayers playerIDsToInvite: [String]) {}
+}

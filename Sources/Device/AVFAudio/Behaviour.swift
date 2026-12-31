@@ -20,6 +20,13 @@ enum Behaviour {
             return session
         case "AVFAudio.AVAudioSession.recordPermission":
             return recordPermission
+        case "AVFAudio.AVAudioApplication.shared":
+            return AVAudioApplication()
+        case "AVFAudio.AVAudioApplication.recordPermission":
+            // iOS 17's name for the same permission.
+            return recordPermission == .granted ? AVAudioApplication.recordPermission.granted : recordPermission == .denied ? .denied : .undetermined
+        case "AVFAudio.AVAudioApplication.requestRecordPermission()":
+            return recordPermission == .granted
         case "AVFAudio.AVAudioSession.category":
             // Before any setCategory: soloAmbient, AVAudioSession's documented default.
             return AVAudioSession.Category.soloAmbient
@@ -42,7 +49,7 @@ enum Behaviour {
 
     static func call(_ symbol: String, _ arguments: [Any]) {
         switch symbol {
-        case "AVFAudio.AVAudioSession.requestRecordPermission(_:)":
+        case "AVFAudio.AVAudioSession.requestRecordPermission(_:)", "AVFAudio.AVAudioApplication.requestRecordPermission(completionHandler:)":
             // Asked once decided, iOS answers at once; undecided, the system's dialog asks the person,
             // which a knob stands for: no answer until it is set.
             let answer = recordPermission

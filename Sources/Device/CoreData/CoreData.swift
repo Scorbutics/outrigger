@@ -43,9 +43,17 @@ open class NSManagedObject: NSObject, NSFetchRequestResult, ObservableObject {
         if let context { context.insert(self) }
     }
 
-    /// NSObject's, which every class of Objective-C has: an object of no context. A class of no loaded model stops the
-    /// app, as it does on iOS once the object is used.
-    public required convenience override init() { self.init(entity: Self.entity(), insertInto: nil) }
+    /// NSObject's, which every class of Objective-C has: an object of no context. One made before the
+    /// model is loaded has no attributes: iOS says so in the log, and goes on.
+    public required convenience override init() {
+        let known = NSManagedObjectModel.loaded.lazy.compactMap { $0.entity(for: Self.self) }.first
+        let entity = known ?? NSEntityDescription()
+        if known == nil {
+            entity.name = String(describing: Self.self)
+            FileHandle.standardError.write(Data("CoreData: error: no loaded model has an entity for \(Self.self); this object has no attributes\n".utf8))
+        }
+        self.init(entity: entity, insertInto: nil)
+    }
 
     /// An object of this class's entity in the context's model, inserted into the context.
     public required convenience init(context: NSManagedObjectContext) {

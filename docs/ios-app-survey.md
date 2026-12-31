@@ -1868,9 +1868,9 @@ What stops the 11: a name of an Apple framework that is missing (`localizedStand
 
 **The 20 to set beside iOS** are the first that open in the order above, without those that show a live server (trip-ios, FullstackTodoApp, CryptoExchange, nanotool, mars-weather-app, TuneOn_Radio, Plated-app), a live map that needs a Mac beside it (SimulateLocation) or never stop moving (DuckChase), and without swiftpm-UI, a copy of the Scrumdinger the held-out set keeps. Their tasks were tried here before iOS was seen: 19 can be done, onlybirds shows no button to add a bird.
 
-**Beside iOS** (ios-apps run 52976059018). iOS could show 16 of the 20. SpendWise and HydroLog need Xcode 26 (Swift's default isolation; an icon for iOS 26), and saltmarsh-isles cannot be built for iOS at all: it links Sparkle, a Mac library. A Mac says so, so those three leave the compile score too: **55 of 66 (83 %)**. X2048 builds, and the recorder stopped there, on finding the app of its tests beside it: a fault of ours, mended, to record again.
+**Beside iOS** (ios-apps run 52976059018). iOS could show 17 of the 20. SpendWise and HydroLog need Xcode 26 (Swift's default isolation; an icon for iOS 26), and saltmarsh-isles cannot be built for iOS at all: it links Sparkle, a Mac library. A Mac says so, so those three leave the compile score too: **55 of 66 (83 %)**. X2048 was recorded after the others (run 52988712483): the recorder had stopped at it, on finding the app of its tests beside it.
 
-**The bar: 10 of 16 (63 %)**, against 53 % in the ninth batch and 70 % at the finish line. All unseen batches together: 60 of 105 (57 %). Every tap is answered within 0.7 s.
+**The bar: 11 of 17 (65 %)**, against 53 % in the ninth batch and 70 % at the finish line. All unseen batches together: 61 of 106 (58 %). Every tap is answered within 0.8 s.
 
 | App | Within 4 points | Meets the bar | Why not, or what differs |
 | --- | --- | --- | --- |
@@ -1882,6 +1882,7 @@ What stops the 11: a name of an Apple framework that is missing (`localizedStand
 | TinyMoonMobile | 24/24 | yes | the numbers follow the time of day |
 | jotty | 30/30 | yes | iOS's serif face is a plain one here; a segmented picker shows its labels' symbols too |
 | LINE-Friends gift card | 16/17 | yes | a tap on a switch's words turns it here, not on iOS, so its form is not compared |
+| X2048 | its board and score | yes | its tiles are random; compared by eye |
 | ContactSearch | 4/4 | yes | the page for a refusal only: iOS's sample contacts are not here |
 | SwiftUI-WidgetKit-Gradient-Issue | the gradient | yes | nothing on it but a gradient |
 | WildLifeDemo-SwiftUI | 40/40 | no | dark on iOS, by its project's settings; light here |
@@ -1891,4 +1892,7 @@ What stops the 11: a name of an Apple framework that is missing (`localizedStand
 | RecipesApp | 11/18 | no | each row of the ingredients is 1.3 points too tall |
 | RestartApp | 7/9 | no | another symbol for `arrow.left.and.right.circle` |
 
-What weighs on it: ContactSearch and the gradient are thin apps, met for little. Without the two it is 8 of 14 (57 %).
+What weighs on it: ContactSearch and the gradient are thin apps, met for little. Without the two it is 9 of 15 (60 %).
+
+**After the score, mended**: four of the six that stopped at launch open (all but FancyKat, which wants its key, and NotizenApp, whose project names its model by a path of its author's own Mac), and three more compile (NoteMind, SwiftUI-SnacksShop, iUnus). An alert is made only when it is to be shown; a file type is one of the 140 Apple documents,
+with its names and what it conforms to (each was equal to every other before); a descriptor of a text sorts as the Files app does, as iOS's does unless told otherwise; iOS 17's microphone permission; a Core Data object made before its model is loaded. These do not change the score above.

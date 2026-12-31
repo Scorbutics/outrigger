@@ -11,7 +11,7 @@
     ] },
     { "name": "Combine", "kind": "C", "apps": 19, "equivalent": "OpenCombine" },
     { "name": "WidgetKit", "swiftUI": true, "kind": "B", "apps": 12 },
-    { "name": "UniformTypeIdentifiers", "kind": "C", "apps": 12 },
+    { "name": "UniformTypeIdentifiers", "hand": true, "kind": "C", "apps": 12 },
     { "name": "UserNotifications", "kind": "B", "apps": 11 },
     { "name": "CoreGraphics", "kind": "C", "apps": 10, "equivalent": "OpenCoreGraphics" },
     { "name": "AppIntents", "hand": true, "kind": "B", "apps": 10 },
