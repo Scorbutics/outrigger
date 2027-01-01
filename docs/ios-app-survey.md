@@ -2044,3 +2044,31 @@ initialiser (NetworkSpectatorExample).
 that need the hardware (pico-cam, SwiftUISpeechDemo, MySwiftCompass), and without MyTask, whose dates end in 2024, so that it stops on iOS too when a task is added. They are:
 ios-armenian-keyboard, ColorHub, DuolingoDragDrop, AuthenticationFaceIdTouchIdSwiftUI, GalleryApp, Shaadify, Sismanoglou, SwiftUI-ChatKit, LionSpell, AnalogTimer, WorkCalendarManager, SwiftUISVG, MyToDos, RockPaperScissorsApp, SwiftUIClock, AppleTVRemote, animetcircle, AppStoreButton, Guess-the-Animal, Jou. Seen here before iOS was: SwiftUISVG
 shows nothing, its web view's file is not drawn.
+
+**Beside iOS** (ios-apps run 53117319492). iOS could show 19 of the 20: LionSpell does not build there, for a `README.md` its project copies and the repository does not have, so it leaves the compile score too, as such apps do: **63 of 75 (84 %)**. The tenth to the thirteenth batch together: 230 of 287 (80 %).
+
+**The bar: 13 of 19 (68 %)**, against 58 %, 44 % and 65 % in the three batches before, and 70 % at the finish line. All unseen batches together: 93 of 162 (57 %). Every tap of these 19 is answered within 0.6 s.
+
+| App | Within 4 points | Meets the bar | Why not, or what differs |
+| --- | --- | --- | --- |
+| ios-armenian-keyboard | 43/43 | yes | one symbol is another |
+| ColorHub | 6/8 | yes | the two are a relationship's order, which SwiftData does not keep on iOS |
+| AuthenticationFaceIdTouchIdSwiftUI | 4/4 | yes | the phone has no face enrolled: the tap does nothing on both sides |
+| GalleryApp | 12/12 | yes | |
+| SwiftUI-ChatKit | 75/75 | yes | |
+| AnalogTimer | 65/66 | yes | the one is the sheet's grabber, read with its room; iOS asks first whether it may send notifications |
+| MyToDos | 9/9 | yes | one symbol is another |
+| SwiftUIClock | 4/6 | yes | the two are the hands, at another time |
+| AppleTVRemote | none to pair | yes | by eye |
+| animetcircle | none to pair | yes | by eye; it moves, and the two sides are not at the same moment |
+| AppStoreButton | 1/1 | yes | the two sides are not at the same moment; here too it ends at "OPEN" |
+| Guess-the-Animal | 8/11 | yes | the three are its random question |
+| Jou | 51/51 | yes | a toolbar's "Cancel" of the destructive role is red here, in the tint on iOS |
+| DuolingoDragDrop | 8/14 | no | the six are its random order; a word carried to its place does not stay there. iOS was not seen doing it: the finger of its recording was not held long enough |
+| Shaadify | 4/9 | no | the title is the outer one of two, the inner one on iOS |
+| Sismanoglou | 10/46 | no | pages wider than the screen are not laid out as on iOS: 25 points too low, a list cut at both sides |
+| WorkCalendarManager | 24/24 | no | "Add work" stops it: our EventKit has no default calendar. On iOS it stopped there as well, as its recording refuses the calendar; with it allowed it goes on |
+| SwiftUISVG | none to pair | no | a file shown by a web view is missing |
+| RockPaperScissorsApp | 0/37 | no | two symbols are missing, and the page is 11 points lower at the top for it |
+
+What weighs on it: AuthenticationFaceIdTouchIdSwiftUI, SwiftUIClock, AppleTVRemote and animetcircle are met for little. Without them it is 9 of 15 (60 %). What was played here is the untouched engine for all 19.
