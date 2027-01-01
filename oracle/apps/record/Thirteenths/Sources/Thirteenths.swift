@@ -21,6 +21,10 @@ struct Pages: View {
             case 7: Tabs()
             case 8: NavigationStack { VStack { Tabs().navigationTitle("Title").navigationBarTitleDisplayMode(.inline) } }
             case 9: Carried()
+            case 10: Across(kind: 0)
+            case 11: Across(kind: 1)
+            case 12: Across(kind: 2)
+            case 13: NavigationStack { Across(kind: 1).navigationTitle("Title").navigationBarTitleDisplayMode(.inline) }
             default: NavigationStack { Text("Bar").toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .destructive) {} }
                 ToolbarItem(placement: .confirmationAction) { Button("Done") {} }
@@ -28,7 +32,8 @@ struct Pages: View {
             } }.tint(.purple)
             }
         }
-        .overlay(alignment: .topTrailing) { Button("Next") { page += 1 }.font(.caption2).offset(x: -6, y: -16) }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .bottomTrailing) { Button("Next") { page += 1 }.font(.caption2).offset(x: -6, y: 20) }
     }
 }
 
@@ -53,6 +58,20 @@ struct Tabs: View {
                 .tabItem { Image(systemName: "gear"); Text("Nested") }
             ScrollView(.horizontal) { HStack { Color.green.frame(width: 620); Text("End") } }
                 .tabItem { Image(systemName: "heart"); Text("Across") }
+        }
+    }
+}
+
+/// What is scrolled sideways, and the safe area above and below it.
+struct Across: View {
+    var kind: Int
+    var body: some View {
+        ScrollView(.horizontal) {
+            switch kind {
+            case 0: HStack { Color.green.frame(width: 300); Text("End") }.background(.yellow)
+            case 1: HStack { Color.green.frame(width: 300); Text("End") }.ignoresSafeArea()
+            default: HStack { ForEach(0 ..< 4) { Text("Card \($0)").frame(width: 200, height: 300).background(.yellow) } }
+            }
         }
     }
 }
