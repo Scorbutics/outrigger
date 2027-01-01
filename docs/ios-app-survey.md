@@ -1982,3 +1982,32 @@ What stops the 16: a library that is not Swift or is for iOS alone (CocoaLumberj
 GithubRepositoriesSwiftUI, ios-hkn, Swift.Stanford-iOS.Development, ServerMonit0r, OpenWeather, SocialApp, ChatGPTWebViewSwiftUI), without SwiftUILifeCycleApp, which is Xcode's empty template, without ImageViewerSwiftUI, which opens the files of the device. They are:
 AIViewScope, CheckSplit, SnakeGameApp, MuseumGuide, SwiftUICRDTGSet, Raw-Beat, MountainExplorer, SwiftDataDemo, Screens, Portefeuille, Clock-SwiftUI, dots-ios, SwiftUI-Professional-Network, flight-ui-ios, QuickTodo, vizia's iOS, IconsMaker, StateObjectObservedObject, CalculateFV, FutureFlow. Tried here before iOS was seen: IconsMaker stops when
 its pictures are made, and the museum's server answers 410 for an artist's page.
+
+**Beside iOS** (ios-apps runs 53080463807 and, for QuickTodo and CalculateFV, 53091826126). iOS could show 19 of the 20: flight-ui-ios is for the iPad alone, which the sift took for an iPhone's, so it leaves the compile score too, as the Mac apps do:
+**55 of 71 (77 %)**. The tenth, eleventh and twelfth batch together: 167 of 212 (79 %).
+
+**The bar: 11 of 19 (58 %)**, against 44 % in the eleventh batch, 65 % in the tenth and 70 % at the finish line. All unseen batches together: 80 of 143 (56 %). Every tap of these 19 is answered within 0.6 s, IconsMaker's aside, which stops.
+
+| App | Within 4 points | Meets the bar | Why not, or what differs |
+| --- | --- | --- | --- |
+| AIViewScope | 145/145 | yes | one symbol is another |
+| SnakeGameApp | 3/3 | yes | the game runs on while it is played: the two sides are not at the same moment |
+| MuseumGuide | 7/7 | yes | its server answers 410 on both sides; the words of the error differ a little |
+| SwiftUICRDTGSet | 20/31 | yes | the eleven are a set's order, random on iOS |
+| Raw-Beat | 6/7 | yes | the one is the room a sheet's grabber is read with; a word in the serif face is in the sans here |
+| MountainExplorer | 51/54 | yes | the three are a random order |
+| Screens | 11/11 | yes | |
+| Clock-SwiftUI | none to pair | yes | by eye |
+| QuickTodo | 26/29 | yes | the three are circles that move; iOS asks first whether it may send notifications, and writes "1 task", not "1 tasks"; one symbol is another |
+| StateObjectObservedObject | 24/24 | yes | |
+| FutureFlow | 12/12 | yes | |
+| CheckSplit | 49/69 | no | a long menu opens 20 points too high and 35 too far left |
+| SwiftDataDemo | 4/12 | no | a page with an empty list beside its texts has them in the middle, at the top on iOS; its rows are 8 points too far left |
+| Portefeuille | 12/16 | no | it is in Persian on iOS, in English here; its close button is on the other side; four pictures are missing or another |
+| dots-ios | 46/50 | no | the button that clears a field is missing |
+| SwiftUI-Professional-Network | 14/14 | no | its Lottie pictures are missing |
+| vizia's iOS | 3/15 | no | the dots of its pages are white on white; the twelve are read turned on iOS and look the same |
+| IconsMaker | 1/1 | no | it stops when it makes its pictures |
+| CalculateFV | 74/74 | no | iOS reads its table where we have it, and shows it 12 points lower, in both runs; the picture is what a person sees |
+
+What weighs on it: Clock-SwiftUI, SnakeGameApp and MuseumGuide are met for little. Without them it is 8 of 16 (50 %). The steps of QuickTodo were asked again by where they are, as the first tap by name fell beside its button on iOS; what was played here is the same untouched engine for all 19.
