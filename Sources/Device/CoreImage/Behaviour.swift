@@ -61,7 +61,10 @@ struct Recipe {
 }
 
 enum Behaviour {
-    static func call(_ symbol: String, _ arguments: [Any]) {}
+    static func call(_ symbol: String, _ arguments: [Any]) {
+        guard symbol == "CoreImage.CIFilter.init(name:parameters:)", let filter = arguments.first as? CIFilter, let given = arguments.last as? [String: Any] else { return }
+        for (key, value) in given { filter.setValue(value, forKey: key) }
+    }
 
     static func value(_ symbol: String, _ arguments: [Any]) -> Any? {
         switch symbol {

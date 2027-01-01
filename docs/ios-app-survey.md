@@ -1955,3 +1955,7 @@ My-Secure-App, Emoji Quote, not-now, TripsCalendar. Tried here before iOS was se
 What weighs on it: DragAndDrop, SwiftUI-Foundation-Series and Cards are met for little, being thin or doing no more on iOS. Without them it is 5 of 15 (33 %). Two batches of 17 and 18 differ this much by chance alone in part; the figure over all of them, 56 %, is the one to go by.
 
 Two steps of the first pass on Linux were typed wrong by our own script (Return, in To-DoList and Mailer), and My-Secure-App was not waited for; the three were done again with the same steps and the same engine, before anything was mended.
+
+**Mended since (2027-01-01).** Seen and worked on, so they count for nothing in the figures above: 8 of the 10 that missed the bar meet it now, each pair of theirs within 1.5 points (QRWidget's list aside, whose order is random on iOS). Two do not:
+Emoji Quote (21 of 24: a shrunk text breaks a line earlier than iOS) and not-now (33 of 46: as its sheet opens iOS does not scroll it yet, under the keyboard's first lesson; afterwards the two are the same). What was asked of iOS for it: Elevenths (run 53055075686) and Edges (run 53058942288).
+The fault that matters beyond these ten: a change announced to two views could be lost when another came just before it, one run in two, so that My-Secure-App's page after the login did not come at all. On the 18 recorded for the score above it came, and the fault was seen only while mending.

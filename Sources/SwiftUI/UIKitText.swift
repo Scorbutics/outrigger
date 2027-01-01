@@ -18,6 +18,7 @@ private struct UIKitEdited<Content: View>: View {
             Binding(get: { UIKitResponding.text(of: view) }, set: { UIKitResponding.typed($0, in: view) }),
             Binding(get: { UIKitResponding.first === view }, set: { _ = $0 ? view.becomeFirstResponder() : view.resignFirstResponder() })
         )
+        .environment(\._headlessEditingAsked, UIKitResponding.first === view ? UIKitResponding.asked : nil)
         .onSubmit { UIKitResponding.submitted(view) }
         .onAppear {
             UIKitResponding.onChange(of: view) { changes += 1 }
@@ -118,6 +119,12 @@ struct UIKitTextView: View {
     let view: UITextView
     let updates: Int
 
+    /// The system's own until the app says another, or none (SwiftUINotes, whose white one is multiplied by blue: ios-apps run
+    /// 53045986155).
+    private var background: UIColor? {
+        view._stubValues.stored("UIView.backgroundColor") == nil ? .systemBackground : view.backgroundColor
+    }
+
     var body: some View {
         let insets = view.textContainerInset, padding = view.textContainer.lineFragmentPadding
         UIKitEdited(view: view) { text, isEditing in
@@ -135,7 +142,7 @@ struct UIKitTextView: View {
         }
         .padding(EdgeInsets(top: insets.top, leading: insets.left + padding, bottom: insets.bottom, trailing: insets.right + padding))
         .frame(maxWidth: .infinity, maxHeight: view.isScrollEnabled ? .infinity : nil, alignment: .topLeading)
-        .background { if let color = view.backgroundColor { Color(uiColor: color) } }
+        .background { if let color = background { Color(uiColor: color) } }
         .clipped()
     }
 }

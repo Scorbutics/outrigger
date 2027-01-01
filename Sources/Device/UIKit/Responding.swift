@@ -10,6 +10,9 @@ import Foundation
 public enum UIKitResponding {
     private static var held = Weak<UIResponder>(nil)
 
+    /// When the first responder was asked to be it.
+    public private(set) static var asked: Date?
+
     /// The first responder.
     public static var first: UIResponder? { held.object }
 
@@ -36,6 +39,7 @@ public enum UIKitResponding {
         guard allowed else { return false }
         if let last = first, !resign(last) { return false }
         held = Weak(responder)
+        asked = Date()
         switch responder {
         case let field as UITextField:
             field.delegate?.textFieldDidBeginEditing(field)
@@ -171,7 +175,7 @@ public enum UIKitResponding {
                 guard (a[1] as? Selector)?.description.hasPrefix("resignFirstResponder") == true else { return nil }
                 endEditing()
                 return first.map(resign) ?? true
-            case "UITextView.isEditable", "UITextView.isSelectable", "UISearchBar.isEnabled", "UIControl.isEnabled": return true
+            case "UITextView.isEditable", "UITextView.isSelectable", "UIScrollView.isScrollEnabled", "UISearchBar.isEnabled", "UIControl.isEnabled": return true
             case "UITextView.textContainerInset": return UIEdgeInsets(top: 8, left: 0, bottom: 8, right: 0)
             case "UITextView.text": return "" as String?
             default: return nil
