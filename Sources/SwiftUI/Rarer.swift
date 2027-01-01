@@ -155,6 +155,39 @@ public struct Table<Value: Identifiable>: View {
     nonisolated private init(_ rows: [Value], _ columns: [_TableColumn<Value>], _ selection: Binding<Set<Value.ID>>?) { self.rows = rows; self.columns = columns; self.selection = selection }
 }
 
+/// How the columns are ordered and which are shown, as a person set them: nobody can here, and an iPhone shows the first.
+public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Sendable, Codable {
+    private var shown: [String: Visibility.Kept] = [:]
+    public init() {}
+    public subscript(visibility id: String) -> Visibility {
+        get { shown[id]?.visibility ?? .automatic }
+        set { shown[id] = Visibility.Kept(newValue) }
+    }
+    public mutating func resetOrder() {}
+}
+extension Visibility {
+    enum Kept: String, Codable, Sendable { case automatic, visible, hidden
+        init(_ v: Visibility) { self = v == .visible ? .visible : v == .hidden ? .hidden : .automatic }
+        var visibility: Visibility { self == .visible ? .visible : self == .hidden ? .hidden : .automatic }
+    }
+}
+public struct TableColumnCustomizationBehavior: OptionSet, Sendable {
+    public let rawValue: Int
+    public init(rawValue: Int) { self.rawValue = rawValue }
+    public static let reorder = Self(rawValue: 1), resize = Self(rawValue: 2), visibility = Self(rawValue: 4), all: Self = [.reorder, .resize, .visibility]
+}
+extension TableColumnContent {
+    nonisolated public func customizationID(_ id: String) -> Self { self }
+    nonisolated public func disabledCustomizationBehavior(_ behavior: TableColumnCustomizationBehavior = .all) -> Self { self }
+    nonisolated public func defaultVisibility(_ visibility: Visibility) -> Self { self }
+}
+extension Table {
+    nonisolated public init<Data: RandomAccessCollection, C: TableColumnContent>(_ data: Data, selection: Binding<Set<Value.ID>>, columnCustomization: Binding<TableColumnCustomization<Value>>, @TableColumnBuilder<Value, Never> columns: () -> C) where Data.Element == Value, C.TableRowValue == Value { self.init(data, selection: selection, columns: columns) }
+    nonisolated public init<Data: RandomAccessCollection, C: TableColumnContent, Sort: SortComparator>(_ data: Data, selection: Binding<Set<Value.ID>>, sortOrder: Binding<[Sort]>, columnCustomization: Binding<TableColumnCustomization<Value>>, @TableColumnBuilder<Value, Sort> columns: () -> C) where Data.Element == Value, C.TableRowValue == Value, Sort.Compared == Value { self.init(data, selection: selection, sortOrder: sortOrder, columns: columns) }
+    nonisolated public init<Data: RandomAccessCollection, C: TableColumnContent, Sort: SortComparator>(_ data: Data, sortOrder: Binding<[Sort]>, columnCustomization: Binding<TableColumnCustomization<Value>>, @TableColumnBuilder<Value, Sort> columns: () -> C) where Data.Element == Value, C.TableRowValue == Value, Sort.Compared == Value { self.init(data, sortOrder: sortOrder, columns: columns) }
+    nonisolated public init<Data: RandomAccessCollection, C: TableColumnContent>(_ data: Data, columnCustomization: Binding<TableColumnCustomization<Value>>, @TableColumnBuilder<Value, Never> columns: () -> C) where Data.Element == Value, C.TableRowValue == Value { self.init(data, columns: columns) }
+}
+
 /// A row the app names itself, or several.
 @MainActor @preconcurrency public protocol TableRowContent<TableRowValue> {
     associatedtype TableRowValue: Identifiable = TableRowBody.TableRowValue

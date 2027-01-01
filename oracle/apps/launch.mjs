@@ -51,6 +51,7 @@ async function build(appsDir, work, apps, page = false) {
   const renderer = repo, host = join(repo, 'examples/ios-samples/motu/linux/.build/host/debug');
   const products = new Set([...readFileSync(join(renderer, 'Package.swift'), 'utf8').matchAll(/(?:name: |^for \(name.*|\(|\), \()"(\w+)"/gm)].flatMap((m) => [...m[0].matchAll(/"(\w+)"/g)].map((x) => x[1])));
   for (const m of ['MotuQuartzCore', 'MotuImageIO']) products.add(m); // named by Package.swift's module()
+  for (const f of readdirSync(join(renderer, 'Standins'))) products.delete(basename(f, '.swift')); // a target for its own tests: an app is built with its own
   const by = { ...aliases, Combine: 'Combine' };
   // The modules an app finds without bringing them: motu's, the toolchain's.
   const swiftc = realpathSync(spawnSync('sh', ['-c', 'command -v swiftc'], { encoding: 'utf8' }).stdout.trim());
@@ -58,6 +59,7 @@ async function build(appsDir, work, apps, page = false) {
   // The browser's Foundation has no networking module of its own (AppleAdditions has it), and no Dispatch.
   // (What motu gives, built already or not: a `#if canImport(EventKit)` holds the first time too.)
   for (const m of products) have.add(m);
+  have.add('Logging'); // swift-log, which the SwiftUI here is built with: a second of the name would hide it
   if (page) { for (const m of ['FoundationNetworking', 'Glibc']) have.delete(m); }
   rmSync(join(work, 'Sources'), { recursive: true, force: true });
   const targets = [], cTargets = new Set(), described = [], entries = [], models = [], hostUses = [], modules = [];

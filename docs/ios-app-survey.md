@@ -2011,3 +2011,12 @@ its pictures are made, and the museum's server answers 410 for an artist's page.
 | CalculateFV | 74/74 | no | iOS reads its table where we have it, and shows it 12 points lower, in both runs; the picture is what a person sees |
 
 What weighs on it: Clock-SwiftUI, SnakeGameApp and MuseumGuide are met for little. Without them it is 8 of 16 (50 %). The steps of QuickTodo were asked again by where they are, as the first tap by name fell beside its button on iOS; what was played here is the same untouched engine for all 19.
+
+**Mended since** (this does not change the score above). Asked of iOS for it: Twelfths (run 53094336233). Of the eight that missed the bar, seven are mended, set beside the same recordings: CheckSplit 67 of 69, SwiftDataDemo 12 of 12, dots-ios 47 of 51,
+Portefeuille 22 of 25 (Persian, its symbols and its close button; its book is still another book), SwiftUI-Professional-Network's Lottie pictures, the dots of vizia's pages and IconsMaker's pictures by eye. CalculateFV is not: its picture is still 12 points off.
+Of those that did not compile, build or open, ten more open: SwiftSDUI, swiftuiVideoPlayer, Goal-Tracker, ImageUpscaleDemo, NC1-WhatsAppClone, PKDex-iOS, VpnChecker, Chat-Application, ru-eating, Writer_public; they are not set beside iOS. Left: AppStore-TCA (a macro), Spark-AI (a server's libraries).
+
+What the mending was, for any app: a layer's animations and the values set by key; JSON's numbers read as `CGFloat`; text written from the right; an app's own symbols whatever drew them; a phone with Face ID that nobody has set up, so that a page behind a lock is answered;
+text fields and page dots as UIKit's `appearance()` says; and a dozen names of Darwin's network, Core Foundation and SwiftUI's tables.
+
+CryptoNews was counted among the left out for its model, which its project names in its author's bin: the 71 above are without it.

@@ -187,13 +187,27 @@ struct UIKitHost: View {
             }
             .onAppear {
                 if edits { isShown = true }
+                else if let view = object as? UIView, view.window == nil {
+                    // In its window, it and those in it are told so: what begins there is drawn.
+                    let window = UIApplication.shared.keyWindow
+                    Self.move(view, to: window) { view._stubValues.set("UIView.window", window) }
+                    if UIKitCanvas.draws(view) { isShown = true }
+                }
                 guard let controller = object as? UIViewController else { return }
                 tabs(of: controller, environment._headlessTabBar) { Self.appeared(controller, true) }
             }
             .onDisappear {
+                if !edits, let view = object as? UIView, view.window != nil { Self.move(view, to: nil) { view._stubValues.set("UIView.window", nil as UIWindow?) } }
                 guard let controller = object as? UIViewController else { return }
                 tabs(of: controller, environment._headlessTabBar) { Self.appeared(controller, false) }
             }
+    }
+
+    private static func move(_ view: UIView, to window: UIWindow?, _ move: () -> Void) {
+        func all(_ view: UIView, _ tell: (UIView) -> Void) { tell(view); for child in view.subviews { all(child, tell) } }
+        all(view) { $0.willMove(toWindow: window) }
+        move()
+        all(view) { $0.didMoveToWindow() }
     }
 
     /// A controller is told that it is on the screen, or no more, and those in it: apps begin there.
@@ -293,7 +307,8 @@ struct UIKitDrawn: View {
             UIKitTextView(view: view, updates: updates).frame(width: fits?.width, height: fits?.height)
         } else if let view = object as? UIView ?? (object as? UIViewController)?.view, UIKitTree.draws(view) {
             // The size it asks for, else the size proposed, as any other view below.
-            let own = view.intrinsicContentSize
+            // A hosting controller's fills what it is offered.
+            let own = view.motuController is any MotuViewHosting ? .zero : view.intrinsicContentSize
             UIKitTree(view: view, updates: updates)
                 .frame(minWidth: 0, maxWidth: fits?.width ?? (own.width > 0 ? own.width : .infinity), minHeight: 0, maxHeight: fits?.height ?? (own.height > 0 ? own.height : .infinity), alignment: .topLeading)
         } else if let fits {

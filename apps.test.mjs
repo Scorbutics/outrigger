@@ -130,3 +130,11 @@ test('the keys the build settings say are in the Info.plist Xcode makes (AfricaW
   assert.doesNotMatch(plist(), /Generation/);
   assert.doesNotMatch(plist({ GENERATE_INFOPLIST_FILE: 'NO' }), /UIUserInterfaceStyle/);
 });
+
+test('a preview ends where its braces do, not where a comment or a text of it says (SwiftUI-Professional-Network)', () => {
+  const source = '#Preview {\n  // :} {\n  Page(title: "}{{")\n}\nstruct After {}\n/* #Preview {\n*/\nlet kept = "#Preview {"\n';
+  const made = linuxSource(source).text;
+  assert.match(made, /struct After \{\}/);
+  assert.match(made, /let kept = "#Preview \{"/);
+  assert.doesNotMatch(made, /Page\(/);
+});

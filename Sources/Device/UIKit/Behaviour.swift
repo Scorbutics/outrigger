@@ -136,8 +136,22 @@ enum Behaviour {
         case "UIKit.NSTextContainer.lineFragmentPadding": return CGFloat(5)
         case "UIKit.UIView.sizeThatFits(_:)":
             guard Thread.isMainThread, let view = arguments.first as? UIView, let offered = Arguments.get(arguments, 1, CGSize.self) else { return nil }
-            return MainActor.assumeIsolated { textSize(of: view, in: offered) }
+            return MainActor.assumeIsolated { UIKitDrawing.hostedSize(view, offered) ?? textSize(of: view, in: offered) }
         case "UIKit.UIView.alpha": return CGFloat(1)
+        // Made of its class's layerClass, the first time it is asked for. WIP: a layer class of the app's own cannot be
+        // made from its name here, and is the framework's one it comes from.
+        case "UIKit.UIView.layer":
+            guard let view = arguments.first as? UIView, view._stubValues.stored("UIView.layer") == nil, Thread.isMainThread else { return nil }
+            return MainActor.assumeIsolated {
+                let layer = (type(of: view).layerClass as? any _StubMakeable.Type)?._stubMake() as? CALayer ?? CALayer()
+                view._stubValues.set("UIView.layer", layer)
+                layer._stubValues.set("CALayer.view", Weak(view))
+                return layer
+            }
+        case "UIKit.UIView.layerClass": return CALayer.self
+        case "UIKit.UIView.window":
+            guard let view = arguments.first as? UIView, Thread.isMainThread else { return nil }
+            return MainActor.assumeIsolated { superview(view)?.window }
         case "UIKit.UIView.superview": return Arguments.get(arguments, 0, UIView.self).flatMap(superview)
         case "UIKit.UIView.bounds":
             return Arguments.get(arguments, 0, UIView.self).flatMap { rect($0, "UIView.frame") }.map { CGRect(origin: .zero, size: $0.size) }

@@ -19,6 +19,9 @@ public struct UIKitCanvas: View {
     let view: UIView
     let updates: Int
 
+    /// How many times its animations came to their end.
+    @State private var ends = 0
+
     /// Whether it may draw something itself: a class of the app's (UIKit's own are drawn by what they
     /// hold), or layers added to its own.
     static func draws(_ view: UIView) -> Bool {
@@ -26,7 +29,18 @@ public struct UIKitCanvas: View {
     }
 
     public var body: some View {
-        let updates = updates
+        // Drawn again as long as a layer's animation moves it.
+        if view.layer.motuHasContent { let _ = UIKitDrawing.prepare(view); let _ = ends
+            TimelineView(.animation(paused: !view.layer.motuIsAnimating)) { frame in
+                canvas(frame.date).onChange(of: view.layer.motuIsAnimating) { if !view.layer.motuIsAnimating { ends += 1 } }
+            }
+        } else {
+            canvas(.distantPast)
+        }
+    }
+
+    private func canvas(_ now: Date) -> some View {
+        let updates = (updates, now)
         return Canvas { context, size in
             _ = updates
             guard size.width > 0, size.height > 0 else { return }
@@ -180,6 +194,21 @@ public struct UIKitCanvas: View {
             return MotuFontMetrics(ascent: m.ascent, descent: m.descent, leading: m.leading, capHeight: m.capHeight, xHeight: face.size * 0.53)
         }
         MotuText.size = { string, proposal in _HeadlessText.size(of: text(string), in: proposal) }
+        UIKitDrawing.start()
+        UIKitDrawing.hostedSize = { view, offered in
+            guard let hosted = (view.motuController as? any MotuViewHosting)?.motuHostedView else { return nil }
+            let renderer = ImageRenderer(content: hosted)
+            var taken = CGSize.zero
+            renderer.proposedSize = ProposedViewSize(width: offered.flatMap { $0.width > 0 && $0.width < 1e6 ? $0.width : nil }, height: offered.flatMap { $0.height > 0 && $0.height < 1e6 ? $0.height : nil })
+            renderer.render { size, _ in taken = size }
+            return taken
+        }
+        UIKitDrawing.hostedPicture = { view, size, scale in
+            guard let hosted = (view.motuController as? any MotuViewHosting)?.motuHostedView else { return nil }
+            let renderer = ImageRenderer(content: hosted.frame(width: size.width, height: size.height))
+            renderer.scale = scale
+            return renderer.uiImage
+        }
         UIKitDrawing.resolve = { color in
             let c = UIKitColors.color(of: color).resolve(in: self.environment)
             return [c.red, c.green, c.blue, c.opacity].map { CGFloat($0) }

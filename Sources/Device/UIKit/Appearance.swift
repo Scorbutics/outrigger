@@ -31,6 +31,21 @@ extension UITabBar {
     }
 }
 
+extension UIPageControl {
+    /// The colours the app gave the dots of every page control: the page's own, and the others'.
+    public static var motuLook: (selected: UIColor?, others: UIColor?) {
+        let values = (Stub.statics.stored("UIPageControl.appearance") as? UIPageControl)?._stubValues
+        return (values?.stored("UIPageControl.currentPageIndicatorTintColor") as? UIColor, values?.stored("UIPageControl.pageIndicatorTintColor") as? UIColor)
+    }
+}
+
+extension UITextField {
+    /// When the app had every text field show its clear button.
+    public static var motuClearMode: UITextField.ViewMode {
+        (Stub.statics.stored("UITextField.appearance") as? UITextField)?._stubValues.stored("UITextField.clearButtonMode") as? UITextField.ViewMode ?? .never
+    }
+}
+
 extension UINavigationBar {
     /// What the app said of every navigation bar, at the scroll edge or with content under it: iOS 15's appearances, which
     /// go before the attributes set on the bar itself. With no scroll edge appearance, that one is the standard one with

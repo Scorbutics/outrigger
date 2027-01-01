@@ -474,6 +474,37 @@ public func CFStringConvertEncodingToIANACharSetName(_ encoding: CFStringEncodin
     return names[encoding].map { NSString(string: $0) }
 }
 
+public let kCFStringEncodingInvalidId: CFStringEncoding = 0xffff_ffff
+/// The encoding of a name the Internet knows it by, whatever its case.
+public func CFStringConvertIANACharSetNameToEncoding(_ name: CFString!) -> CFStringEncoding {
+    let asked = "\(name ?? "")".lowercased()
+    let others: [String: CFStringEncoding] = ["utf8": 0x0800_0100, "latin1": 0x0201, "ascii": 0x0600, "cp1252": 0x0500, "sjis": 0x0A01, "windows-31j": 0x0420, "iso_8859-1": 0x0201]
+    if let other = others[asked] { return other }
+    return ([0x0600, 0x0920, 0x0800_0100, 0x0201, 0x0202, 0x0A01, 0x0420, 0x0100, 0x0500, 0, 0x1000_0100, 0x1400_0100, 0x0c00_0100, 0x1800_0100, 0x1c00_0100, 0x0631, 0x0632, 0x0930, 0x0940, 0x0A03] as [CFStringEncoding])
+        .first { CFStringConvertEncodingToIANACharSetName($0).map { "\($0)" } == asked } ?? kCFStringEncodingInvalidId
+}
+
+/// Which of Core Foundation's types an object is of: what tells a true or false from a number.
+public typealias CFTypeID = UInt
+public func CFBooleanGetTypeID() -> CFTypeID { 21 }
+public func CFNumberGetTypeID() -> CFTypeID { 22 }
+public func CFStringGetTypeID() -> CFTypeID { 7 }
+public func CFArrayGetTypeID() -> CFTypeID { 19 }
+public func CFDictionaryGetTypeID() -> CFTypeID { 18 }
+public func CFDataGetTypeID() -> CFTypeID { 20 }
+public func CFGetTypeID(_ object: AnyObject) -> CFTypeID {
+    switch object {
+    case let n as NSNumber: String(cString: n.objCType) == "c" ? 21 : 22
+    case is NSString: 7
+    case is NSArray: 19
+    case is NSDictionary: 18
+    case is NSData: 20
+    default: 1
+    }
+}
+/// The system's proxies: there are none.
+public func CFNetworkCopySystemProxySettings() -> Unmanaged<CFDictionary>? { .passRetained(NSDictionary()) }
+
 public func CFStringConvertEncodingToNSStringEncoding(_ encoding: CFStringEncoding) -> UInt {
     switch encoding {
     case 0x0600: 1 // ASCII

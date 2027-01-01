@@ -5,11 +5,16 @@ import MotuCoreGraphics
 import Foundation
 
 extension CALayer {
+    /// Draws the view whose layer this is, and says whether there is one (UIKit's).
+    nonisolated(unsafe) public static var motuViewRender: (CALayer, CGContext) -> Bool = { _, _ in false }
+
     /// Whether there is anything in it to draw beyond the view it belongs to.
     public var motuHasContent: Bool { !(sublayers ?? []).isEmpty || borderWidth > 0 || type(of: self) != CALayer.self }
 
     /// Draws it in the context of its superlayer.
-    public func motuRender(in context: CGContext) {
+    public func motuRender(in context: CGContext) { motuShown { motuRenderShown(in: context) } }
+
+    private func motuRenderShown(in context: CGContext) {
         guard !isHidden, opacity > 0 else { return }
         context.saveGState()
         defer { context.restoreGState() }
@@ -28,7 +33,6 @@ extension CALayer {
         let box = bounds
         context.saveGState()
         defer { context.restoreGState() }
-        display()
         let outline = CGPath(roundedRect: box, cornerWidth: min(cornerRadius, box.width / 2), cornerHeight: min(cornerRadius, box.height / 2), transform: nil)
         // A mask that is shapes: only what is inside them is seen.
         if let mask {

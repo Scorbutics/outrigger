@@ -987,6 +987,7 @@ extension CIFilter {
     public class func gaussianBlur() -> any CIFilter & CIGaussianBlur { CIGaussianBlurFilter() }
     public class func boxBlur() -> any CIFilter & CIBoxBlur { CIBoxBlurFilter() }
     public class func discBlur() -> any CIFilter & CIDiscBlur { CIDiscBlurFilter() }
+    public class func median() -> any CIFilter & CIMedianFilter { CIMedianFilterFilter() }
     public class func medianFilter() -> any CIFilter & CIMedianFilter { CIMedianFilterFilter() }
     public class func motionBlur() -> any CIFilter & CIMotionBlur { CIMotionBlurFilter() }
     public class func zoomBlur() -> any CIFilter & CIZoomBlur { CIZoomBlurFilter() }

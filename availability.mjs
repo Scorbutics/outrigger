@@ -25,7 +25,7 @@ const lines = (s) => '\n'.repeat((s.match(/\n/g) ?? []).length);
 const MODIFIER = /^(?:public|private|fileprivate|internal|open|package|static|final|override|mutating|nonmutating|nonisolated|lazy|weak|unowned|indirect|convenience|required|dynamic|consuming|borrowing|optional|prefix|postfix|infix|class(?=\s+(?:func|var|let|subscript)\b))\b(?:\s*\(\s*\w+\s*\))?/;
 
 /** The text with comments' and string literals' characters as spaces, each at its place. */
-function masked(text) {
+export function masked(text) {
   let out = '', i = 0;
   const blank = (stop) => { out += text.slice(i, stop).replace(/[^\n]/g, ' '); i = stop; };
   while (i < text.length) {

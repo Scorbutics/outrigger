@@ -49,6 +49,18 @@ public struct MotuIsland {
                                  titleFont: look.titleFont.map { Font($0) }, largeTitleFont: look.largeTitleFont.map { Font($0) },
                                  background: look.background.map { Color(uiColor: $0) })
                 }
+                _HeadlessPageControl.look = {
+                    let look = UIPageControl.motuLook
+                    return (look.selected.map { Color(uiColor: $0) }, look.others.map { Color(uiColor: $0) })
+                }
+                _HeadlessTextField.clears = {
+                    switch UITextField.motuClearMode {
+                    case .always: { _ in true }
+                    case .whileEditing: { $0 }
+                    case .unlessEditing: { !$0 }
+                    default: { _ in false }
+                    }
+                }
                 let root = UIKitWindow.open()
                 MotuApp.launch(app)
                 return root

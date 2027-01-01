@@ -91,8 +91,44 @@ public enum UIKitDrawing {
             view.draw(view.bounds)
             context.restoreGState()
             contexts.removeLast()
-            if view.layer.motuHasContent { view.layer._stubValues.set("CALayer.bounds", view.bounds); view.layer.motuRenderContents(in: context) }
+            if view.layer.motuHasContent { prepare(view); view.layer.motuRenderContents(in: context) }
         }
+    }
+
+    /// A view's layer, rendered, is the view.
+    public static func start() {
+        CALayer.motuViewRender = { layer, context in
+            guard Thread.isMainThread, let view = (layer._stubValues.stored("CALayer.view") as? Weak<UIView>)?.object else { return false }
+            MainActor.assumeIsolated { UIKitLayout.layOut(view); picture(of: view, in: CGRect(origin: .zero, size: view.bounds.size), context) }
+            return true
+        }
+    }
+
+    /// What SwiftUI says of a hosting controller's view: the size it takes of one offered (none: as it likes), and how it
+    /// looks at a size. Nothing for any other view.
+    nonisolated(unsafe) public static var hostedSize: @MainActor (UIView, CGSize?) -> CGSize? = { _, _ in nil }
+    nonisolated(unsafe) public static var hostedPicture: @MainActor (UIView, CGSize, CGFloat) -> UIImage? = { _, _, _ in nil }
+
+    /// A view as it is on the screen, and those in it, drawn in a rectangle.
+    @MainActor static func picture(of view: UIView, in rect: CGRect, _ context: CGContext) {
+        let box = view.bounds
+        guard !view.isHidden, view.alpha > 0, box.width > 0, box.height > 0 else { return }
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.translateBy(x: rect.minX, y: rect.minY)
+        context.scaleBy(x: rect.width / box.width, y: rect.height / box.height)
+        if view.alpha < 1 { context.setAlpha(view.alpha) }
+        if view.clipsToBounds { context.clip(to: CGRect(origin: .zero, size: box.size)) }
+        if let color = view.backgroundColor { context.setFillColor(color.cgColor); context.fill(CGRect(origin: .zero, size: box.size)) }
+        if let image = hostedPicture(view, box.size, images.last?.scale ?? DeviceScreen.scale) { context.motuDraw(image, in: CGRect(origin: .zero, size: box.size)) }
+        context.motuDraw(drawings(of: view))
+        for child in view.subviews { picture(of: child, in: child.frame.offsetBy(dx: -box.minX, dy: -box.minY), context) }
+    }
+
+    /// Has a view's layers place and display what is in them, as they do before they are drawn.
+    @MainActor public static func prepare(_ view: UIView) {
+        view.layer._stubValues.set("CALayer.bounds", view.bounds)
+        view.layer.motuPrepare()
     }
 
     // The text styles at the default size, as the Human Interface Guidelines list them.
@@ -123,6 +159,14 @@ public enum UIKitDrawing {
             return name.contains(".image(") ? image : image.pngData()
         case "UIGraphicsImageRendererContext.currentImage": return ((a.first as? UIGraphicsImageRendererContext)?._stubValues.stored("UIGraphicsRendererContext.drawn") as? UIKitImageContext)?.image
         case "UIGraphicsImageRendererFormat.scale": return DeviceScreen.scale
+        case "UIView.drawHierarchy(in:afterScreenUpdates:)":
+            guard let view = a.first as? UIView, let context = contexts.last, Thread.isMainThread else { return false }
+            let rect = Arguments.get(a, 1, CGRect.self) ?? .zero
+            MainActor.assumeIsolated { UIKitLayout.layOut(view); picture(of: view, in: rect, context) }
+            return true
+        case "UIView.intrinsicContentSize":
+            guard let view = a.first as? UIView, Thread.isMainThread else { return nil }
+            return MainActor.assumeIsolated { hostedSize(view, nil) }
         case "UIColor.cgColor":
             guard let color = a.first as? UIColor else { return nil }
             let c = components(color)

@@ -291,3 +291,16 @@ extension Bundle {
         return found?.map { $0 as URL }
     }
 }
+
+/// A number kept in an array or a dictionary is a `CGFloat` to who asks for one, as it is a `Double` (a JSON file's, Lottie's).
+extension CGFloat: @retroactive _ObjectiveCBridgeable {
+    public typealias _ObjectiveCType = NSNumber
+    public func _bridgeToObjectiveC() -> NSNumber { NSNumber(value: Double(self)) }
+    public static func _forceBridgeFromObjectiveC(_ x: NSNumber, result: inout CGFloat?) { result = _unconditionallyBridgeFromObjectiveC(x) }
+    public static func _conditionallyBridgeFromObjectiveC(_ x: NSNumber, result: inout CGFloat?) -> Bool {
+        var double: Double?
+        guard Double._conditionallyBridgeFromObjectiveC(x, result: &double), let double else { result = nil; return false }
+        result = CGFloat(double); return true
+    }
+    public static func _unconditionallyBridgeFromObjectiveC(_ source: NSNumber?) -> CGFloat { CGFloat(source?.doubleValue ?? 0) }
+}

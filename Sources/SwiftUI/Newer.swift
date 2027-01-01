@@ -60,5 +60,4 @@ public struct ToolbarCommands: Commands {
 
 extension View {
     /// The menu iOS opens at a bar's title: NOT DRAWN, so what is only in it cannot be reached here.
-    nonisolated public func toolbarTitleMenu<C: View>(@ViewBuilder content: () -> C) -> some View { self }
 }

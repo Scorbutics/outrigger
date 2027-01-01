@@ -80,6 +80,9 @@ public struct AnimatedImage: View {
     public func indicator<T: View>(_ i: Indicator<T>) -> AnimatedImage { with { $0.indicator(i) } }
     public func onSuccess(perform action: @escaping (UIImage, Data?, SDImageCacheType) -> Void) -> AnimatedImage { with { $0.onSuccess(perform: action) } }
     public func onFailure(perform action: @escaping (Error) -> Void) -> AnimatedImage { with { $0.onFailure(perform: action) } }
+    public func renderingMode(_ m: Image.TemplateRenderingMode?) -> AnimatedImage { with({ $0.renderingMode(m) }, { $0.renderingMode(m) }) }
+    public func interpolation(_ i: Image.Interpolation) -> AnimatedImage { with({ $0 }, { $0.interpolation(i) }) }
+    public func antialiased(_ on: Bool) -> AnimatedImage { with({ $0 }, { $0.antialiased(on) }) }
     public func customLoopCount(_ n: UInt?) -> AnimatedImage { self }
     public func playbackRate(_ r: Double) -> AnimatedImage { self }
 }

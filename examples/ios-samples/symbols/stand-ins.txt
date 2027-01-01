@@ -1707,7 +1707,7 @@ laptopcomputer.and.arrow.down laptop_mac
 laptopcomputer.and.iphone bootstrap/laptop
 laptopcomputer.slash slash(laptopcomputer)
 laptopcomputer.trianglebadge.exclamationmark laptop_mac
-largecircle.fill.circle bootstrap/record-circle
+largecircle.fill.circle own/largecircle.fill.circle
 lasso phosphor/lasso
 lasso.and.sparkles lasso_select
 laurel.leading fluent/leaf_two_24_regular

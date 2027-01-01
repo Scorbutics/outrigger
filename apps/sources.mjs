@@ -1,7 +1,7 @@
 // An iOS app's (or a package's) Swift source as Linux compiles it, and what it then imports: shared by
 // survey.mjs and launch.mjs, so that what is surveyed is what is built.
 import { stripped } from '../objc-free.mjs';
-import { asOf, SWIFTS_OWN } from '../availability.mjs';
+import { asOf, masked, SWIFTS_OWN } from '../availability.mjs';
 
 const coreFoundation = [...['CFTypeRef', 'CFString', 'CFDictionary', 'CFMutableDictionary', 'CFArray', 'CFMutableArray', 'CFData', 'CFMutableData', 'CFURL', 'CFNumber', 'CFBoolean', 'CFError', 'CFErrorDomain', 'CFDate', 'CFPropertyList', 'CFUUID', 'CFAttributedString', 'CFNotificationCallback'].map((n) => ['typealias', n]), ['typealias', 'fpos_t'], ['typealias', 'CFReadStream'], ['typealias', 'CFWriteStream'], ['struct', 'CFStreamPropertyKey'], ['typealias', 'CFStringEncoding'], ['enum', 'CFStringEncodings'], ['class', 'MeasurementFormatter'], ['class', 'NumberFormatter'], ['class', 'PersonNameComponentsFormatter'], ['class', 'CFNotificationCenter'], ['struct', 'CFNotificationName'], ['enum', 'CFNotificationSuspensionBehavior'], ...['kCFBundleVersionKey', 'kCFBundleNameKey', 'kCFBundleIdentifierKey', 'kCFBundleExecutableKey', 'kCFBooleanTrue', 'kCFBooleanFalse', 'NSURLAuthenticationMethodServerTrust', 'kCFPreferencesCurrentApplication', 'kCFPreferencesAnyHost', 'kCFPreferencesCurrentHost', 'kCFPreferencesAnyUser', 'kCFPreferencesCurrentUser'].map((n) => ['let', n]), ...['CFDataCreateMutable', 'CFURLCreateWithString', 'sysctlbyname', 'CFErrorCreate', 'CFStreamCreatePairWithSocketToHost', 'CFReadStreamSetProperty', 'CFWriteStreamSetProperty', 'CFReadStreamCopyProperty', 'CFWriteStreamCopyProperty', 'CFReadStreamSetDispatchQueue', 'CFWriteStreamSetDispatchQueue', 'CFPreferencesCopyAppValue', 'CFPreferencesSetAppValue', 'CFPreferencesAppSynchronize', 'CFDictionaryGetValue', 'CFDictionaryGetValueIfPresent'].map((n) => ['func', n]), ['class', 'DateComponentsFormatter']];
 
@@ -170,14 +170,17 @@ export function linuxSource(text, { beside = false } = {}) {
   text = text.replace(/^(\s*(?:\/\/.*\n|\s)*#if\s+)canImport\(Darwin\)(?=[ \t]*\n)/, (all, head) => (/^[ \t]*#(?:else|elseif)\b/m.test(text) ? all : `${head}canImport(UIKit)`));
   // A preview is Xcode's to show: no app runs one.
   // (One with its view in the parentheses.)
-  for (let m; (m = /^[ \t]*#Preview\s*\((?=[^\n]*\bbody:\s*\{)/m.exec(text));) { let depth = 1, end = m.index + m[0].length; while (end < text.length && depth) { if (text[end] === '(') depth++; else if (text[end] === ')') depth--; end++; } text = text.slice(0, m.index) + text.slice(m.index, end).replace(/[^\n]/g, '') + text.slice(end); }
-  for (let m; (m = /^[ \t]*#Preview\b[^{\n]*\{/m.exec(text));) {
-    let end = blockEnd(text, m.index + m[0].length); for (let more; (more = /^\s*\w+:\s*\{/.exec(text.slice(end)));) end = blockEnd(text, end + more[0].length);
+  // (What is in a comment or a string is neither one nor its end.)
+  for (let m, seen; (seen = masked(text), m = /^[ \t]*#Preview\s*\((?=[^\n]*\bbody:\s*\{)/m.exec(seen));) { let depth = 1, end = m.index + m[0].length; while (end < text.length && depth) { if (seen[end] === '(') depth++; else if (seen[end] === ')') depth--; end++; } text = text.slice(0, m.index) + text.slice(m.index, end).replace(/[^\n]/g, '') + text.slice(end); }
+  for (let m, seen; (seen = masked(text), m = /^[ \t]*#Preview\b[^{\n]*\{/m.exec(seen));) {
+    let end = blockEnd(seen, m.index + m[0].length); for (let more; (more = /^\s*\w+:\s*\{/.exec(seen.slice(end)));) end = blockEnd(seen, end + more[0].length);
     const from = /(?:(?:@available\([^()]*\)|@MainActor)\s*)*$/.exec(text.slice(0, m.index)).index;
     text = text.slice(0, from) + text.slice(from, end).replace(/[^\n]/g, '') + text.slice(end);
   }
   // Its updates are made before it returns, so they may name what is the view's without `self`: a closure that may be nil is one that stays, to Swift.
   text = text.replace(/(\bperformBatchUpdates\(\s*\{)(?=[ \t]*\n)/g, '$1 [self] in');
+  // A button's own initializer, not the protocol's of the same arguments, which would call this one again (SwiftUIX).
+  text = text.replace(/(\bextension\s+Button\s*:[^{]*\{[^]*?\bself\.init\()(action: \w+\.perform, label: label\))/, '$1role: nil, $2');
   // What an optional closure just taken answers is optional or not: a view's builder let either be asked for, once.
   text = text.replace(/(\blet\s+(\w+)\s*=\s*[\w.]+\s*,\s*let\s+\w+\s*=\s*)(\2\([^(){}\n]*\))(?=\s*\{)/g, '$1AppleAdditions._optional($3)');
   // A formatter's reading by its out parameter, which Linux's Foundation keeps to itself.

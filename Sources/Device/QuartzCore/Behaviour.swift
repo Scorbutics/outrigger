@@ -2,8 +2,8 @@
 //   a layer has its documented defaults, its sublayers and superlayer, and a frame that agrees with its
 //   bounds, position, anchor point and transform;
 //   3D transforms are multiplied, turned over and made affine;
-//   what a layer draws is drawn with the view it is in (Drawing.swift). LAYERS DO NOT ANIMATE: an animation
-//   added is not run, and what is shown is the value the layer was set to;
+//   what a layer draws is drawn with the view it is in (Drawing.swift). An animation added
+//   to a layer is shown where it is at the time it is drawn (Animating.swift); what an app changes shows at once;
 //   a display link calls its target sixty times a second, by a timer, while it is on a run loop and not paused;
 //   a transaction's completion block runs when it is committed.
 import AppleStubs
@@ -49,7 +49,7 @@ enum Behaviour {
         func number(_ i: Int) -> CGFloat { Arguments.get(a, i, CGFloat.self) ?? 0 }
         switch name {
         case "CALayer.anchorPoint": return CGPoint(x: 0.5, y: 0.5)
-        case "CALayer.opacity", "CALayer.speed", "CAAnimation.speed": return Float(1)
+        case "CALayer.opacity": return Float(1)
         case "CALayer.contentsScale", "CAShapeLayer.lineWidth", "CAShapeLayer.strokeEnd": return CGFloat(1)
         case "CAShapeLayer.miterLimit": return CGFloat(10)
         case "CAShapeLayer.fillColor": return CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1)
@@ -67,7 +67,24 @@ enum Behaviour {
             return CGRect(x: -at.x * size.width, y: -at.y * size.height, width: size.width, height: size.height)
                 .applying(layer.transform.motuAffine).offsetBy(dx: layer.position.x, dy: layer.position.y)
         case "CALayer.affineTransform()": return layer?.transform.motuAffine
-        case "CALayer.convertTime(_:from:)", "CALayer.convertTime(_:to:)": return a[1]
+        // What times a layer or an animation, kept in the object which has it.
+        case "CAMediaTiming.beginTime", "CAMediaTiming.duration", "CAMediaTiming.timeOffset", "CAMediaTiming.repeatDuration": return motuTiming(a)?.stored(String(name)) as? Double ?? 0
+        case "CAMediaTiming.speed": return motuTiming(a)?.stored(String(name)) as? Float ?? 1
+        case "CAMediaTiming.repeatCount": return motuTiming(a)?.stored(String(name)) as? Float ?? 0
+        case "CAMediaTiming.autoreverses": return motuTiming(a)?.stored(String(name)) as? Bool ?? false
+        case "CAMediaTiming.fillMode": return motuTiming(a)?.stored(String(name)) as? CAMediaTimingFillMode ?? .removed
+        case "CAAnimation.isRemovedOnCompletion": return true
+        case "CACurrentMediaTime()": return CALayer.motuNow()
+        case "CALayer.animationKeys()": return layer?.motuAnimationKeys
+        case "CALayer.animation(forKey:)": return Arguments.get(a, 1, String.self).flatMap { layer?.motuAnimation($0) }
+        case "CALayer.needsLayout()": return (layer?._stubValues.stored("CALayer.needsLayout") as? Bool) ?? true
+        case "CALayer.needsDisplay()": return (layer?._stubValues.stored("CALayer.needsDisplay") as? Bool) ?? false
+        case "CALayer.convertTime(_:from:)", "CALayer.convertTime(_:to:)":
+            guard let layer, let time = Arguments.get(a, 1, Double.self) else { return a[1] }
+            let other = Arguments.get(a, 2, CALayer.self)
+            if name.hasSuffix("from:)") { return layer.motuTime(other?.motuClock(time) ?? time) }
+            let clock = layer.motuClock(time)
+            return other?.motuTime(clock) ?? clock
         case "CALayer.needsDisplay(forKey:)": return false
         case "CATransform3DIsIdentity(_:)": return Arguments.get(a, 0, CATransform3D.self)?.motuRows == CATransform3D.motuIdentity.motuRows
         case "CATransform3DEqualToTransform(_:_:)": return Arguments.get(a, 0, CATransform3D.self)?.motuRows == Arguments.get(a, 1, CATransform3D.self)?.motuRows
@@ -94,8 +111,11 @@ enum Behaviour {
         }
     }
 
+    private static func motuTiming(_ a: [Any]) -> StubValues? { (a.first as? CALayer)?._stubValues ?? (a.first as? CAAnimation)?._stubValues ?? (a.first as? CAEmitterCell)?._stubValues }
+
     static func call(_ symbol: String, _ a: [Any]) {
         let name = symbol.dropFirst("QuartzCore.".count)
+        if name.hasPrefix("CAMediaTiming."), name.hasSuffix("="), a.count > 1 { motuTiming(a)?.set(String(name.dropLast()), a[1]); return }
         let layer = a.first as? CALayer, other = Arguments.get(a, 1, CALayer.self)
         switch name {
         case "CADisplayLink.init(target:selector:)":
@@ -143,6 +163,19 @@ enum Behaviour {
             }
         case "CALayer.setAffineTransform(_:)":
             if let layer, let t = Arguments.get(a, 1, CGAffineTransform.self) { layer._stubValues.set("CALayer.transform", CATransform3D.motu(t)) }
+        case "CALayer.render(in:)":
+            guard let layer, let context = Arguments.get(a, 1, CGContext.self), !CALayer.motuViewRender(layer, context) else { return }
+            layer.motuPrepare(); layer.motuRenderContents(in: context)
+        case "CALayer.add(_:forKey:)": if let layer, let animation = Arguments.get(a, 1, CAAnimation.self) { layer.motuAdd(animation, forKey: Arguments.get(a, 2, String?.self) ?? nil) }
+        case "CALayer.removeAnimation(forKey:)": layer?.motuRemove(Arguments.get(a, 1, String.self), finished: false)
+        case "CALayer.removeAllAnimations()": layer?.motuRemove(nil, finished: false)
+        case "CALayer.setNeedsLayout()": layer?._stubValues.set("CALayer.needsLayout", true)
+        case "CALayer.layoutIfNeeded()": layer?.motuLayOut()
+        case "CALayer.setNeedsDisplay()", "CALayer.setNeedsDisplay(_:)": layer?._stubValues.set("CALayer.needsDisplay", true)
+        case "CAMediaTimingFunction.init(name:)":
+            if let function = a.first as? CAMediaTimingFunction, let name = Arguments.get(a, 1, CAMediaTimingFunctionName.self) { function._stubValues.set("CAMediaTimingFunction.name", name) }
+        case "CAMediaTimingFunction.init(controlPoints:_:_:_:)":
+            if let function = a.first as? CAMediaTimingFunction { function._stubValues.set("CAMediaTimingFunction.points", (1 ... 4).map { Double(Arguments.get(a, $0, Float.self) ?? 0) }) }
         case "CATransaction.begin()": transactions.append(nil)
         case "CATransaction.setCompletionBlock(_:)":
             let block = Arguments.get(a, 0, (() -> Void)?.self) ?? nil

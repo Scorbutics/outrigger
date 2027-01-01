@@ -203,6 +203,9 @@ extension NSObject {
 public func socket(_ domain: Int32, _ type: __socket_type, _ proto: Int) -> Int32 { Glibc.socket(domain, Int32(type.rawValue), Int32(proto)) }
 public func socket(_ domain: Int32, _ type: __socket_type, _ proto: Int32) -> Int32 { Glibc.socket(domain, Int32(type.rawValue), proto) }
 #endif
+extension sockaddr_in { public var sin_len: UInt8 { get { UInt8(MemoryLayout<sockaddr_in>.size) } set {} } }
+extension sockaddr_in6 { public var sin6_len: UInt8 { get { UInt8(MemoryLayout<sockaddr_in6>.size) } set {} } }
+extension sockaddr_un { public var sun_len: UInt8 { get { UInt8(MemoryLayout<sockaddr_un>.size) } set {} } }
 extension sockaddr {
     /// BSD's length of an address, which Linux does not keep.
     public var sa_len: UInt8 { get { UInt8(MemoryLayout<sockaddr>.size) } set {} }

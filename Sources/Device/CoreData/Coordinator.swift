@@ -43,6 +43,9 @@ extension NSPersistentStoreCoordinator {
     @discardableResult public func addPersistentStore(type: NSPersistentStore.StoreType, configuration: String? = nil, at storeURL: URL, options: [AnyHashable: Any]? = nil) throws -> NSPersistentStore {
         try addPersistentStore(ofType: type.rawValue, configurationName: configuration, at: storeURL, options: options)
     }
+    public func addPersistentStore(with storeDescription: NSPersistentStoreDescription, completionHandler block: @escaping (NSPersistentStoreDescription, (any Error)?) -> Void) {
+        do { try addPersistentStore(ofType: storeDescription.type, configurationName: storeDescription.configuration, at: storeDescription.url, options: storeDescription.options); block(storeDescription, nil) } catch { block(storeDescription, error) }
+    }
     public func remove(_ store: NSPersistentStore) throws { persistentStores.removeAll { $0 === store } }
     public func persistentStore(for url: URL) -> NSPersistentStore? { persistentStores.first { $0.url == url } }
     public func metadata(for store: NSPersistentStore) -> [String: Any] { store.metadata }

@@ -66,7 +66,7 @@ for (const [name, module] of Object.entries(aliases)) shared.push('-module-alias
 shared.push('-parse-as-library', '-suppress-warnings');
 
 const toolchain = resolve(dirname(swiftc), '../lib/swift/linux');
-const have = new Set([...Object.keys(aliases), 'Swift', 'Glibc', 'CoreFoundation', ...readdirSync(modules).filter((f) => f.endsWith('.swiftmodule')).map((f) => f.slice(0, -12)),
+const have = new Set([...Object.keys(aliases), 'Swift', 'Glibc', 'CoreFoundation', 'Logging', ...readdirSync(modules).filter((f) => f.endsWith('.swiftmodule')).map((f) => f.slice(0, -12)),
   ...readdirSync(toolchain).filter((f) => f.endsWith('.swiftmodule')).map((f) => f.slice(0, -12))]);
 
 // Which frameworks declare a name publicly.
