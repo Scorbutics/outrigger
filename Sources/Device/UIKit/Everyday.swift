@@ -53,6 +53,7 @@ extension NSAttributedString {
 // (Its reading and writing are in the class: `members` in stubs/frameworks.json.)
 extension UIFontDescriptor: NSSecureCoding { public class var supportsSecureCoding: Bool { true } }
 extension NSTextAttachment: NSSecureCoding {}
+extension UIImage: NSSecureCoding { public class var supportsSecureCoding: Bool { true } }
 extension UIColor: NSSecureCoding { public class var supportsSecureCoding: Bool { true } }
 
 extension UIEdgeInsets: Equatable { public static func == (a: Self, b: Self) -> Bool { a.top == b.top && a.left == b.left && a.bottom == b.bottom && a.right == b.right } }

@@ -161,12 +161,12 @@ public struct CFNotificationName: RawRepresentable, Hashable, @unchecked Sendabl
     public init(_ rawValue: NSString) { self.rawValue = rawValue }
 }
 public enum CFNotificationSuspensionBehavior: Int, Sendable { case drop = 1, coalesce, hold, deliverImmediately }
-public func CFNotificationCenterGetDarwinNotifyCenter() -> CFNotificationCenter! { .darwin }
-public func CFNotificationCenterGetLocalCenter() -> CFNotificationCenter! { .local }
-public func CFNotificationCenterAddObserver(_ center: CFNotificationCenter!, _ observer: UnsafeRawPointer!, _ callBack: CFNotificationCallback!, _ name: NSString!, _ object: UnsafeRawPointer!, _ suspensionBehavior: CFNotificationSuspensionBehavior) { center.add(observer, name.map { "\($0)" }, callBack) }
-public func CFNotificationCenterRemoveObserver(_ center: CFNotificationCenter!, _ observer: UnsafeRawPointer!, _ name: CFNotificationName!, _ object: UnsafeRawPointer!) { center.remove(observer, name.map { "\($0.rawValue)" }) }
-public func CFNotificationCenterRemoveEveryObserver(_ center: CFNotificationCenter!, _ observer: UnsafeRawPointer!) { center.remove(observer, nil) }
-public func CFNotificationCenterPostNotification(_ center: CFNotificationCenter!, _ name: CFNotificationName!, _ object: UnsafeRawPointer!, _ userInfo: NSDictionary!, _ deliverImmediately: Bool) { center.post(name, object, userInfo) }
+@_disfavoredOverload public func CFNotificationCenterGetDarwinNotifyCenter() -> CFNotificationCenter! { .darwin }
+@_disfavoredOverload public func CFNotificationCenterGetLocalCenter() -> CFNotificationCenter! { .local }
+@_disfavoredOverload public func CFNotificationCenterAddObserver(_ center: CFNotificationCenter!, _ observer: UnsafeRawPointer!, _ callBack: CFNotificationCallback!, _ name: NSString!, _ object: UnsafeRawPointer!, _ suspensionBehavior: CFNotificationSuspensionBehavior) { center.add(observer, name.map { "\($0)" }, callBack) }
+@_disfavoredOverload public func CFNotificationCenterRemoveObserver(_ center: CFNotificationCenter!, _ observer: UnsafeRawPointer!, _ name: CFNotificationName!, _ object: UnsafeRawPointer!) { center.remove(observer, name.map { "\($0.rawValue)" }) }
+@_disfavoredOverload public func CFNotificationCenterRemoveEveryObserver(_ center: CFNotificationCenter!, _ observer: UnsafeRawPointer!) { center.remove(observer, nil) }
+@_disfavoredOverload public func CFNotificationCenterPostNotification(_ center: CFNotificationCenter!, _ name: CFNotificationName!, _ object: UnsafeRawPointer!, _ userInfo: NSDictionary!, _ deliverImmediately: Bool) { center.post(name, object, userInfo) }
 
 // MARK: - A sum written as a text, worked out
 
@@ -446,7 +446,7 @@ public let noErr: Int32 = 0
 public typealias CFStringEncoding = UInt32
 public enum CFStringEncodings: Int, Sendable { case dosLatinUS = 0x0400, dosJapanese = 0x0420, dosChineseSimplif = 0x0421, dosKorean = 0x0422, dosChineseTrad = 0x0423, GBK_95 = 0x0631, GB_18030_2000 = 0x0632, EUC_JP = 0x0920, EUC_CN = 0x0930, EUC_TW = 0x0931, EUC_KR = 0x0940, shiftJIS = 0x0A01, big5 = 0x0A03, big5_HKSCS_1999 = 0x0A06 }
 /// Foundation's number of an encoding as Core Foundation's, and a name the Internet knows it by.
-public func CFStringConvertNSStringEncodingToEncoding(_ encoding: UInt) -> CFStringEncoding {
+@_disfavoredOverload public func CFStringConvertNSStringEncodingToEncoding(_ encoding: UInt) -> CFStringEncoding {
     switch encoding {
     case 1: 0x0600
     case 3: 0x0920
@@ -465,7 +465,7 @@ public func CFStringConvertNSStringEncodingToEncoding(_ encoding: UInt) -> CFStr
     default: encoding & 0x8000_0000 != 0 ? CFStringEncoding(encoding & 0x7fff_ffff) : 0xffff_ffff
     }
 }
-public func CFStringConvertEncodingToIANACharSetName(_ encoding: CFStringEncoding) -> CFString! {
+@_disfavoredOverload public func CFStringConvertEncodingToIANACharSetName(_ encoding: CFStringEncoding) -> CFString! {
     let names: [CFStringEncoding: String] = [
         0x0600: "us-ascii", 0x0920: "euc-jp", 0x0800_0100: "utf-8", 0x0201: "iso-8859-1", 0x0202: "iso-8859-2", 0x0A01: "shift_jis", 0x0420: "cp932", 0x0100: "utf-16",
         0x0500: "windows-1252", 0: "macintosh", 0x1000_0100: "utf-16be", 0x1400_0100: "utf-16le", 0x0c00_0100: "utf-32", 0x1800_0100: "utf-32be", 0x1c00_0100: "utf-32le",
@@ -476,7 +476,7 @@ public func CFStringConvertEncodingToIANACharSetName(_ encoding: CFStringEncodin
 
 public let kCFStringEncodingInvalidId: CFStringEncoding = 0xffff_ffff
 /// The encoding of a name the Internet knows it by, whatever its case.
-public func CFStringConvertIANACharSetNameToEncoding(_ name: CFString!) -> CFStringEncoding {
+@_disfavoredOverload public func CFStringConvertIANACharSetNameToEncoding(_ name: CFString!) -> CFStringEncoding {
     let asked = "\(name ?? "")".lowercased()
     let others: [String: CFStringEncoding] = ["utf8": 0x0800_0100, "latin1": 0x0201, "ascii": 0x0600, "cp1252": 0x0500, "sjis": 0x0A01, "windows-31j": 0x0420, "iso_8859-1": 0x0201]
     if let other = others[asked] { return other }
@@ -486,13 +486,13 @@ public func CFStringConvertIANACharSetNameToEncoding(_ name: CFString!) -> CFStr
 
 /// Which of Core Foundation's types an object is of: what tells a true or false from a number.
 public typealias CFTypeID = UInt
-public func CFBooleanGetTypeID() -> CFTypeID { 21 }
-public func CFNumberGetTypeID() -> CFTypeID { 22 }
-public func CFStringGetTypeID() -> CFTypeID { 7 }
-public func CFArrayGetTypeID() -> CFTypeID { 19 }
-public func CFDictionaryGetTypeID() -> CFTypeID { 18 }
-public func CFDataGetTypeID() -> CFTypeID { 20 }
-public func CFGetTypeID(_ object: AnyObject) -> CFTypeID {
+@_disfavoredOverload public func CFBooleanGetTypeID() -> CFTypeID { 21 }
+@_disfavoredOverload public func CFNumberGetTypeID() -> CFTypeID { 22 }
+@_disfavoredOverload public func CFStringGetTypeID() -> CFTypeID { 7 }
+@_disfavoredOverload public func CFArrayGetTypeID() -> CFTypeID { 19 }
+@_disfavoredOverload public func CFDictionaryGetTypeID() -> CFTypeID { 18 }
+@_disfavoredOverload public func CFDataGetTypeID() -> CFTypeID { 20 }
+@_disfavoredOverload public func CFGetTypeID(_ object: AnyObject) -> CFTypeID {
     switch object {
     case let n as NSNumber: String(cString: n.objCType) == "c" ? 21 : 22
     case is NSString: 7
@@ -503,9 +503,9 @@ public func CFGetTypeID(_ object: AnyObject) -> CFTypeID {
     }
 }
 /// The system's proxies: there are none.
-public func CFNetworkCopySystemProxySettings() -> Unmanaged<CFDictionary>? { .passRetained(NSDictionary()) }
+@_disfavoredOverload public func CFNetworkCopySystemProxySettings() -> Unmanaged<CFDictionary>? { .passRetained(NSDictionary()) }
 
-public func CFStringConvertEncodingToNSStringEncoding(_ encoding: CFStringEncoding) -> UInt {
+@_disfavoredOverload public func CFStringConvertEncodingToNSStringEncoding(_ encoding: CFStringEncoding) -> UInt {
     switch encoding {
     case 0x0600: 1 // ASCII
     case 0x0920: 3

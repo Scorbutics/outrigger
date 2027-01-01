@@ -177,4 +177,4 @@ extension FormatStyle {
 // MARK: - Clock
 
 public typealias CFAbsoluteTime = Double
-public func CFAbsoluteTimeGetCurrent() -> CFAbsoluteTime { Date().timeIntervalSinceReferenceDate }
+@_disfavoredOverload public func CFAbsoluteTimeGetCurrent() -> CFAbsoluteTime { Date().timeIntervalSinceReferenceDate }

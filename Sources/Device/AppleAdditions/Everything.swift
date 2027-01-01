@@ -148,12 +148,12 @@ public struct Dl_info { public var dli_fname: UnsafePointer<CChar>!, dli_fbase: 
 @_silgen_name("dladdr") public func dladdr(_ address: UnsafeRawPointer!, _ info: UnsafeMutablePointer<Dl_info>!) -> Int32
 #endif
 
-public func CFSwapInt16HostToBig(_ x: UInt16) -> UInt16 { x.bigEndian }
-public func CFSwapInt32HostToBig(_ x: UInt32) -> UInt32 { x.bigEndian }
-public func CFSwapInt64HostToBig(_ x: UInt64) -> UInt64 { x.bigEndian }
-public func CFSwapInt16BigToHost(_ x: UInt16) -> UInt16 { UInt16(bigEndian: x) }
-public func CFSwapInt32BigToHost(_ x: UInt32) -> UInt32 { UInt32(bigEndian: x) }
-public func CFSwapInt64BigToHost(_ x: UInt64) -> UInt64 { UInt64(bigEndian: x) }
+@_disfavoredOverload public func CFSwapInt16HostToBig(_ x: UInt16) -> UInt16 { x.bigEndian }
+@_disfavoredOverload public func CFSwapInt32HostToBig(_ x: UInt32) -> UInt32 { x.bigEndian }
+@_disfavoredOverload public func CFSwapInt64HostToBig(_ x: UInt64) -> UInt64 { x.bigEndian }
+@_disfavoredOverload public func CFSwapInt16BigToHost(_ x: UInt16) -> UInt16 { UInt16(bigEndian: x) }
+@_disfavoredOverload public func CFSwapInt32BigToHost(_ x: UInt32) -> UInt32 { UInt32(bigEndian: x) }
+@_disfavoredOverload public func CFSwapInt64BigToHost(_ x: UInt64) -> UInt64 { UInt64(bigEndian: x) }
 
 private let atoms = NSLock()
 private func add<T: FixedWidthInteger>(_ n: T, _ to: UnsafeMutablePointer<T>!) -> T { atoms.lock(); defer { atoms.unlock() }; to.pointee &+= n; return to.pointee }
@@ -172,7 +172,7 @@ public func OSAtomicCompareAndSwap64Barrier(_ old: Int64, _ new: Int64, _ value:
 
 public struct __CFByteOrder: RawRepresentable, Sendable { public var rawValue: UInt32; public init(rawValue: UInt32) { self.rawValue = rawValue } }
 public let CFByteOrderUnknown = __CFByteOrder(rawValue: 0), CFByteOrderLittleEndian = __CFByteOrder(rawValue: 1), CFByteOrderBigEndian = __CFByteOrder(rawValue: 2)
-public func CFByteOrderGetCurrent() -> UInt32 { 1.littleEndian == 1 ? 1 : 2 }
+@_disfavoredOverload public func CFByteOrderGetCurrent() -> UInt32 { 1.littleEndian == 1 ? 1 : 2 }
 
 extension Unmanaged {
     /// There are no pools: what was to go with one is kept.
@@ -203,8 +203,8 @@ public func _text(_ string: CoreFoundation.CFString) -> String {
 
 // MARK: - Core Foundation's data, which is NSData here
 
-public func CFDataGetBytePtr(_ data: CFData?) -> UnsafePointer<UInt8>? { data?.bytes.assumingMemoryBound(to: UInt8.self) }
-public func CFDataGetLength(_ data: CFData?) -> Int { data?.length ?? 0 }
+@_disfavoredOverload public func CFDataGetBytePtr(_ data: CFData?) -> UnsafePointer<UInt8>? { data?.bytes.assumingMemoryBound(to: UInt8.self) }
+@_disfavoredOverload public func CFDataGetLength(_ data: CFData?) -> Int { data?.length ?? 0 }
 
 // MARK: - What Objective-C's bridge does unasked
 
@@ -224,27 +224,27 @@ extension UUID {
     /// (NSUUID's initializer takes none as well.)
     public init(uuidBytes bytes: UnsafePointer<UInt8>?) { self = bytes.map { $0.withMemoryRebound(to: uuid_t.self, capacity: 1) { UUID(uuid: $0.pointee) } } ?? UUID() }
 }
-public func CFArrayGetCount(_ array: NSArray?) -> Int { array?.count ?? 0 }
+@_disfavoredOverload public func CFArrayGetCount(_ array: NSArray?) -> Int { array?.count ?? 0 }
 /// An element as its address, for the caller to say what it is: held by the array.
-public func CFArrayGetValueAtIndex(_ array: NSArray?, _ index: Int) -> UnsafeRawPointer! { array.flatMap { held(in: $0, at: index) } }
+@_disfavoredOverload public func CFArrayGetValueAtIndex(_ array: NSArray?, _ index: Int) -> UnsafeRawPointer! { array.flatMap { held(in: $0, at: index) } }
 /// What a collection holds, itself: asked for by Foundation's calls, one comes back as a copy nobody holds.
 private func held(in array: NSArray, at index: Int) -> UnsafeRawPointer? {
     guard index >= 0, index < array.count else { return nil }
     let all = Mirror(reflecting: array).children
     return UnsafeRawPointer(Unmanaged.passUnretained(all[all.index(all.startIndex, offsetBy: index)].value as AnyObject).toOpaque())
 }
-public func CFDictionarySetValue(_ dictionary: NSMutableDictionary?, _ key: UnsafeRawPointer!, _ value: UnsafeRawPointer!) {
+@_disfavoredOverload public func CFDictionarySetValue(_ dictionary: NSMutableDictionary?, _ key: UnsafeRawPointer!, _ value: UnsafeRawPointer!) {
     let object = { (p: UnsafeRawPointer) in Unmanaged<AnyObject>.fromOpaque(p).takeUnretainedValue() }
     guard let dictionary, let name = object(key) as? NSString else { return }
     dictionary[name] = object(value)
 }
 /// A value as its address, held by the dictionary.
-public func CFDictionaryGetValue(_ dictionary: NSDictionary?, _ key: UnsafeRawPointer!) -> UnsafeRawPointer! {
+@_disfavoredOverload public func CFDictionaryGetValue(_ dictionary: NSDictionary?, _ key: UnsafeRawPointer!) -> UnsafeRawPointer! {
     guard let dictionary, let key, let name = Unmanaged<AnyObject>.fromOpaque(key).takeUnretainedValue() as? NSObject else { return nil }
     for case let (each, value) as (NSObject, AnyObject) in Mirror(reflecting: dictionary).children.lazy.map(\.value) where each == name { return UnsafeRawPointer(Unmanaged.passUnretained(value).toOpaque()) }
     return nil
 }
-public func CFDictionaryGetValueIfPresent(_ dictionary: NSDictionary?, _ key: UnsafeRawPointer!, _ value: UnsafeMutablePointer<UnsafeRawPointer?>?) -> Bool {
+@_disfavoredOverload public func CFDictionaryGetValueIfPresent(_ dictionary: NSDictionary?, _ key: UnsafeRawPointer!, _ value: UnsafeMutablePointer<UnsafeRawPointer?>?) -> Bool {
     guard let found = CFDictionaryGetValue(dictionary, key) else { return false }
     value?.pointee = found; return true
 }

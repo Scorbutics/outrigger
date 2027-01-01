@@ -70,7 +70,7 @@ public func CGRectGetHeight(_ rect: CGRect) -> CGFloat { rect.height }
 // MARK: - Numbers
 
 /// What Core Foundation says a number is kept as. (By its module's name: `import CoreFoundation` has one of its own number.)
-public func CFNumberGetType(_ number: NSNumber) -> CFNumberType {
+@_disfavoredOverload public func CFNumberGetType(_ number: NSNumber) -> CFNumberType {
     switch UInt8(bitPattern: number.objCType.pointee) {
     case UInt8(ascii: "c"), UInt8(ascii: "B"): return .charType
     case UInt8(ascii: "C"), UInt8(ascii: "s"): return .sInt16Type
@@ -81,7 +81,7 @@ public func CFNumberGetType(_ number: NSNumber) -> CFNumberType {
     }
 }
 
-public func CFNumberIsFloatType(_ number: NSNumber) -> Bool { [.float32Type, .float64Type].contains(CFNumberGetType(number)) }
+@_disfavoredOverload public func CFNumberIsFloatType(_ number: NSNumber) -> Bool { [.float32Type, .float64Type].contains(CFNumberGetType(number)) }
 
 // MARK: - Errors, files
 

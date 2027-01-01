@@ -11,8 +11,8 @@ private func defaults(_ application: CFString) -> UserDefaults {
     let name = application as String
     return name == kCFPreferencesCurrentApplication as String || name == Bundle.main.bundleIdentifier ? .standard : UserDefaults(suiteName: name) ?? .standard
 }
-public func CFPreferencesCopyAppValue(_ key: CFString, _ applicationID: CFString) -> CFPropertyList? { defaults(applicationID).object(forKey: key as String) as CFPropertyList? }
-public func CFPreferencesSetAppValue(_ key: CFString, _ value: CFPropertyList?, _ applicationID: CFString) {
+@_disfavoredOverload public func CFPreferencesCopyAppValue(_ key: CFString, _ applicationID: CFString) -> CFPropertyList? { defaults(applicationID).object(forKey: key as String) as CFPropertyList? }
+@_disfavoredOverload public func CFPreferencesSetAppValue(_ key: CFString, _ value: CFPropertyList?, _ applicationID: CFString) {
     if let value { defaults(applicationID).set(value, forKey: key as String) } else { defaults(applicationID).removeObject(forKey: key as String) }
 }
 @discardableResult public func CFPreferencesAppSynchronize(_ applicationID: CFString) -> Bool { defaults(applicationID).synchronize() }

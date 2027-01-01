@@ -246,15 +246,15 @@ extension URLSessionConfiguration {
     public var allowsExpensiveNetworkAccess: Bool { get { true } set {} }
     public var waitsForConnectivity: Bool { get { false } set {} }
 }
-public func CFDataCreateMutable(_ allocator: Any?, _ capacity: Int) -> CFMutableData! { NSMutableData() }
-public func CFDataSetLength(_ data: NSMutableData!, _ length: Int) { data.length = length }
-public func CFDataGetMutableBytePtr(_ data: NSMutableData!) -> UnsafeMutablePointer<UInt8>! { data.mutableBytes.assumingMemoryBound(to: UInt8.self) }
+@_disfavoredOverload public func CFDataCreateMutable(_ allocator: Any?, _ capacity: Int) -> CFMutableData! { NSMutableData() }
+@_disfavoredOverload public func CFDataSetLength(_ data: NSMutableData!, _ length: Int) { data.length = length }
+@_disfavoredOverload public func CFDataGetMutableBytePtr(_ data: NSMutableData!) -> UnsafeMutablePointer<UInt8>! { data.mutableBytes.assumingMemoryBound(to: UInt8.self) }
 /// A path of a file, as POSIX writes them: the only style there is on iOS.
 public enum CFURLPathStyle: Int, Sendable { case cfurlposixPathStyle = 0, cfurlhfsPathStyle, cfurlWindowsPathStyle }
-public func CFURLCreateWithFileSystemPath(_ allocator: Any?, _ path: NSString?, _ style: CFURLPathStyle, _ isDirectory: Bool) -> NSURL! {
+@_disfavoredOverload public func CFURLCreateWithFileSystemPath(_ allocator: Any?, _ path: NSString?, _ style: CFURLPathStyle, _ isDirectory: Bool) -> NSURL! {
     path.map { NSURL(fileURLWithPath: $0._bridgeToSwift(), isDirectory: isDirectory) }
 }
-public func CFURLCreateWithString(_ allocator: Any?, _ string: NSString?, _ base: NSURL?) -> NSURL! { string.flatMap { NSURL(string: $0._bridgeToSwift()) } }
+@_disfavoredOverload public func CFURLCreateWithString(_ allocator: Any?, _ string: NSString?, _ base: NSURL?) -> NSURL! { string.flatMap { NSURL(string: $0._bridgeToSwift()) } }
 
 extension NSObject {
     /// A class's own words for itself, which Objective-C's have: its name.

@@ -95,10 +95,10 @@ extension URLSessionConfiguration {
 public let NSFoundationVersionNumber = 3502.0
 public let NSFoundationVersionNumber_iOS_8_0 = 1140.11, NSFoundationVersionNumber_iOS_9_0 = 1240.1
 
-public func CFErrorGetDomain(_ error: NSError) -> String { error.domain }
-public func CFErrorGetCode(_ error: NSError) -> Int { error.code }
-public func CFErrorCopyUserInfo(_ error: NSError) -> [String: Any] { error.userInfo }
-public func CFErrorCopyDescription(_ error: NSError) -> String { error.localizedDescription }
+@_disfavoredOverload public func CFErrorGetDomain(_ error: NSError) -> String { error.domain }
+@_disfavoredOverload public func CFErrorGetCode(_ error: NSError) -> Int { error.code }
+@_disfavoredOverload public func CFErrorCopyUserInfo(_ error: NSError) -> [String: Any] { error.userInfo }
+@_disfavoredOverload public func CFErrorCopyDescription(_ error: NSError) -> String { error.localizedDescription }
 
 #if !os(WASI)
 /// execinfo.h's, which Glibc's module leaves out: the C library has them.

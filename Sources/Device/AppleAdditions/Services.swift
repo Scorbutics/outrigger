@@ -82,7 +82,8 @@ open class NSItemProvider: NSObject, @unchecked Sendable {
         if let typeIdentifier { items.append((typeIdentifier, { $0(item, nil) })) }
     }
     public convenience init?(contentsOf url: URL!) {
-        self.init(item: url, typeIdentifier: "public.file-url")
+        // An address that is no file's is an address: what takes one gets it.
+        self.init(item: url, typeIdentifier: url.isFileURL ? "public.file-url" : "public.url")
         suggestedName = url.lastPathComponent
     }
 
@@ -118,7 +119,8 @@ open class NSItemProvider: NSObject, @unchecked Sendable {
     @discardableResult
     open func loadDataRepresentation(forTypeIdentifier typeIdentifier: String, completionHandler: @escaping @Sendable (Data?, (any Error)?) -> Void) -> Progress {
         guard let item = items.first(where: { $0.type == typeIdentifier }) else { completionHandler(nil, missing(typeIdentifier)); return Progress(totalUnitCount: 1) }
-        item.load { completionHandler($0 as? Data, $1) }
+        // An address or a text is its bytes.
+        item.load { completionHandler($0 as? Data ?? ($0 as? URL)?.dataRepresentation ?? ($0 as? String).map { Data($0.utf8) }, $1) }
         return Progress(totalUnitCount: 1)
     }
 

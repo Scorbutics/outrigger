@@ -2073,6 +2073,12 @@ shows nothing, its web view's file is not drawn.
 
 What weighs on it: AuthenticationFaceIdTouchIdSwiftUI, SwiftUIClock, AppleTVRemote and animetcircle are met for little. Without them it is 9 of 15 (60 %). What was played here is the untouched engine for all 19.
 
+**Mended since** (this does not change the score above). Asked of iOS for it: Thirteenths (runs 53129579236 and 53131643053; 166 of its 166 items within 1.5 points here). The six that missed the bar, set beside the same recordings: Shaadify 14 of 14, Sismanoglou 46 of 46, WorkCalendarManager 24 of 24, and "Add work" opens where the calendar is
+allowed; RockPaperScissorsApp 39 of 43, the others its random choice; SwiftUISVG's picture by eye; in DuolingoDragDrop a word carried to its place stays. Left: Jou's "Cancel" is still red.
+
+What the mending was, for any app: 147 more stand-in symbols, in the sizes iOS gives them (metrics run 53129779100); EventKit's calendars, events and reminders in memory; a web view's local picture; an item provider made from an address; `UIImage` as `NSSecureCoding`; Core Foundation's names no longer two at once;
+and in the fork, the innermost title, pages larger than their tabs, buttons of the bar in tabs (a screen was one step behind each tap), and what scrolls across under the status bar.
+
 ### The fourteenth unseen batch (2027-01-01)
 
 **Written before any of them was compiled, on iOS or on Linux.** Names 721 to 960 of the same search, in the same order (961 to 1,693 stay unread). The same sift: 117 are iPhone apps drawn by SwiftUI with a project (54 have no project, 35 no iOS app target, 21 only XcodeGen's, 7 over 30,000 lines, 2 no SwiftUI, 2 are for iOS 26 only, 2 are not drawn by SwiftUI);
