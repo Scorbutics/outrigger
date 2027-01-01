@@ -24,6 +24,8 @@ struct Pages: View {
             case 10: Across(kind: 0)
             case 11: Across(kind: 1)
             case 12: Across(kind: 2)
+            case 14: NavigationStack { Named().navigationTitle("Outer") }
+            case 15: NavigationStack { Named() }
             case 13: NavigationStack { Across(kind: 1).navigationTitle("Title").navigationBarTitleDisplayMode(.inline) }
             default: NavigationStack { Text("Bar").toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .destructive) {} }
@@ -72,6 +74,17 @@ struct Across: View {
             case 1: HStack { Color.green.frame(width: 300); Text("End") }.ignoresSafeArea()
             default: HStack { ForEach(0 ..< 4) { Text("Card \($0)").frame(width: 200, height: 300).background(.yellow) } }
             }
+        }
+    }
+}
+
+/// Tabs with titles and buttons of their own, in one stack.
+struct Named: View {
+    var body: some View {
+        TabView {
+            Text("Page one").navigationTitle("One").toolbar { Button("Act one") {} }.tabItem { Label("First", systemImage: "house") }
+            Text("Page two").navigationTitle("Two").toolbar { Button("Act two") {} }.tabItem { Label("Second", systemImage: "star") }
+            Text("Page three").tabItem { Label("Third", systemImage: "heart") }
         }
     }
 }
