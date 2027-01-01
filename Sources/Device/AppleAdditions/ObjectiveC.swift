@@ -229,11 +229,13 @@ extension URLError {
     public enum NetworkUnavailableReason: Int, Sendable { case cellular = 0, expensive = 1, constrained = 2 }
     public var networkUnavailableReason: NetworkUnavailableReason? { nil }
 }
+#if !os(WASI)
 extension NSURLRequest.NetworkServiceType {
     /// (Linux's has neither: the ordinary kind.)
     public static var responsiveData: Self { .default }
     public static var avStreaming: Self { .default }
 }
+#endif
 extension URLRequest {
     /// The one network there is, neither metered nor in Low Data Mode: always allowed.
     public var allowsConstrainedNetworkAccess: Bool { get { true } set {} }

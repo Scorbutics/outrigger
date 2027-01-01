@@ -280,8 +280,8 @@ extension Bundle {
         return [first] + preferredLocalizations.filter { $0 != first }
     }
     /// A Mac's gives URLs, and Foundation's NSURLs here.
-    public func _motuURLs(forResourcesWithExtension ext: String?, subdirectory: String?) -> [URL]? { urls(forResourcesWithExtension: ext, subdirectory: subdirectory)?.map { $0 as URL } }
-    public func _motuURLs(forResourcesWithExtension ext: String?, subdirectory: String?, localization: String?) -> [URL]? { urls(forResourcesWithExtension: ext, subdirectory: subdirectory, localization: localization)?.map { $0 as URL } }
+    @_optimize(none) public func _motuURLs(forResourcesWithExtension ext: String?, subdirectory: String?) -> [URL]? { urls(forResourcesWithExtension: ext, subdirectory: subdirectory)?.map { $0 as URL } }
+    @_optimize(none) public func _motuURLs(forResourcesWithExtension ext: String?, subdirectory: String?, localization: String?) -> [URL]? { urls(forResourcesWithExtension: ext, subdirectory: subdirectory, localization: localization)?.map { $0 as URL } }
 }
 /// Key-value coding, of what holds its values by name.
 public func _value(of object: Any?, forKey key: String) -> Any? {

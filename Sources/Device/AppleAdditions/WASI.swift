@@ -187,6 +187,10 @@ open class HTTPURLResponse: URLResponse, @unchecked Sendable {
         (self.statusCode, allHeaderFields) = (statusCode, headerFields ?? [:])
         super.init(url: url, mimeType: headerFields?["Content-Type"], expectedContentLength: -1, textEncodingName: nil)
     }
+    /// The ones an app meets; any other by its hundred, as Foundation does.
+    open class func localizedString(forStatusCode code: Int) -> String {
+        [200: "no error", 400: "bad request", 401: "unauthorized", 403: "forbidden", 404: "not found"][code] ?? [1: "informational", 2: "success", 3: "redirected", 4: "client error", 5: "server error"][code / 100] ?? "server error"
+    }
 }
 public final class URLCredential: NSObject, @unchecked Sendable {
     public enum Persistence: UInt, Sendable { case none, forSession, permanent, synchronizable }
@@ -249,4 +253,10 @@ open class URLSessionTaskMetrics: NSObject, @unchecked Sendable { open var redir
 public final class HTTPCookie: NSObject, @unchecked Sendable {}
 /// Dispatch's bytes, which nothing here makes.
 public struct DispatchData: Sendable {}
+
+// What `open` is asked, which the C library here writes in a way Swift does not read (__header_fcntl.h).
+public let O_CREAT: Int32 = 1 << 12, O_DIRECTORY: Int32 = 2 << 12, O_EXCL: Int32 = 4 << 12, O_TRUNC: Int32 = 8 << 12
+public let O_APPEND: Int32 = 1, O_NONBLOCK: Int32 = 4
+/// A file's lock, which the C library here declares and does not have: a page is the one process there is, so it always has it.
+@_cdecl("flock") public func _flock(_ file: Int32, _ operation: Int32) -> Int32 { 0 }
 #endif

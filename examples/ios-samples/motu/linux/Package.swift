@@ -8,7 +8,8 @@
 //
 // MOTU_WASM=1: the four apps for a BROWSER (../../../ios-apps, build-wasm.sh), one WebAssembly
 // module that the page of packages/ios-wasm runs. Without the probes (LabProbes, ApiCases): they compare
-// engines, and would more than double what a person downloads.
+// engines, and would more than double what a person downloads. MOTU_PAGE_APPS=only: a page of its own for the
+// laid-out apps (PageApps/), without the samples.
 import Foundation
 import PackageDescription
 
@@ -24,7 +25,8 @@ let sampleDependencies: [Target.Dependency] = [
 ]
 // With the lab's probes (../../LabProbes) and its generated API cases (../../ApiCases), built the same way.
 let wasm = ProcessInfo.processInfo.environment["MOTU_WASM"] == "1"
-let samples = ["HelloWorld", "Game2048", "TimingCurves"] + (wasm ? [] : ["LabProbes", "ApiCases"])
+let laidOutOnly = wasm && ProcessInfo.processInfo.environment["MOTU_PAGE_APPS"] == "only"
+let samples = laidOutOnly ? [] : ["HelloWorld", "Game2048", "TimingCurves"] + (wasm ? [] : ["LabProbes", "ApiCases"])
 
 // A target whose sources declare Objective-C names (`@objc(Trip)`), which Swift on Linux cannot compile,
 // is compiled from its mirror: ObjCFree/<target>, the same files with those attributes taken out, written
@@ -66,21 +68,22 @@ func realApp(_ name: String, leavingOut: [String]) -> Target {
 }
 let wiggles = realApp("Wiggles", leavingOut: ["Info.plist", "sailec", "Preview Content"])
 // Skailer (../../upstream-skailer), for the page alone.
-let pageApps = wasm ? [realApp("Skailer", leavingOut: ["Info.plist", "Lato"])] : []
+let pageApps = wasm && !laidOutOnly ? [realApp("Skailer", leavingOut: ["Info.plist", "Lato"])] : []
 
 // Larger apps for the page, with their packages and Core Data classes, as oracle/apps/launch.mjs lays them out
 // (`page`, into PageApps/, not committed): each of its modules a target, and PageApps, which has them by name.
-struct PageModule: Decodable { var name: String, of: [String], uses: [String], defines: [String], modules: [String], regex: Bool, app: Bool, coreData: Bool }
+struct PageModule: Decodable { var name: String, of: [String], uses: [String], defines: [String], modules: [String], regex: Bool, app: Bool, coreData: Bool, crypto: Bool? }
 let laidOut: [PageModule] = !wasm ? [] : (try? Data(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("PageApps/page-apps.json")))
     .map { try! JSONDecoder().decode([PageModule].self, from: $0) } ?? []
 // What stands on Linux for a framework the engine's own dependencies ask for by name (apps/units.mjs), and what
 // Foundation, SwiftUI and UIKit bring on iOS.
-let otherNames = ["Combine=MotuCombine", "Dispatch=MotuDispatch", "os=MotuOS", "OSLog=MotuOSLog", "CoreGraphics=MotuCoreGraphics", "QuartzCore=MotuQuartzCore", "CoreText=MotuCoreText", "ImageIO=MotuImageIO", "simd=MotuSimd", "CommonCrypto=MotuCommonCrypto"].flatMap { ["-module-alias", $0] }
+let otherNames = ["Combine=MotuCombine", "Dispatch=MotuDispatch", "os=MotuOS", "OSLog=MotuOSLog", "CoreGraphics=MotuCoreGraphics", "QuartzCore=MotuQuartzCore", "CoreText=MotuCoreText", "ImageIO=MotuImageIO", "simd=MotuSimd", "CommonCrypto=MotuCommonCrypto", "CryptoKit=Crypto"].flatMap { ["-module-alias", $0] }
 let broughtByFoundation = ["Foundation", "FoundationXML", "CoreData", "Observation", "AppleAdditions", "MotuCombine"].flatMap { ["-Xfrontend", "-import-module", "-Xfrontend", $0] }
 func target(_ m: PageModule) -> Target {
     let uses: [String] = m.uses + ["MotuRenderer", "Dispatch"]
     var dependencies: [Target.Dependency] = m.of.map { .target(name: $0) }
     dependencies += uses.map { .product(name: $0, package: "linux-renderer") }
+    if m.crypto == true { dependencies.append(.product(name: "Crypto", package: "swift-crypto")) }
     var flags: [String] = otherNames + broughtByFoundation
     for alias in m.modules { flags += ["-module-alias", alias] }
     for define in m.defines { flags.append("-D\(define)") }
@@ -106,9 +109,9 @@ if wasm {
 let host: [Target] = wasm ? [
     .executableTarget(
         name: "motu-lagoon-wasm",
-        dependencies: (samples + ["Wiggles", "PageApps"] + pageApps.map(\.name)).map { .target(name: $0) } + [.product(name: "MotuRenderer", package: "linux-renderer")],
+        dependencies: (samples + (laidOutOnly ? [] : ["Wiggles"]) + ["PageApps"] + pageApps.map(\.name)).map { .target(name: $0) } + [.product(name: "MotuRenderer", package: "linux-renderer")],
         path: "Sources/MotuLagoonWasm",
-        swiftSettings: laidOut.isEmpty ? combineByAlias : [.unsafeFlags(otherNames)]
+        swiftSettings: (laidOut.isEmpty ? combineByAlias : [.unsafeFlags(otherNames)]) + (laidOutOnly ? [.define("LAID_OUT_ONLY")] : [])
     ),
 ] : [
     // An app's imports as apps write them (no OpenSwiftUI define): what the Linux host gives an app
@@ -146,8 +149,8 @@ let package = Package(
         // The engine's Combine on Linux (its Package.swift): the objects probe's model is an
         // ObservableObject, as an app's is.
         .package(url: "https://github.com/OpenSwiftUIProject/OpenCombine.git", from: "0.16.0"),
-    ],
-    targets: [wiggles] + pageApps + laidOutTargets + samples.map {
+    ] + (laidOut.contains { $0.crypto == true } ? [.package(url: "https://github.com/apple/swift-crypto.git", from: "3.8.0")] : []),
+    targets: (laidOutOnly ? [] : [wiggles]) + pageApps + laidOutTargets + samples.map {
         .target(
             name: $0,
             dependencies: sampleDependencies + ($0 == "LabProbes" ? [

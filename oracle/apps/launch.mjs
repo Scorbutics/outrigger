@@ -98,11 +98,13 @@ async function build(appsDir, work, apps, page = false) {
           text = text.replace(/^(\s*#(?:if|elseif)\b.*)\bSWIFT_PACKAGE\b/gm, '$1NO_PACKAGE');
           scene ??= /class\s+(\w+)\s*:[^{]*\bUIWindowSceneDelegate\b/.exec(text)?.[1] ?? null;
         }
+        // The browser's C library by its own name.
+        if (page) text = text.replace(/^(\s*import\s+)Glibc\b/gm, '$1WASILibc').replace(/(?<![\w.])Glibc\.(?=\w)/g, 'WASILibc.');
         if (/@NSManaged\b/.test(text)) managed.add(as);
         writeFileSync(join(dir, basename(f)), text);
       }
       const own = [];
-      for (const m of u.imports.keys()) { if (linked.has(m)) own.push(linked.get(m)); else if (units.some((x) => x.c && x.name === m)) own.push(m); else if ((by[m] ?? m) === 'Crypto') continue; /* `crypto` below: a package's, not the renderer's */ else if (products.has(by[m] ?? m)) uses.add(by[m] ?? m); else if (missing[m]) { console.error(`${app}: ${m} is not there (${missing[m].why ?? 'nothing gives it'})`); process.exit(2); } }
+      for (const m of u.imports.keys()) { if (linked.has(m)) own.push(linked.get(m)); else if (units.some((x) => x.c && x.name === m)) own.push(m); else if ((by[m] ?? m) === 'Crypto') continue; /* `crypto` below: a package's, not the renderer's */ else if (page && m === 'Glibc') continue; else if (products.has(by[m] ?? m)) uses.add(by[m] ?? m); else if (missing[m]) { console.error(`${app}: ${m} is not there (${missing[m].why ?? 'nothing gives it'})`); process.exit(2); } }
       if (u.app) {
         main ??= startedApp(u.files);
         if (!main && !scene && !delegate) { console.error(`${app}: neither an App, nor a scene delegate, nor an app delegate`); process.exit(2); }
@@ -111,7 +113,7 @@ async function build(appsDir, work, apps, page = false) {
         writeFileSync(join(dir, 'MotuEntry.swift'), `import Foundation\nimport MotuRenderer\n\n@MainActor public let ${name}_motuEntry = ${main ? `MotuIsland(app: { ${given}${main}() })` : scene ? `MotuIsland(sceneDelegate: { ${scene}() }${delegate ? `, appDelegate: { ${delegate}() }` : ''})` : `MotuIsland(appDelegate: { ${delegate}() })`}\n`);
         entries.push(`    "${name}": ${name}_motuEntry,`);
       }
-      described.push({ name: as, of: own, uses: [...uses], defines: u.defines, modules: [...linked].map(([m, n]) => `${m}=${n}`), regex: !!(u.app && t.bareSlashRegex), app: !!u.app, coreData: !!(u.app && t.models.length) });
+      described.push({ name: as, of: own, uses: [...uses], defines: u.defines, modules: [...linked].map(([m, n]) => `${m}=${n}`), regex: !!(u.app && t.bareSlashRegex), app: !!u.app, crypto: u.imports.has('CryptoKit') || u.imports.has('Crypto'), coreData: !!(u.app && t.models.length) });
       const quoted = (l) => `[${[...l].map((x) => `"${x}"`).join(', ')}]`;
       // Each package's own name (SwiftPM's would be this one's for all: `packageAccess`): what is a package's is not another's to see.
       targets.push(`app("${as}", of: ${quoted(own)}, uses: ${quoted(uses)}, defines: ${quoted(u.defines)}, modules: ${quoted([...linked].map(([m, n]) => `${m}=${n}`))}, regex: ${!!(u.app && t.bareSlashRegex)}, crypto: ${u.imports.has('CryptoKit') || u.imports.has('Crypto')}, features: ${quoted(['-package-name', u.third ? u.third.replace(/\W/g, '_') : `${name}_app`, ...(u.features ?? []).flatMap((f) => f.split(' ')), ...plugins.flatMap((p) => ['-load-plugin-library', p])])}, without: ${quoted(u.without ?? [])})`);

@@ -1,8 +1,8 @@
 // A file watched for changes (`DispatchSource.makeFileSystemObjectSource`): kqueue's on iOS, inotify's here.
+#if !os(WASI)
 import Dispatch
 import Foundation
 
-#if !os(WASI)
 public protocol DispatchSourceFileSystemObject: AnyObject, DispatchSourceProtocol {
     var handle: Int32 { get }
     var data: DispatchSource.FileSystemEvent { get }
