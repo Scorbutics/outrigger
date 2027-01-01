@@ -2100,3 +2100,32 @@ Accelerate's pictures (dashboard-ios); Darwin's network addresses (GlamCartShopp
 
 **The 20 to set beside iOS** are the first that open in the order above, without those whose work is a live server's or that need its key (ChatGPTSwiftUI, accounting, SkierScribbler, MovieApp, ECASChecker, Pixabay, BilibiliSummary, VesuvianAPP, gif-search, LossTracker, SwiftUIMVPatternDemo, MoviesApp-Combine, Happetizers, Shopy, Unsplash-photo-search-demo, invoice-approval), and without unimpeded, which needs the microphone. They are:
 Bookworm, RouteBlazer, Coog-Path, GRFlag, DeviceInfo, SwiftUI-ToDos-App-m, IamRich, Steady, Landmarks (leancodepl's), DigitalClockApp, SwiftUI-Login-App, HelloAnimation, CaloriesTracker, secret-nooks, swift-journey (its MoonShot), Swift_palette, SwiftUINavigationDemo, BullseyeSwiftUI, enso, SSSwiftUISideMenu.
+
+**Beside iOS** (ios-apps run 53142029873; DeviceInfo and SSSwiftUISideMenu, which the recorder had missed by a wrong scheme and by its pods, in 53151145279). iOS built and showed all 20, so the compile score stands: **64 of 81 (79 %)**, and 294 of 368 (80 %) for the tenth to the fourteenth batch together.
+
+**The bar: 12 of 20 (60 %)**, against 68 %, 58 %, 44 % and 65 % in the four batches before, and 70 % at the finish line. All unseen batches together: 105 of 182 (58 %). Every tap of these 20 is answered within 0.6 s.
+
+| App | Within 4 points | Meets the bar | Why not, or what differs |
+| --- | --- | --- | --- |
+| RouteBlazer | 17/17 | yes | |
+| Coog-Path | 44/59 | yes | the 15 are the order of its classes, which its store is not asked for; iOS asks first whether it may know the place |
+| SwiftUI-ToDos-App-m | 29/30 | yes | the one is a row 13 points taller here |
+| IamRich | 2/2 | yes | |
+| DigitalClockApp | 3/4 | yes | the one is a digit, at another time |
+| SwiftUI-Login-App | 21/21 | yes | |
+| CaloriesTracker | 16/16 | yes | |
+| secret-nooks | 58/58 | yes | |
+| swift-journey | 16/16 | yes | |
+| Swift_palette | 15/15 | yes | one symbol is another; a gauge's knob has another colour |
+| SwiftUINavigationDemo | 5/5 | yes | |
+| enso | 6/6 | yes | |
+| BullseyeSwiftUI | 16/18 | no | 89 %: a text of two lines with emoji is 5 points taller |
+| SSSwiftUISideMenu | 24/32 | no | the eight are drawn in their place and read with another room, a colour picker's words; a list narrower than the screen has its background at its sides too |
+| Bookworm | 36/44 | no | a text editor in a form is 8 points too short, and what is under it 16 too high |
+| Steady | 11/14 | no | rows of a list with a symbol before their words are 7 points too tall |
+| Landmarks | 2/15 | no | a title that the rows give is inline on iOS, large here; the list is 52 points too low for it, and the two taps after it meet other rows |
+| DeviceInfo | 8/34 | no | the device's model is empty, and two questions of Darwin's `sysctl` have no answer |
+| HelloAnimation | 6/12 | no | its font, Bradley Hand, is Apple's |
+| GRFlag | 3/3 | no | its flag does not wave: a shader of the app's own, in Metal, is not run |
+
+What weighs on it: IamRich, DigitalClockApp and SwiftUINavigationDemo are met for little. Without them it is 9 of 17 (53 %). What was played here is the untouched engine for all 20.
