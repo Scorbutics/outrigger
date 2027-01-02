@@ -16,6 +16,8 @@ final class AppShots: XCTestCase {
         let app = XCUIApplication(bundleIdentifier: try XCTUnwrap(env["MOTU_BUNDLE"]))
         let screens = try JSONDecoder().decode([Screen].self, from: Data(try XCTUnwrap(env["MOTU_SCREENS"]).utf8))
         let out = env["MOTU_OUT"].map { URL(fileURLWithPath: $0) }
+        // Upright: an app that is only drawn on its side leaves the phone so for the next.
+        XCUIDevice.shared.orientation = .portrait
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
         Thread.sleep(forTimeInterval: 5)

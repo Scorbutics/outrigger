@@ -72,6 +72,10 @@ if [ -f "$podded/Podfile" ] && [ ! -d "$podded/Pods" ] && [[ "$project" == *.xcw
   (cd "$podded" && LANG=en_US.UTF-8 pod install > "$out/pods.log" 2>&1) || { echo "::error::$app: its pods"; tail -20 "$out/pods.log"; exit 2; }
 fi
 
+# A project that asks for a later release of the same iOS than the Simulator has is given no phone to build for, whatever
+# the setting below says: it is asked of the project too (26.7 → 26.5).
+if [ -n "$target" ]; then find "$src" -name project.pbxproj -print0 | TARGET="$target" xargs -0 perl -pi -e 's/(IPHONEOS_DEPLOYMENT_TARGET = )(\d+)\.(\d+)/my ($m, $n) = split m{\.}, $ENV{TARGET}; $1 . ($2 == $m && $3 > $n && $n ? $ENV{TARGET} : "$2.$3")/e'; fi
+
 case "$project" in *.xcworkspace) kind=-workspace ;; *) kind=-project ;; esac
 # Older pods ask for an iOS this Xcode no longer builds for: raised to 15, or to the app's own
 # (`ios`), for all. The SDK follows the destination: an app may hold a watch's. Signed to run locally. A
