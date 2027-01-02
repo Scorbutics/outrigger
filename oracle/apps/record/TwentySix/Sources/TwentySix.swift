@@ -74,6 +74,8 @@ struct Pages: View {
         case 59: Editors()
         case 60: Turned()
         case 61: Confirming(hasTint: true)
+        case 62: GradientsInRows()
+        case 63: Meshes()
         default: Principal()
         }
     }
@@ -768,5 +770,45 @@ struct Turned: View {
                 Text("classes \(horizontal == .regular ? "regular" : "compact") \(vertical == .regular ? "regular" : "compact")")
             }
         }
+    }
+}
+
+/// Gradients on words in a list's rows, a frame as large as its container there, and words of no size.
+private struct GradientsInRows: View {
+    private let colors = LinearGradient(stops: [.init(color: .green, location: 0), .init(color: .blue, location: 0.5), .init(color: .purple, location: 1)], startPoint: .leading, endPoint: .trailing)
+
+    var body: some View {
+        List {
+            VStack(alignment: .leading) {
+                HStack(alignment: .lastTextBaseline) {
+                    Text("New in version \("1.5")")
+                    Image(systemName: "star.fill")
+                }
+                .font(.subheadline)
+                .foregroundStyle(colors)
+                Text("Under it").font(.headline)
+            }
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(.red).containerRelativeFrame([.horizontal, .vertical]) { length, _ in length - 1 })
+            Text("Alone in its row").foregroundStyle(colors)
+            Text("Half as wide as its container").containerRelativeFrame(.horizontal) { length, _ in length / 2 }.background(.yellow)
+            Text("Of no size").font(.system(size: 0))
+            Text("Of a negative size").font(.system(size: -4))
+        }
+    }
+}
+
+/// Meshes: of points moved from their places, of colours that are not smoothed, with a colour behind, and between other colours.
+private struct Meshes: View {
+    private let points: [SIMD2<Float>] = [[0, 0], [0.5, 0], [1, 0], [0, 0.5], [0.8, 0.3], [1, 0.5], [0, 1], [0.5, 1], [1, 1]]
+    private let colors: [Color] = [.red, .purple, .indigo, .orange, .white, .blue, .yellow, .green, .mint]
+
+    var body: some View {
+        VStack(spacing: 8) {
+            MeshGradient(width: 3, height: 3, points: points, colors: colors)
+            MeshGradient(width: 3, height: 3, points: points, colors: colors, smoothsColors: false)
+            MeshGradient(width: 2, height: 2, points: [[0.2, 0.1], [0.9, 0.3], [0.1, 0.8], [0.8, 0.9]], colors: [.red, .blue, .yellow, .green], background: .gray)
+            MeshGradient(width: 2, height: 2, points: [[0, 0], [1, 0], [0, 1], [1, 1]], colors: [.red, .blue, .yellow, .green], colorSpace: .perceptual)
+        }
+        .padding()
     }
 }
