@@ -2206,3 +2206,34 @@ What stops the 18: a library that is a binary, C or Objective-C (odin-example-sw
 
 **The 20 to set beside iOS** are the first that open in the order above, without those whose work is a live server's (NewsApp, GameSource, Newz, the coffee shop, AlbumTunes, Cutie, MovieDB, twitter) or the camera's (VideoRecordingAPP, momento-code). They are:
 Tokki, MoviesWithUITestingTemplate, PetApp, SwiftUI-PPRefreshable, contactsX, House_market_listings, KSA-App, My-Secure-App---Part-2-Completed, SwiftUI-Task-App, ficto-creativity-IOS_app, Notes-App-with-Neumorphic-UX, swiftui-todo-list, ContainerRelativeFrameSample, SwiftHeart, SwiftUIAccessibilityDemo, SwiftUIRegexBuilder, SwiftUIPasswordGenerator, SwiftUISpotlight, BMI-BMR-CalculatorApp, Transformadas. Chosen by that order alone: SwiftHeart, SwiftUIAccessibilityDemo and ContainerRelativeFrameSample are nearly empty. One is known to stop here before iOS is asked: SwiftUI-Task-App, when a task is added.
+
+**Beside iOS** (ios-apps run 53239643195; SwiftUI-PPRefreshable and ficto, which the recorder had missed by its pods and by a wrong id, in 53244111226). iOS built and showed all 20, so the compile score stands: **70 of 88 (80 %)**.
+
+**The bar: 17 of 20 (85 %)**, after 78 % in the fifteenth batch, against 70 % at the finish line. All unseen batches together: 136 of 220 (62 %). Every tap of these 20 is answered within 0.6 s. What was played is the untouched engine.
+
+| App | Within 4 points | Meets the bar | Why not, or what differs |
+| --- | --- | --- | --- |
+| Tokki | 63/63 | yes | some symbols are drawn otherwise |
+| MoviesWithUITestingTemplate | 32/35 | yes | 91 %, just: a section's header asked for prominent is grey and small on iOS, bold here; one line is in a handwriting font of Apple's that is not here |
+| PetApp | 13/13 | yes | iOS shows its keyboard's introduction |
+| SwiftUI-PPRefreshable | 23/23 | yes | |
+| contactsX | 24/25 | yes | the sheet's grabber is lighter |
+| House_market_listings | 23/23 | yes | |
+| KSA-App | 10/10 | yes | its arrows are thinner |
+| My-Secure-App---Part-2-Completed | 10/10 | yes | the face's symbol is another |
+| SwiftUI-Task-App | 17/17 | yes | adding a task stops the app on both: its dates end in 2024 |
+| ficto-creativity-IOS_app | 38/38 | yes | its stars are random |
+| Notes-App-with-Neumorphic-UX | 18/18 | yes | the button for a note opens nothing on either |
+| swiftui-todo-list | 9/9 | yes | iOS's keyboard has capitals |
+| ContainerRelativeFrameSample | 16/16 | yes | |
+| SwiftHeart | 0/1 | no | its heart grows with time, and the two pictures are of other moments: not shown to be wrong, nor to be right |
+| SwiftUIAccessibilityDemo | 1/1 | yes | |
+| SwiftUIRegexBuilder | 14/14 | yes | |
+| SwiftUIPasswordGenerator | 7/7 | yes | iOS hides a password's dots from pictures; it reads them |
+| SwiftUISpotlight | 22/22 | yes | |
+| BMI-BMR-CalculatorApp | 55/55 | no | the sex not chosen is not dimmed (`colorMultiply`), so the choice is not seen |
+| Transformadas | 5/11 | no | a symbol is missing (`append.page.fill`), and with it 7 points of height; a photograph inside its drawing is not shown |
+
+What weighs on it: the apps are simple this time. Without the four that show next to nothing or do nothing (SwiftHeart, SwiftUIAccessibilityDemo, ContainerRelativeFrameSample, Notes-App) it is 14 of 16 (88 %); with MoviesWithUITestingTemplate counted against, 16 of 20 (80 %). Both stay over the line.
+
+**The finish line is reached, by two batches one after the other**: 126 of 156 compile (81 %, asked 80 %) and 31 of 38 meet the bar (82 %, asked 70 %). The compile score is at the line, not over it by any margin. It says: ordinary apps, under 30,000 lines, built from public sources, for iOS 18 or before, and their main screens; those whose work is a live server's or the camera's were not set beside iOS.
