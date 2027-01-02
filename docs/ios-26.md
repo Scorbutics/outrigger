@@ -85,3 +85,7 @@ With the names these apps asked for added, **31 of the 38** compile (2027-01-02)
 ## The unseen half
 
 **Written before any of them was compiled, on iOS or on Linux** (2027-01-02, after Outrigger `9e2fd5a` and the fork's `5d558936`). All 38 count, as listed above: none is left out beforehand. Left out of the compile score afterwards are only those that do not build on iOS with Xcode 26.6 as they are published, or are not for the iPhone. What is set beside iOS is every one that opens here, in the order above, up to 20, without those whose work is a live server's or the camera's. The engine, the stand-ins and the app scripts are not touched until the score is taken. The bar is the same as for the other batches: nine tenths of what matches within 4 points, nothing missing by eye, the main task done, a second a tap at most.
+
+Three ask for iOS 27, which Xcode 26.6 does not have, and are left out: swiftUI-concepts, ChronaApp, SwiftUI-Agent-Thinking-Text-Animations. **35 are asked of iOS 26.5**, which says which of them build as they are published.
+
+**Compiled here, untouched: 19**, which build whole, optimised, in one go. TetrisApp's own files compile, but not a library it is built with, so it does not count. **18 of the 19 open**: Five stops as it starts.
