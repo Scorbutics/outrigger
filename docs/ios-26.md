@@ -81,3 +81,7 @@ With the names these apps asked for added, **31 of the 38** compile (2027-01-02)
 | Unio | Objective-C's methods called by their address |
 | PeePal | a `#Predicate` in another: Linux's Foundation has no such macro |
 | mailman (App-Playgrounds) | a page the compiler gives up on |
+
+## The unseen half
+
+**Written before any of them was compiled, on iOS or on Linux** (2027-01-02, after Outrigger `9e2fd5a` and the fork's `5d558936`). All 38 count, as listed above: none is left out beforehand. Left out of the compile score afterwards are only those that do not build on iOS with Xcode 26.6 as they are published, or are not for the iPhone. What is set beside iOS is every one that opens here, in the order above, up to 20, without those whose work is a live server's or the camera's. The engine, the stand-ins and the app scripts are not touched until the score is taken. The bar is the same as for the other batches: nine tenths of what matches within 4 points, nothing missing by eye, the main task done, a second a tap at most.
