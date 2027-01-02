@@ -12,8 +12,8 @@
 //
 // Every line stays where it was. Null when nothing changes.
 
-/** The oracle's iOS (ios-oracle.yml's pin). */
-export const ORACLE = [18, 5];
+/** The oracle's iOS (ios-oracle.yml's pin), or MOTU_IOS: 26.5 is recorded too (ios-apps-26.yml), for the apps that need it. */
+export const ORACLE = (process.env.MOTU_IOS || '18.5').split('.').map(Number);
 
 /** Frameworks no iOS had before 26. */
 const LATER = /^[ \t]*(?:@\w+(?:\([^)\n]*\))?[ \t]+)*(?:(?:public|internal|private|fileprivate|package)[ \t]+)?import[ \t]+(?:struct[ \t]+|class[ \t]+)?(?:FoundationModels|AlarmKit|PermissionKit|DeclaredAgeRange|EnergyKit|GeoToolbox|PaperKit|VisualIntelligence)\b[^\n]*/gm;
@@ -189,7 +189,7 @@ function change(text, m, version) {
 
 export function asOf(text, version = ORACLE) {
   const now = text;
-  text = text.replace(LATER, '');
+  if (version[0] < 26) text = text.replace(LATER, '');
   if (/available/.test(text)) for (let n = 0; n < 2000; n++) {
     const it = change(text, masked(text), version); if (!it) break;
     text = text.slice(0, it[0]) + it[2] + text.slice(it[1]);

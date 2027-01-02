@@ -1,7 +1,7 @@
 // An iOS app's (or a package's) Swift source as Linux compiles it, and what it then imports: shared by
 // survey.mjs and launch.mjs, so that what is surveyed is what is built.
 import { stripped } from '../objc-free.mjs';
-import { asOf, masked, SWIFTS_OWN } from '../availability.mjs';
+import { asOf, masked, ORACLE, SWIFTS_OWN } from '../availability.mjs';
 
 const coreFoundation = [...['CFTypeRef', 'CFString', 'CFMutableString', 'CFDictionary', 'CFMutableDictionary', 'CFArray', 'CFMutableArray', 'CFData', 'CFMutableData', 'CFURL', 'CFNumber', 'CFBoolean', 'CFError', 'CFErrorDomain', 'CFDate', 'CFPropertyList', 'CFUUID', 'CFAttributedString', 'CFLocale', 'CFNotificationCallback'].map((n) => ['typealias', n]), ['typealias', 'fpos_t'], ['typealias', 'CFReadStream'], ['typealias', 'CFWriteStream'], ['struct', 'CFStreamPropertyKey'], ['typealias', 'CFStringEncoding'], ['enum', 'CFStringEncodings'], ['typealias', 'CFRange'], ...['kCFStringTransformToUnicodeName', 'kCFStringTransformToLatin', 'kCFStringTransformStripDiacritics', 'kCFStringTransformStripCombiningMarks', 'kCFStringTransformMandarinLatin', 'kCFStringTransformToXMLHex', 'kCFPreferencesAnyApplication', 'kCFPreferencesCurrentApplication', 'kCFPreferencesCurrentUser', 'kCFPreferencesAnyUser', 'kCFPreferencesCurrentHost', 'kCFPreferencesAnyHost'].map((n) => ['let', n]), ['func', 'CFRangeMake'], ['func', 'CFStringGetLength'], ['func', 'CFStringTransform'], ['class', 'MeasurementFormatter'], ['class', 'NumberFormatter'], ['class', 'PersonNameComponentsFormatter'], ['class', 'CFNotificationCenter'], ['struct', 'CFNotificationName'], ['enum', 'CFNotificationSuspensionBehavior'], ...['kCFBundleVersionKey', 'kCFBundleNameKey', 'kCFBundleIdentifierKey', 'kCFBundleExecutableKey', 'kCFBooleanTrue', 'kCFBooleanFalse', 'NSURLAuthenticationMethodServerTrust', 'kCFPreferencesCurrentApplication', 'kCFPreferencesAnyHost', 'kCFPreferencesCurrentHost', 'kCFPreferencesAnyUser', 'kCFPreferencesCurrentUser'].map((n) => ['let', n]), ...['CFDataCreateMutable', 'CFURLCreateWithString', 'sysctlbyname', 'CFErrorCreate', 'CFStreamCreatePairWithSocketToHost', 'CFReadStreamSetProperty', 'CFWriteStreamSetProperty', 'CFReadStreamCopyProperty', 'CFWriteStreamCopyProperty', 'CFReadStreamSetDispatchQueue', 'CFWriteStreamSetDispatchQueue', 'CFPreferencesCopyAppValue', 'CFPreferencesSetAppValue', 'CFPreferencesAppSynchronize', 'CFDictionaryGetValue', 'CFDictionaryGetValueIfPresent'].map((n) => ['func', n]), ['class', 'DateComponentsFormatter']];
 
@@ -458,7 +458,7 @@ function outermost(body) { let depth = 0, out = ''; for (const c of body) { if (
 function blockEnd(text, at) { let depth = 1, i = at; while (i < text.length && depth) { if (text[i] === '{') depth++; else if (text[i] === '}') depth--; i++; } return i; }
 
 /** The iOS the oracle's pictures are of: what an app keeps for a newer one is not reached here. */
-const system = 18.5;
+const system = parseFloat(ORACLE.join('.'));
 
 /** Whether a place is right in the braces of `.toolbar { … }`, whose content cannot be nothing. */
 function inToolbar(text, at) {
