@@ -530,3 +530,25 @@ extension NotificationCenter {
         addObserver(forName: name, object: object, queue: queue, using: block)
     }
 }
+
+// MARK: - A string made another by a transform
+
+public typealias CFRange = CoreFoundation.CFRange
+@_disfavoredOverload public func CFRangeMake(_ location: CFIndex, _ length: CFIndex) -> CFRange { CFRange(location: location, length: length) }
+@_disfavoredOverload public func CFStringGetLength(_ string: CFString) -> CFIndex { string.length }
+nonisolated(unsafe) public let kCFStringTransformToUnicodeName: CFString = "Any-Name"
+nonisolated(unsafe) public let kCFStringTransformToLatin: CFString = "Any-Latin"
+nonisolated(unsafe) public let kCFStringTransformStripDiacritics: CFString = "NFD; [:M:] Remove; NFC"
+nonisolated(unsafe) public let kCFStringTransformStripCombiningMarks: CFString = "NFD; [:nonspacing mark:]Remove; NFC"
+nonisolated(unsafe) public let kCFStringTransformMandarinLatin: CFString = "Han-Latin"
+nonisolated(unsafe) public let kCFStringTransformToXMLHex: CFString = "Any-Hex/XML"
+/// By the transform's ICU name, in the range given or in all of it; the range is then the new text's.
+@_disfavoredOverload @discardableResult
+public func CFStringTransform(_ string: CFMutableString, _ range: UnsafeMutablePointer<CFRange>?, _ transform: CFString, _ reverse: Bool) -> Bool {
+    let part = range.map { NSRange(location: $0.pointee.location, length: $0.pointee.length) } ?? NSRange(location: 0, length: string.length)
+    guard part.location >= 0, part.location + part.length <= string.length,
+          let new = string.substring(with: part).applyingTransform(StringTransform(transform as String), reverse: reverse) else { return false }
+    string.replaceCharacters(in: part, with: new)
+    range?.pointee.length = (new as NSString).length
+    return true
+}

@@ -315,6 +315,9 @@ public final class Map<Key: Hashable, Value: RealmCollectionValue>: Sequence, _P
     public var values: [Value] { Array(all.values) }
     public var count: Int { all.count }
     public func removeObject(for key: Key) { all[key] = nil }
+    public func setValue(_ value: Any?, forKey key: String) { if let key = key as? Key { all[key] = value as? Value } }
+    public func updateValue(_ value: Value, forKey key: Key) { all[key] = value }
+    public func object(forKey key: Key) -> Value? { all[key] }
     public func removeAll() { all = [:] }
     public func makeIterator() -> AnyIterator<(key: Key, value: Value)> { var i = all.makeIterator(); return AnyIterator { i.next().map { (key: $0.key, value: $0.value) } } }
 }

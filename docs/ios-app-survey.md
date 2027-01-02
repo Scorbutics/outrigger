@@ -2186,6 +2186,9 @@ What weighs on it: 18 apps are few, and one more or less is 6 points, so this ba
 
 **Corrected the same day.** It was first written 13 of 18, courrier-app-with-swiftui without: "Login Now" opened the next page and the picture stayed the first's. The fault was the launcher's, not the engine's: the app waits 2 s before its next page, our picture was taken 2 s after the tap, and iOS's 2.5 s after it. Ours are now taken after 2.5 s too, and on the same untouched build the app is 21 of 21.
 
+**Mended since** (measured against the same recordings; the score above stays as it was). SwiftUITipKit 7/7: a tip is shown, by its rules, until it is closed (a popover's still is not). KeyboardActions 11/11. SwiftUIProgrammaticNavigation opens its item being edited. cwc_swiftui-views-specialist says "Back" where iOS does; its headers still are read whole and 8 points wider, so it is still 27/33. Echo's search field has iOS's grey.
+HIITFit, TrackHub, SwiftUICountries and Loc-Reminder-SwiftUI, which were not built, are, and open; SwiftUIExamples opens too (its first picture is narrower than its row: no recording says by how much).
+
 ### The sixteenth unseen batch (2027-01-02)
 
 **Written before any of them was compiled, on iOS or on Linux.** Names 1,201 to 1,440 of the same search, in the same order (1,441 to 1,693 stay unread). The same sift: 108 are iPhone apps drawn by SwiftUI with a project (54 have no project, 46 no iOS app target, 18 only XcodeGen's, 7 are for iOS 26 only, 3 are over 30,000 lines, 4 have no SwiftUI); by the same boundary 97 are ordinary (5 start from UIKit, 6 need the hardware).

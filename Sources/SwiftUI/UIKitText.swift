@@ -42,7 +42,7 @@ struct UIKitSearchBar: View {
                 // The text in its middle: 36 less a line.
                 let vertical = (36 - 22) / 2.0
                 TextField(
-                    _text: text, prompt: Text(bar.placeholder ?? "").foregroundStyle(.secondary),
+                    _text: text, prompt: Text(bar.placeholder ?? "").foregroundColor(Color(uiColor: .secondaryLabel)),
                     insets: EdgeInsets(top: vertical, leading: 31 + 1.0 / 3, bottom: vertical, trailing: isEmpty ? 6 : 31), isEditing: isEditing
                 )
                 .frame(height: 36)

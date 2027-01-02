@@ -186,6 +186,8 @@ public struct UIKitCanvas: View {
         guard !started else { return }
         started = true
         MotuMarkdown.read = { try? AttributedString(markdown: $0, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) }
+        // `Image(_: CGImage, scale:label:)`: from the file the image is kept in, or by its name in the bundle.
+        _HeadlessPictures.file = { image in BitmapFile.of(image).map { ($0.name, CGSize(width: $0.width, height: $0.height)) } }
         CGPicture.paint = { drawings, size, scale, opaque in
             UIKitPictures.paint?(AnyView(Canvas { context, _ in for drawing in drawings { draw(drawing, in: context) } }.frame(width: size.width, height: size.height)), size, scale, opaque)
         }

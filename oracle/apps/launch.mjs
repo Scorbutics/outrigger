@@ -92,7 +92,7 @@ async function build(appsDir, work, apps, page = false) {
           delegate ??= /@(?:UIApplicationMain|main)\b[^{]*?\bclass\s+(\w+)\s*:[^{]*\bUIApplicationDelegate\b/.exec(text)?.[1] ?? null;
           // The host's main is the process's: the app's own entry becomes a name.
           text = text.replace(/^\s*@(?:UIApplicationMain|NSApplicationMain)\b/gm, '');
-          main ??= /@main\s+(?:@\w+\s+|(?:public|final)\s+)*(?:struct|class|enum)\s+(\w+)[^{]*\bApp\b/.exec(text)?.[1] ?? null;
+          main ??= /@main\s+(?:\/\/.*\s+|@\w+\s+|(?:public|final)\s+)*(?:struct|class|enum)\s+(\w+)[^{]*\bApp\b/.exec(text)?.[1] ?? null;
           text = text.replace(/@main\b(\s+class)/g, '$1');
           // An app is no package, though it is built as one here.
           text = text.replace(/^(\s*#(?:if|elseif)\b.*)\bSWIFT_PACKAGE\b/gm, '$1NO_PACKAGE');
@@ -269,7 +269,7 @@ async function shoot(work, app, out, taps) {
       msg = { action: 'state', text: msg.text };
     }
     if (msg.action === 'drag') { await drag(host, msg.path, msg.wait, 200); msg = { action: 'state', text: msg.path.join(',') }; }
-    const look = { picture: true, play: Number(process.env.MOTU_APP_PLAY ?? 2) };
+    const look = { picture: true, play: Number(process.env.MOTU_APP_PLAY ?? 2.5) };
     let a = await host.ask({ ...look, ...msg });
     // An app's own wait on its first screen passes by the clock, not by the frames asked for: the recording on iOS looks
     // seconds after the launch, past a splash of 1.35 (flight-log).

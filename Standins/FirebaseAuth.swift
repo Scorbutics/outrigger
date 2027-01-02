@@ -9,7 +9,7 @@ public struct AuthErrorCode: Error, Equatable, Sendable {
     public enum Code: Int, Sendable {
         case invalidCustomToken = 17000, invalidCredential = 17004, userDisabled = 17005, operationNotAllowed = 17006, emailAlreadyInUse = 17007, invalidEmail = 17008, wrongPassword = 17009, tooManyRequests = 17010, userNotFound = 17011
         case accountExistsWithDifferentCredential = 17012, requiresRecentLogin = 17014, noSuchProvider = 17016, invalidUserToken = 17017, networkError = 17020, userTokenExpired = 17021, invalidAPIKey = 17023, credentialAlreadyInUse = 17025, weakPassword = 17026
-        case missingEmail = 17034, missingPhoneNumber = 17041, invalidPhoneNumber = 17042, missingVerificationCode = 17043, invalidVerificationCode = 17044, sessionExpired = 17051, quotaExceeded = 17052, webContextCancelled = 17058, keychainError = 17995, internalError = 17999
+        case missingEmail = 17034, missingPhoneNumber = 17041, invalidPhoneNumber = 17042, missingVerificationCode = 17043, invalidVerificationCode = 17044, sessionExpired = 17051, quotaExceeded = 17052, webContextCancelled = 17058, nullUser = 17067, keychainError = 17995, internalError = 17999
     }
     public let code: Code
     public init(_ code: Code) { self.code = code }
@@ -81,7 +81,17 @@ public final class GoogleAuthProvider: NSObject {
     public class func credential(withIDToken idToken: String, accessToken: String) -> AuthCredential { AuthCredential(id) }
 }
 public final class FacebookAuthProvider: NSObject { public static let id = "facebook.com"; public class func credential(withAccessToken token: String) -> AuthCredential { AuthCredential(id) } }
+/// Who shows the page another signs in with: none is shown here.
+public protocol AuthUIDelegate: AnyObject {}
 public final class OAuthProvider: NSObject {
+    public let providerID: String
+    public var scopes: [String]?, customParameters: [String: String]?
+    public init(providerID: String, auth: Auth? = nil) { self.providerID = providerID }
+    public convenience init(providerID: AuthProviderID) { self.init(providerID: providerID.rawValue) }
+    public class func provider(providerID: String) -> OAuthProvider { OAuthProvider(providerID: providerID) }
+    /// The other's page is not reached: as on a phone that is offline.
+    public func credential(with delegate: (any AuthUIDelegate)?) async throws -> AuthCredential { throw offline }
+    public func getCredentialWith(_ delegate: (any AuthUIDelegate)?, completion: ((AuthCredential?, (any Error)?) -> Void)? = nil) { DispatchQueue.main.async { completion?(nil, offline) } }
     public class func credential(withProviderID id: String, idToken: String, rawNonce: String?, accessToken: String? = nil) -> OAuthCredential { OAuthCredential(id) }
     public class func credential(providerID id: AuthProviderID, idToken: String, rawNonce: String, accessToken: String? = nil) -> OAuthCredential { OAuthCredential(id.rawValue) }
     public class func appleCredential(withIDToken idToken: String, rawNonce: String?, fullName: PersonNameComponents?) -> OAuthCredential { OAuthCredential("apple.com") }

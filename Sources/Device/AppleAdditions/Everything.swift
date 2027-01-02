@@ -197,7 +197,7 @@ func className(_ name: String) -> UnsafePointer<CChar> {
 /// A Core Foundation string's text, where the compiler does not know the one for the other (`CGColorSpace.sRGB as String`).
 public func _text(_ string: CoreFoundation.CFString) -> String {
     let length = CFStringGetLength(string); var units = [UniChar](repeating: 0, count: length)
-    CFStringGetCharacters(string, CFRange(location: 0, length: length), &units)
+    CFStringGetCharacters(string, CoreFoundation.CFRange(location: 0, length: length), &units)
     return String(decoding: units, as: UTF16.self)
 }
 
