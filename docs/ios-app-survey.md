@@ -2155,3 +2155,31 @@ Realm's maps by a key that is asked for (SwiftUICountries); Core Foundation's st
 
 **The 20 to set beside iOS** are the first that open in the order above, without those whose work is a live server's (toDoList, Covid-19, MockingDemo, Formula-One, PopFlix). They are:
 CS193p's Memorize, DiceyApp, Echo, snacks-app, coffee-app, SwiftUITipKit, UFC-Guide, KeyboardActions, native-ios-example-apps (its MightyReader), Habit-Tracker, cwc_swiftui-views-specialist (its Screen-Bundle), SwiftWalletUI, craion-onboarding, iOS-09-Calorie, SwiftUIProgrammaticNavigation, MediTrack, FlightApp, UniversalAppsSwiftUI, SocialCodingIos, courrier-app-with-swiftui.
+
+**Beside iOS** (ios-apps run 53223790130). iOS could show 18 of the 20. FlightApp does not build there (its project names a folder, `Preview Content`, that the repository does not have), nor does UniversalAppsSwiftUI (a tool that its build makes first does not compile with Xcode 16.4), so the two leave the compile score too, as such apps do: **56 of 68 (82 %)**.
+The tenth to the fifteenth batch together: 350 of 436 (80 %).
+
+**The bar: 13 of 18 (72 %)**, against 60 %, 68 %, 58 %, 44 % and 65 % in the five batches before, and 70 % at the finish line: the first batch over it. All unseen batches together: 118 of 200 (59 %). Every tap of these 18 is answered within 0.4 s.
+
+| App | Within 4 points | Meets the bar | Why not, or what differs |
+| --- | --- | --- | --- |
+| CS193p's Memorize | 3/3 | yes | its cards are random |
+| DiceyApp | 64/64 | yes | the dice are random; iOS's tap chose 8 sides and ours 12, which is off the screen |
+| Echo | 26/27 | yes | the search field's words are a lighter grey |
+| snacks-app | 53/53 | yes | one symbol is another: a cart for a basket |
+| coffee-app | 9/9 | yes | |
+| UFC-Guide | 20/20 | yes | one text breaks its lines at another word |
+| native-ios-example-apps | 36/36 | yes | the same |
+| Habit-Tracker | 28/28 | yes | its colour is random |
+| SwiftWalletUI | 43/43 | yes | |
+| craion-onboarding | 39/39 | yes | |
+| iOS-09-Calorie | 13/13 | yes | |
+| MediTrack | 35/35 | yes | |
+| SocialCodingIos | 33/33 | yes | |
+| cwc_swiftui-views-specialist | 26/33 | no | 79 %: headers of sections are 8 points wider and read with their room; the back button says "Screens" where iOS, for want of room, says "Back" |
+| KeyboardActions | 5/11 | no | the buttons over the keyboard are read smaller than on iOS, which showed its keyboard's introduction over the keys |
+| SwiftUIProgrammaticNavigation | 9/10 | no | an item opens being edited on iOS ("Cancel", "Done"), and not here |
+| SwiftUITipKit | 2/4 | no | the tip, which is all it has, is not shown |
+| courrier-app-with-swiftui | 13/13 | no | "Login Now" opens the next page, and the picture stays the first's |
+
+What weighs on it: 18 apps are few, and one more or less is 6 points, so this batch alone does not prove the finish line is held. Memorize is met for little; without it, it is 12 of 17 (71 %). What was played here is the untouched engine for all 18.
