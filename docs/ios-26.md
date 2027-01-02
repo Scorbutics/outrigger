@@ -33,14 +33,41 @@ Unseen: leobouilloux/Routard · karkadi/TetrisApp · Andoni227/Renard-SwiftUI ·
 
 `OPENSWIFTUI_IOS=26` chooses it in the engine (`_HeadlessLook`), `MOTU_IOS=26.5` keeps an app's iOS 26 branches as it is built. Without them all is iOS 18.5's, as before.
 
-TwentySix, now 38 pages, set beside iOS 26.5 (ios-apps-26 runs 53251533664 and 53256070733): of 289 things on 35 of the pages, **284 are within 1.5 points**. By eye the bars, sheets, alerts, menus and tabs are where iOS has them. This is our own app, written to ask; it says nothing yet of how others' apps look.
+TwentySix, now 50 pages and 60 pictures, set beside iOS 26.5 (ios-apps-26 runs 53251533664, 53256070733 and 53280030438): of 515 things on 57 of the pictures, **502 are within 4 points**. This is our own app, written to ask.
 
 Known to differ:
 
-- Glass blurs and lightens what is under it. It does not bend it, nor turn dark over something dark.
-- The tab bar does not grow small as its page is scrolled.
-- Some symbols (a star, a bin) are a little heavier than Apple's: ours are drawn for the purpose.
-- Chosen, not measured: glass in the dark, an alert's two buttons side by side, a dialog at a view as large as the page.
+- Glass blurs and lightens what is under it. It does not bend it, nor turn dark over something dark in a light page.
+- How things move is iOS 18.5's: iOS 26's animations are not measured.
+- A dialog at a view as large as the page is 10 points high, without its arrow.
+- Some symbols (a star, a bin) are a little heavier than Apple's, and some of an app's are another: ours are drawn for the purpose.
+
+## The apps beside iOS 26
+
+Sixteen of the apps to learn from, recorded on iOS 26.5 (run 53273717246) and compared on 2027-01-02. How many of their things are within 4 points, before anything they showed was fixed and after:
+
+| App | Before | After |
+| --- | --- | --- |
+| ClimbPulse | 40 of 42 | 40 of 42 |
+| CryptoZim | 3 of 3 | 3 of 3 |
+| Demo-App-SwiftUI | 10 of 10 | 10 of 10 |
+| Exporter | 6 of 18 | 16 of 18 |
+| Melotune-IOS | 35 of 42 | 34 of 41 |
+| MetriBar | 22 of 28 | 26 of 28 |
+| PatsApp | 0 of 3 | 3 of 3 |
+| SqwizzeyFlow-for-iOS | 17 of 33 | 32 of 33 |
+| barcode-stash | 34 of 42 | 37 of 42 |
+| iOS-Payment-Processing-Framework | 40 of 40 | 40 of 40 |
+| music-apple-app | 21 of 55 | 46 of 55 |
+| sample-native-app | 0 of 18 | 18 of 18 |
+| snap-style | 25 of 44 | 44 of 44 |
+| snap-template | 10 of 25 | 25 of 25 |
+| swift-snapful | 6 of 8 | 8 of 8 |
+| swift-todo | 11 of 11 | 11 of 11 |
+
+**12 of the 16 have nine tenths of their things in place**, 6 before. They were fixed by looking at them, so this is not a score: that is the unseen half's. What is left of the others is a picker's row read as all of its row, a search field of iOS paired with ours of another kind, and pictures from the network, which change.
+
+Three more of the 19 picked have no recording: CamWhisper, breathe-ios and homepanel-app did not build with Xcode 26.6. Spectra does not build here as a whole: a macro of the Composable Architecture stops the compiler.
 
 ## The names
 
