@@ -214,6 +214,10 @@ public enum CGPathDrawingMode: Int32, Sendable { case fill = 0, eoFill, stroke, 
 public enum CGTextDrawingMode: Int32, Sendable { case fill = 0, stroke, fillStroke, invisible, fillClip, strokeClip, fillStrokeClip, clip }
 public enum CGInterpolationQuality: Int32, Sendable { case `default` = 0, none, low, high, medium }
 
+extension CGDataConsumer {
+    /// What is written goes into the data.
+    public convenience init?(data: NSMutableData) { self.init(data: unsafeBitCast(data, to: CoreFoundation.CFMutableData.self)) }
+}
 extension CGContext {
     /// A bitmap of its own, or in the app's memory: kept as drawings until its pixels are asked for, painted at each drawing
     /// where the memory is the app's. In memory a pixel is what CGPixels knows; one of another layout has none.

@@ -88,3 +88,8 @@ extension View {
     @_disfavoredOverload nonisolated public func confirmationDialog<A: View, M: View>(_ resource: LocalizedStringResource, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: () -> A, @ViewBuilder message: () -> M) -> some View { confirmationDialog(Text(String(localized: resource)), isPresented: isPresented, titleVisibility: titleVisibility, actions: actions, message: message) }
     @_disfavoredOverload nonisolated public func confirmationDialog<A: View, M: View, T>(_ resource: LocalizedStringResource, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, presenting data: T?, @ViewBuilder actions: (T) -> A, @ViewBuilder message: (T) -> M) -> some View { confirmationDialog(Text(String(localized: resource)), isPresented: isPresented, titleVisibility: titleVisibility, presenting: data, actions: actions, message: message) }
 }
+
+extension View {
+    @_disfavoredOverload nonisolated public func accessibilityValue(_ value: LocalizedStringResource) -> ModifiedContent<Self, AccessibilityAttachmentModifier> { accessibilityValue(Text(verbatim: String(localized: value))) }
+    @_disfavoredOverload nonisolated public func accessibilityValue(_ value: LocalizedStringResource, isEnabled: Bool) -> ModifiedContent<Self, AccessibilityAttachmentModifier> { accessibilityValue(Text(verbatim: String(localized: value)), isEnabled: isEnabled) }
+}

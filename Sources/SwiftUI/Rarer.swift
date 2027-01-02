@@ -84,7 +84,7 @@ extension List {
 
 /// A column as a table draws it.
 public struct _TableColumn<RowValue> {
-    var title: AnyView, cell: (RowValue) -> AnyView, width: CGFloat?
+    var title: AnyView, cell: (RowValue) -> AnyView, width: CGFloat?, alignment = HorizontalAlignment.leading
 }
 @MainActor @preconcurrency public protocol TableColumnContent<TableRowValue, TableColumnSortComparator> {
     associatedtype TableRowValue: Identifiable
@@ -95,8 +95,10 @@ public struct TableColumn<RowValue: Identifiable, Sort, Content: View, Label: Vi
     public typealias TableRowValue = RowValue
     public typealias TableColumnSortComparator = Sort
     let title: Label, cell: (RowValue) -> Content
-    var set: CGFloat?
-    nonisolated public var _columns: [_TableColumn<RowValue>] { [_TableColumn(title: AnyView(title), cell: { AnyView(cell($0)) }, width: set)] }
+    var set: CGFloat?, side = HorizontalAlignment.leading
+    nonisolated public var _columns: [_TableColumn<RowValue>] { [_TableColumn(title: AnyView(title), cell: { AnyView(cell($0)) }, width: set, alignment: side)] }
+    /// Where the column's cells and its title are put.
+    nonisolated public func alignment(_ alignment: TableColumnAlignment) -> TableColumn { var c = self; c.side = alignment.side; return c }
     nonisolated public func width(_ width: CGFloat? = nil) -> TableColumn { var c = self; c.set = width; return c }
     nonisolated public func width(min: CGFloat? = nil, ideal: CGFloat? = nil, max: CGFloat? = nil) -> TableColumn { var c = self; c.set = ideal ?? min; return c }
 }
@@ -116,6 +118,13 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
 extension TableColumn where Label == Text {
     nonisolated public init(_ titleKey: LocalizedStringKey, sortUsing comparator: Sort, @ViewBuilder content: @escaping (RowValue) -> Content) where Sort: SortComparator, Sort.Compared == RowValue { title = Text(titleKey); cell = content }
 }
+/// How a column's cells are aligned: numbers end where the column does.
+public struct TableColumnAlignment: Hashable, Sendable {
+    private let name: String
+    var side: HorizontalAlignment { name == "center" ? .center : name == "trailing" ? .trailing : .leading }
+    public static let automatic = Self(name: "leading"), leading = Self(name: "leading"), center = Self(name: "center"), trailing = Self(name: "trailing"), numeric = Self(name: "trailing")
+    public static func numeric(_ numberingSystem: Locale.NumberingSystem) -> Self { .numeric }
+}
 public struct _TableColumns<RowValue: Identifiable, Sort>: TableColumnContent {
     public typealias TableRowValue = RowValue
     public typealias TableColumnSortComparator = Sort
@@ -127,7 +136,9 @@ public struct _TableColumns<RowValue: Identifiable, Sort>: TableColumnContent {
     @_disfavoredOverload public static func buildExpression<C: TableColumnContent>(_ column: C) -> C where C.TableRowValue == RowValue { column }
     public static func buildPartialBlock<C: TableColumnContent>(first: C) -> _TableColumns<RowValue, Sort> where C.TableRowValue == RowValue { _TableColumns(_columns: first._columns) }
     public static func buildPartialBlock<C: TableColumnContent>(accumulated: _TableColumns<RowValue, Sort>, next: C) -> _TableColumns<RowValue, Sort> where C.TableRowValue == RowValue { _TableColumns(_columns: accumulated._columns + next._columns) }
-    public static func buildIf<C: TableColumnContent>(_ content: C?) -> _TableColumns<RowValue, Sort> where C.TableRowValue == RowValue { _TableColumns(_columns: content?._columns ?? []) }
+    public static func buildIf(_ content: _TableColumns<RowValue, Sort>?) -> _TableColumns<RowValue, Sort> { _TableColumns(_columns: content?._columns ?? []) }
+    public static func buildEither(first content: _TableColumns<RowValue, Sort>) -> _TableColumns<RowValue, Sort> { content }
+    public static func buildEither(second content: _TableColumns<RowValue, Sort>) -> _TableColumns<RowValue, Sort> { content }
 }
 
 /// Rows of columns under their titles. In a compact width, as iOS says, the first column alone, and no titles.
@@ -142,7 +153,7 @@ public struct Table<Value: Identifiable>: View {
         }
     }
     private func line(_ cell: @escaping (_TableColumn<Value>) -> AnyView) -> some View {
-        HStack { ForEach(Array(columns.enumerated()), id: \.offset) { _, c in if let width = c.width { cell(c).frame(width: width, alignment: .leading) } else { cell(c).frame(maxWidth: .infinity, alignment: .leading) } } }
+        HStack { ForEach(Array(columns.enumerated()), id: \.offset) { _, c in let side = Alignment(horizontal: c.alignment, vertical: .center); if let width = c.width { cell(c).frame(width: width, alignment: side) } else { cell(c).frame(maxWidth: .infinity, alignment: side) } } }
     }
     private static func one(_ selection: Binding<Value.ID?>) -> Binding<Set<Value.ID>> { Binding(get: { selection.wrappedValue.map { [$0] } ?? [] }, set: { selection.wrappedValue = $0.first }) }
 

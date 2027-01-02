@@ -741,6 +741,11 @@ private final class CIAztecCodeGeneratorFilter: CIFilter, CIAztecCodeGenerator {
     var layers: Float { get { number("inputLayers", 0) } set { setValue(NSNumber(value: newValue), forKey: "inputLayers") } }
     var compactStyle: Float { get { number("inputCompactStyle", 0) } set { setValue(NSNumber(value: newValue), forKey: "inputCompactStyle") } }
 }
+public protocol CIBarcodeGenerator: CIFilterProtocol { var barcodeDescriptor: CIBarcodeDescriptor { get set } }
+private final class CIBarcodeGeneratorFilter: CIFilter, CIBarcodeGenerator {
+    override init() { super.init(); name = "CIBarcodeGenerator" }
+    var barcodeDescriptor: CIBarcodeDescriptor { get { value(forKey: "inputBarcodeDescriptor") as? CIBarcodeDescriptor ?? CIBarcodeDescriptor() } set { setValue(newValue, forKey: "inputBarcodeDescriptor") } }
+}
 public protocol CIPDF417BarcodeGenerator: CIFilterProtocol { var message: Data { get set }; var minWidth: Float { get set }; var maxWidth: Float { get set }; var minHeight: Float { get set }; var maxHeight: Float { get set }; var dataColumns: Float { get set }; var rows: Float { get set }; var preferredAspectRatio: Float { get set }; var compactionMode: Float { get set }; var compactStyle: Float { get set }; var correctionLevel: Float { get set }; var alwaysSpecifyCompaction: Float { get set } }
 private final class CIPDF417BarcodeGeneratorFilter: CIFilter, CIPDF417BarcodeGenerator {
     override init() { super.init(); name = "CIPDF417BarcodeGenerator" }
@@ -1053,6 +1058,7 @@ extension CIFilter {
     public class func starShineGenerator() -> any CIFilter & CIStarShineGenerator { CIStarShineGeneratorFilter() }
     public class func code128BarcodeGenerator() -> any CIFilter & CICode128BarcodeGenerator { CICode128BarcodeGeneratorFilter() }
     public class func aztecCodeGenerator() -> any CIFilter & CIAztecCodeGenerator { CIAztecCodeGeneratorFilter() }
+    public class func barcodeGenerator() -> any CIFilter & CIBarcodeGenerator { CIBarcodeGeneratorFilter() }
     public class func pdf417BarcodeGenerator() -> any CIFilter & CIPDF417BarcodeGenerator { CIPDF417BarcodeGeneratorFilter() }
     public class func textImageGenerator() -> any CIFilter & CITextImageGenerator { CITextImageGeneratorFilter() }
     public class func additionCompositing() -> any CIFilter & CIAdditionCompositing { CIAdditionCompositingFilter() }

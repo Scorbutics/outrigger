@@ -306,3 +306,30 @@ extension CGFloat: @retroactive _ObjectiveCBridgeable {
     }
     public static func _unconditionallyBridgeFromObjectiveC(_ source: NSNumber?) -> CGFloat { CGFloat(source?.doubleValue ?? 0) }
 }
+
+#if !canImport(Darwin)
+/// Linux's Foundation saves none of it: here its words and links are kept, in a form of our own.
+extension AttributedString: @retroactive Codable {
+    private struct Run: Codable { var text: String, link: URL? }
+    public init(from decoder: any Decoder) throws {
+        self.init()
+        for run in try [Run](from: decoder) {
+            var piece = AttributedString(run.text)
+            if let link = run.link { piece.link = link }
+            append(piece)
+        }
+    }
+    public func encode(to encoder: any Encoder) throws {
+        try runs.map { Run(text: String(characters[$0.range]), link: $0.link) }.encode(to: encoder)
+    }
+}
+
+/// The scanner's calls of before iOS 13, which give Objective-C's strings.
+extension Scanner {
+    private func give(_ found: String?, _ into: UnsafeMutablePointer<NSString?>?) -> Bool { if let found { into?.pointee = NSString(string: found) }; return found != nil }
+    @_disfavoredOverload public func scanString(_ string: String, into: UnsafeMutablePointer<NSString?>?) -> Bool { give(scanString(string), into) }
+    @_disfavoredOverload public func scanUpTo(_ string: String, into: UnsafeMutablePointer<NSString?>?) -> Bool { give(scanUpToString(string), into) }
+    @_disfavoredOverload public func scanCharacters(from set: CharacterSet, into: UnsafeMutablePointer<NSString?>?) -> Bool { give(scanCharacters(from: set), into) }
+    @_disfavoredOverload public func scanUpToCharacters(from set: CharacterSet, into: UnsafeMutablePointer<NSString?>?) -> Bool { give(scanUpToCharacters(from: set), into) }
+}
+#endif

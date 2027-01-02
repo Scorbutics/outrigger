@@ -64,6 +64,16 @@ extension URLSessionConfiguration {
 }
 /// A queue is one of its own, in order, unless it is made concurrent: iOS 17 gives those a class.
 public typealias DispatchSerialQueue = DispatchQueue
+#if !os(WASI)
+/// An actor may run on a queue.
+extension DispatchQueue: @retroactive SerialExecutor {
+    public func enqueue(_ job: consuming ExecutorJob) {
+        let job = UnownedJob(job)
+        async { job.runSynchronously(on: self.asUnownedSerialExecutor()) }
+    }
+    public func asUnownedSerialExecutor() -> UnownedSerialExecutor { UnownedSerialExecutor(ordinary: self) }
+}
+#endif
 /// (Which queue runs is not asked here: none has a name.)
 nonisolated(unsafe) private let noQueue: UnsafeMutablePointer<CChar> = { let p = UnsafeMutablePointer<CChar>.allocate(capacity: 1); p.pointee = 0; return p }()
 public func __dispatch_queue_get_label(_ queue: DispatchQueue?) -> UnsafePointer<CChar> { UnsafePointer(noQueue) }

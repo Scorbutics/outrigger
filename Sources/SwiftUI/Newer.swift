@@ -1,16 +1,4 @@
-// What a newer iOS than the oracle's names, where an app names it as the type of a branch it never takes here
-// (oracle/apps/sources.mjs `olderSystem`): never drawn.
 public import OpenSwiftUI
-
-public struct GlassButtonStyle: PrimitiveButtonStyle {
-    public init() {}
-    public func makeBody(configuration: Configuration) -> some View { Button(configuration).buttonStyle(BorderedButtonStyle()) }
-}
-
-public struct GlassProminentButtonStyle: PrimitiveButtonStyle {
-    public init() {}
-    public func makeBody(configuration: Configuration) -> some View { Button(configuration).buttonStyle(BorderedProminentButtonStyle()) }
-}
 
 // What only Xcode or a menu bar shows: an app declares it, and nothing of it is on an iPhone's screen.
 
@@ -53,11 +41,26 @@ public struct SidebarCommands: Commands {
     public init() {}
     public var body: some Commands { EmptyCommands() }
 }
+public struct InspectorCommands: Commands {
+    public init() {}
+    public var body: some Commands { EmptyCommands() }
+}
 public struct ToolbarCommands: Commands {
     public init() {}
     public var body: some Commands { EmptyCommands() }
 }
 
+
+// MARK: - Formatting controls
+
+/// Where the system offers bold, italic and the like: nowhere here.
+public struct TextInputFormattingControlPlacement: Sendable {
+    public struct Set: OptionSet, Sendable {
+        public let rawValue: Int
+        public init(rawValue: Int) { self.rawValue = rawValue }
+        public static let contextMenu = Self(rawValue: 1), inputAssistant = Self(rawValue: 2), all: Self = [.contextMenu, .inputAssistant], `default` = all
+    }
+}
 extension View {
-    /// The menu iOS opens at a bar's title: NOT DRAWN, so what is only in it cannot be reached here.
+    nonisolated public func textInputFormattingControlVisibility(_ visibility: Visibility, for placement: TextInputFormattingControlPlacement.Set) -> some View { self }
 }

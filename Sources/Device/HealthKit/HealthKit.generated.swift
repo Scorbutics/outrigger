@@ -1308,6 +1308,9 @@ open class HKQueryAnchor: NSObject, @unchecked Sendable {
     public let _stubValues = StubValues()
     public override init() { super.init() }
     nonisolated open class func _stubMake() -> Any { Stub.made { HKQueryAnchor() } }
+    public required convenience init?(coder: NSCoder) { self.init() }
+    public func encode(with coder: NSCoder) {}
+    public static var supportsSecureCoding: Bool { true }
     public convenience init(fromValue value: Int) { self.init(); Behaviour.call("HealthKit.HKQueryAnchor.init(fromValue:)", [self, value]) }
 }
 extension HKQueryAnchor: _StubMakeable {}

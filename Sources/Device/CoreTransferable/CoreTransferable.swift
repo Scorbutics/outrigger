@@ -9,7 +9,7 @@ public protocol TransferRepresentation<Item>: Sendable {
     func _export(_ item: Item) async throws -> Data?
     func _import(_ data: Data) async throws -> Item?
 }
-public protocol Transferable {
+public protocol Transferable: Sendable {
     // Of this very type, though the protocol does not say so: `some TransferRepresentation` hides its Item.
     associatedtype Representation: TransferRepresentation
     @TransferRepresentationBuilder<Self> static var transferRepresentation: Representation { get }

@@ -276,6 +276,8 @@ public struct AreaMark: _PrimitiveChartContent {
     nonisolated public init<X: Plottable, Y: Plottable>(x: PlottableValue<X>, y: PlottableValue<Y>, stacking: MarkStackingMethod = .standard) { var m = _Mark(.area, x: channel(x), y: channel(y)); m.stacking = stacking; mark = m }
     nonisolated public init<X: Plottable, Y: Plottable, S: Plottable>(x: PlottableValue<X>, y: PlottableValue<Y>, series: PlottableValue<S>, stacking: MarkStackingMethod = .standard) { var m = _Mark(.area, x: channel(x), y: channel(y)); m.stacking = stacking; m.series = "\(series.from)"; mark = m }
     nonisolated public init<X: Plottable, Y: Plottable>(x: PlottableValue<X>, yStart: PlottableValue<Y>, yEnd: PlottableValue<Y>) { mark = _Mark(.area, x: channel(x), y: channel(yStart, yEnd)) }
+    nonisolated public init<X: Plottable, Y: Plottable>(xStart: PlottableValue<X>, xEnd: PlottableValue<X>, y: PlottableValue<Y>) { mark = _Mark(.area, x: channel(xStart, xEnd), y: channel(y)) }
+    nonisolated public init<X: Plottable, Y: Plottable, S: Plottable>(xStart: PlottableValue<X>, xEnd: PlottableValue<X>, y: PlottableValue<Y>, series: PlottableValue<S>) { var m = _Mark(.area, x: channel(xStart, xEnd), y: channel(y)); m.series = "\(series.from)"; mark = m }
     nonisolated public init<X: Plottable, Y: Plottable, S: Plottable>(x: PlottableValue<X>, yStart: PlottableValue<Y>, yEnd: PlottableValue<Y>, series: PlottableValue<S>) { var m = _Mark(.area, x: channel(x), y: channel(yStart, yEnd)); m.series = "\(series.from)"; mark = m }
 }
 public struct PointMark: _PrimitiveChartContent {

@@ -514,3 +514,16 @@ extension AttributeContainer {
         if let kern = dictionary[.kern] as? CGFloat { self[AttributeScopes.OpenSwiftUIAttributes.KerningAttribute.self] = kern }
     }
 }
+
+// MARK: - SwiftUI's windows in UIKit's scenes (iOS 26)
+
+/// A scene's delegate whose windows are a SwiftUI scene's. An iPhone has one window: no other is ever asked for.
+@MainActor @preconcurrency public protocol UIHostingSceneDelegate: UISceneDelegate {
+    associatedtype RootScene: Scene
+    @SceneBuilder static var rootScene: RootScene { get }
+}
+extension UISceneSessionActivationRequest {
+    @MainActor public init?<D: UIHostingSceneDelegate>(hostingDelegateClass: D.Type, id: String) { return nil }
+    @MainActor public init?<D: UIHostingSceneDelegate, V: Codable & Hashable>(hostingDelegateClass: D.Type, id: String, value: V) { return nil }
+    @MainActor public init?<D: UIHostingSceneDelegate, V: Codable & Hashable>(hostingDelegateClass: D.Type, value: V) { return nil }
+}

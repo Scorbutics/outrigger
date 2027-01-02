@@ -27,4 +27,30 @@ To learn from: keturk/homepanel-app · dmakarau/HikeAnalyzer · tgpatrick/PeePal
 
 Unseen: leobouilloux/Routard · karkadi/TetrisApp · Andoni227/Renard-SwiftUI · hemantshrmagithb/ToDoList · NinjaCheetah/TigerDine · jjlange/apple-foundation-chat · carlossj28/contraluz-iphone · jaroshevskii/Viso · mingmanhk/PixelColorPick · constantineSafronov/Parla · delsummit/DeHunt · workingDog/GoogleAI · Trickfest/SwiftChessDemo · bomberfish/Pachyderm · YoshichikaTokyo/NanoQL · fromkk/A11yReviewAgentPrompt · FadimeYaren/SalahTime · LSX-s-Software/M3U8-Downloader · jfridzon/shomer · chrxmCLI/Five · babanikrishna/united-airlines-app · sakrfaisal/musaidi · uladluch/swiftUI-concepts · FoXLinne/ChronaApp · ernest-danials/Clima · amosgyamfi/SwiftUI-Agent-Thinking-Text-Animations · redjadet/super_demo_ios · angelosstampoulisgithub/ZoomableImage · ernest-danials/Accelab · Cosmichomeless/MURMUR · phlippieb/daily-budget-app · no-problem-dev/swift-design-system · ai-video-platform/claude-usage · ysrdevs/dotweather · lynns-lab/TouchVisualization · Somebud0180/TrackCount · RodenPaul86/TaskSync · lerashu/Orbinot
 
-**Where it starts** (2027-01-02, `MOTU_IOS=26.5`, nothing done for iOS 26 yet): 14 of the 38 to learn from compile. No app has been set beside iOS 26.
+**Where it starts** (2027-01-02, `MOTU_IOS=26.5`, nothing done for iOS 26 yet): 14 of the 38 to learn from compile. No app had been set beside iOS 26.
+
+## The look
+
+`OPENSWIFTUI_IOS=26` chooses it in the engine (`_HeadlessLook`), `MOTU_IOS=26.5` keeps an app's iOS 26 branches as it is built. Without them all is iOS 18.5's, as before.
+
+TwentySix, now 38 pages, set beside iOS 26.5 (ios-apps-26 runs 53251533664 and 53256070733): of 289 things on 35 of the pages, **284 are within 1.5 points**. By eye the bars, sheets, alerts, menus and tabs are where iOS has them. This is our own app, written to ask; it says nothing yet of how others' apps look.
+
+Known to differ:
+
+- Glass blurs and lightens what is under it. It does not bend it, nor turn dark over something dark.
+- The tab bar does not grow small as its page is scrolled.
+- Some symbols (a star, a bin) are a little heavier than Apple's: ours are drawn for the purpose.
+- Chosen, not measured: glass in the dark, an alert's two buttons side by side, a dialog at a view as large as the page.
+
+## The names
+
+With the names these apps asked for added, **31 of the 38** compile (2027-01-02). These apps were read to get there: how many unseen ones compile is not known until the other half is scored. The rest:
+
+| App | What stops it |
+| --- | --- |
+| HikeAnalyzer, summary-swift | a class Xcode makes from a Core ML model; MLX |
+| BearReaderApplication | DTCoreText, in Objective-C |
+| MuninApp | asks for iOS 27 |
+| Unio | Objective-C's methods called by their address |
+| PeePal | a `#Predicate` in another: Linux's Foundation has no such macro |
+| mailman (App-Playgrounds) | a page the compiler gives up on |

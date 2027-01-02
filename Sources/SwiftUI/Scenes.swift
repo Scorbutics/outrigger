@@ -87,6 +87,7 @@ public struct TabBarPlacement: Hashable, Sendable {
 private struct UndoManagerKey: EnvironmentKey { nonisolated(unsafe) static let defaultValue: UndoManager? = nil }
 extension EnvironmentValues {
     public var openWindow: OpenWindowAction { OpenWindowAction() }
+    public var supportsMultipleWindows: Bool { false }
     public var dismissWindow: DismissWindowAction { DismissWindowAction() }
     public var undoManager: UndoManager? { self[UndoManagerKey.self] }
     public var supportsImagePlayground: Bool { false }

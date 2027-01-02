@@ -11,3 +11,11 @@ extension AVPlayerItemIntegratedTimeline.PeriodicTimes: AsyncSequence {}
 extension AVPlayerItemIntegratedTimeline.BoundaryTimes: AsyncSequence {}
 extension AVMergedMetrics: AsyncSequence {}
 extension AVMetrics: AsyncSequence {}
+
+extension AVCaptureSession {
+    /// Recording by AirPods at their best (iOS 26): kept, and nothing is recorded here.
+    public var configuresApplicationAudioSessionForBluetoothHighQualityRecording: Bool {
+        get { _stubValues.stored("AVCaptureSession.bluetoothHighQuality") as? Bool ?? false }
+        set { _stubValues.set("AVCaptureSession.bluetoothHighQuality", newValue) }
+    }
+}

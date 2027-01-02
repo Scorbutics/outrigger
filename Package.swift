@@ -125,7 +125,7 @@ let stubbed: [Stubbed] = [
     Stubbed(name: "SceneKit", dependencies: ["AVFAudio", "Metal", "QuartzCore", "SpriteKit", "UIKit", "SwiftUI"]),
     Stubbed(name: "ShazamKit", dependencies: ["AVFAudio", "MusicKit"]),
     Stubbed(name: "SoundAnalysis", dependencies: ["AVFAudio", "CoreMedia", "CoreML"]),
-    Stubbed(name: "Speech", dependencies: ["AVFAudio"]),
+    Stubbed(name: "Speech", dependencies: ["AVFAudio", "CoreMedia"]),
     Stubbed(name: "SpriteKit", dependencies: ["UIKit", "SwiftUI"]),
     Stubbed(name: "StoreKit", dependencies: ["UIKit", "SwiftUI"]),
     Stubbed(name: "TipKit", dependencies: ["SwiftUI"]),
@@ -287,6 +287,12 @@ package.targets.append(.macro(name: "SwiftDataMacros", dependencies: [
     .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
     .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
 ], path: "Sources/Device/SwiftDataMacros"))
+package.targets.append(.macro(name: "FoundationModelsMacros", dependencies: [
+    .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+    .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
+], path: "Sources/Device/FoundationModelsMacros"))
+package.targets.append(.target(name: "FoundationModels", dependencies: ["FoundationModelsMacros", "Observation"], path: "Sources/Device/FoundationModels"))
+package.products.append(.library(name: "FoundationModels", targets: ["FoundationModels"]))
 package.targets.append(.target(name: "SwiftData", dependencies: ["AppleAdditions", "CoreData", "SwiftDataMacros", "SwiftUI", "Observation", "AppleStubs"], path: "Sources/Device/SwiftData"))
 package.products.append(.library(name: "SwiftData", targets: ["SwiftData"]))
 package.targets.append(.testTarget(name: "EverydayTests", dependencies: ["Accelerate", "AppleAdditions", "CloudKit", "MotuCommonCrypto", "Compression", "CoreMedia", "HealthKit", "MotuCoreText", "MotuImageIO", "Network", "Security", "SQLite3", "SwiftData"]))

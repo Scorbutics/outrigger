@@ -81,7 +81,7 @@
     {"name": "MediaPlayer", "kind": "B", "apps": 5, "imports": ["UIKit", "AVFoundation"]},
     {"name": "PencilKit", "swiftUI": true, "kind": "A", "apps": 4, "imports": ["UIKit"]},
     {"name": "ContactsUI", "swiftUI": true, "kind": "A", "apps": 1, "imports": ["UIKit", "Contacts"]},
-    {"name": "HealthKit", "kind": "B", "apps": 0, "leave": ["HKUnit", "HKMetricPrefix", "HKQuantity", "HKUnitMolarMassBloodGlucose"], "members": {"HKObjectType": ["open override func isEqual(_ object: Any?) -> Bool { (object as? HKObjectType)?.identifier == identifier }", "open override var hash: Int { identifier.hashValue }"]}},
+    {"name": "HealthKit", "kind": "B", "apps": 0, "leave": ["HKUnit", "HKMetricPrefix", "HKQuantity", "HKUnitMolarMassBloodGlucose"], "members": {"HKQueryAnchor": ["public required convenience init?(coder: NSCoder) { self.init() }", "public func encode(with coder: NSCoder) {}", "public static var supportsSecureCoding: Bool { true }"], "HKObjectType": ["open override func isEqual(_ object: Any?) -> Bool { (object as? HKObjectType)?.identifier == identifier }", "open override var hash: Int { identifier.hashValue }"]}},
     {"name": "EventKitUI", "kind": "A", "apps": 0, "imports": ["UIKit", "EventKit"]},
     {"name": "PassKit", "swiftUI": true, "kind": "A", "apps": 1, "imports": ["UIKit", "Contacts"]},
     {"name": "MetalKit", "kind": "A", "apps": 1, "imports": ["UIKit", "Metal", "CoreVideo"]},
