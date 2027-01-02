@@ -144,3 +144,15 @@ Opening the apps again and again showed one more, in iOS 18.5's look too: **an a
 The slowest step takes 0.6 seconds.
 
 So iOS 26 is where iOS 18.5 was some batches ago: the look is there, and an app nobody looked at is about as likely as not to be right. There is no second unseen half of this group to say whether that changed.
+
+## The second group
+
+**Written before any of them was compiled, on iOS or on Linux, and before any was read** (2027-01-02, after Outrigger `029a6f0` and the fork's `fec0d1bf`). A new search: GitHub's public Swift repositories made from July 2025 on that say "swiftui" or "ios", with an MIT, Apache or GPL licence and 1 to 400 stars, asked by the month: 9,842, of which 7,502 were never seen in any search or list here. Of 660 the lowest iOS their project asks for is 26.0 to 26.5. Their order is that of their names' SHA-256.
+
+- **Names 1 to 160 are to learn from**: 122 are iPhone apps drawn by SwiftUI with a project and under 30,000 lines. They are type-checked, and what stops the most of them is mended. They score nothing.
+- **The unseen**: the first 50 such apps from name 161 on, below. None is opened, read or compiled until what the others showed is mended and the engine and the scripts are left alone.
+- **The rest stay unread.**
+
+The rules are those of the first unseen half. All 50 count; left out of the compile score afterwards are only those that do not build on iOS with Xcode 26.6 as they are published. Set beside iOS are the first 20 that open here, in the order below, without those whose work is a live server's, the camera's, a purchase's or that of a model or sensor the simulator lacks. The bar: nine tenths of what matches within 4 points, nothing missing by eye, the main task done, a second a tap at most. The lines: 80 % compile, 70 % meet the bar.
+
+Unseen: AdvayMonga/umd-dining · alextrubacs/FlowTunnel · nasedkinpv/omri · software-mansion-labs/ios-detour · DanielOu1208/agentslate · andrew-bierman/Prysm · dimitri6degres/MarkdownEngineLite · izanagiisa/StreamHub · TahaTesser/SPT · shubhamKachhiya/DrawerSideBar · milesfitzgerald/WeatherMood · jrjohn/arcana-ios · artemnovichkov/lustre · ramadhanep/larping · Sangha0822/Hongyeon · Mesutcydev/OpenQuota · jthingelstad/roadsignmath-ios · swift0r/score-board · OMOCV/iOS · lynns-lab/ObservationBridge · zshbleaker/TrimlyLUTKit · d-crescenzi/catalogue · hnsryxhzna/SchulteGrid · Masato2513/Tally · kylebrowning/swift-dependency-injection · thakur-vijay/AppleMusicGradient · julesjung/libellule · soulCorw/BuddyCCToSwift · scottfuX/SplatGallery · SPerekrestova/pillchecker-app · afluffywaffle/ecri-mark-down · evstki/iOS-26-Shader-Examples · newmaterialco/doit · vanvoorden/TaskProperty · block/away · LightningLion-Studio/GeminiDeployer · bear3283/TokTokgom · capawesome-team/cloud-ios-swift-demo · unlocalhosted/beautiful-ui-swift · RemoPro/SwiftData-Categories-Items · noah-jacksonn/spotify-unslopified-ios · 91vrvd/qingyi · ineedtoint/Purpl-Swift · SwetabhSingh17/Anima · pliu2021/ShopList · rslvaliev/Lucid · CanerCakal/AcademicProjectAppwithSwift · rotaze-software/netproof-ios-audit · obayer/DerKleineFreitag · Nayzex/BabyFoot-iOS
