@@ -47,7 +47,7 @@ jobs:
       - name: Each app not recorded yet, whatever became of the others
         run: |
           status=0
-          for app in $(node -p 'require("./oracle/apps/record/screens.json").apps.filter((a) => !a.recorded && !a.unbuilt).map((a) => a.app).join(" ")'); do
+          for app in $(node -p 'require("./oracle/apps/record/screens.json").apps.filter((a) => !a.recorded && !a.unbuilt && !a.on).map((a) => a.app).join(" ")'); do
             echo "::group::$app"
             rc=0; oracle/apps/record/record.sh "$app" motu-apps "$RUNNER_TEMP/recorded/${app#*/}" || rc=$?
             echo "::endgroup::"

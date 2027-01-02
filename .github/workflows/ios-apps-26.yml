@@ -1,0 +1,53 @@
+# The same as ios-apps.yml, for the apps that need iOS 26 (`on: 26` in screens.json): Xcode 26 and its Simulator, apart
+# from the pin of iOS 18.5, which scores all the others. An iPhone 17 Pro's screen is as large as the 16 Pro's.
+name: ios-apps-26
+
+on:
+  push:
+    branches: [ios-oracle]
+    paths:
+      - 'oracle/apps/record/**'
+      - '.github/workflows/ios-apps-26.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-apps-26-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apps:
+    runs-on: macos-26
+    timeout-minutes: 240
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      MOTU_IOS_RUNTIME: com.apple.CoreSimulator.SimRuntime.iOS-26-5
+      MOTU_IOS_DEVICE_TYPE: com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: brew install xcodegen
+      # An app's own style rules are not what is asked here, and some stop its build.
+      - run: sudo rm -f "$(command -v swiftlint || echo /nonexistent)"
+      - run: xcrun simctl create motu-apps "$MOTU_IOS_DEVICE_TYPE" "$MOTU_IOS_RUNTIME"
+      # `recorded` names the run that has an app at its pin: take it out to record the app again.
+      # `unbuilt` names the run in which its own project did not build here.
+      - name: Each app not recorded yet, whatever became of the others
+        run: |
+          status=0
+          for app in $(node -p 'require("./oracle/apps/record/screens.json").apps.filter((a) => !a.recorded && !a.unbuilt && a.on === 26).map((a) => a.app).join(" ")'); do
+            echo "::group::$app"
+            rc=0; oracle/apps/record/record.sh "$app" motu-apps "$RUNNER_TEMP/recorded/${app#*/}" || rc=$?
+            echo "::endgroup::"
+            echo "$app: exit $rc"; [ "$rc" = 0 ] || status=1
+          done
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-apps-macos-26
+          path: ${{ runner.temp }}/recorded
+          if-no-files-found: warn
