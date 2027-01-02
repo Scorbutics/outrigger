@@ -58,6 +58,22 @@ struct Pages: View {
         case 43: Swiped()
         case 44: Fields()
         case 45: SearchAlways()
+        case 46: Principal()
+        case 47: Confirming()
+        case 48: Confirming(isDisabled: true)
+        case 49: Confirming(isInSheet: true)
+        case 50: Confirming(isInSheet: true, isDisabled: true)
+        case 51: SheetGround(ground: AnyView(Color.red.opacity(0.4)))
+        case 52: SheetGround(ground: AnyView(Color.clear))
+        case 53: SheetGround(ground: AnyView(Color.red.opacity(0.4)), isLow: true)
+        case 54: SheetGround(ground: AnyView(Color.clear), isLow: true)
+        case 55: SheetGround(style: AnyShapeStyle(.ultraThinMaterial))
+        case 56: OnKeyboard()
+        case 57: OnKeyboard(isNumber: true)
+        case 58: OnKeyboard(isText: true)
+        case 59: Editors()
+        case 60: Turned()
+        case 61: Confirming(hasTint: true)
         default: Principal()
         }
     }
@@ -653,5 +669,104 @@ struct SheetList: View {
             .sheet(isPresented: $shown) {
                 NavigationStack { List { Text("Sheet row") }.navigationTitle("Large in sheet").toolbar { Button("Done") {} } }
             }
+    }
+}
+
+struct Confirming: View {
+    var isInSheet = false
+    var isDisabled = false
+    var hasTint = false
+    @State private var shown = true
+    var body: some View {
+        if isInSheet {
+            Text("Under").frame(maxWidth: .infinity, maxHeight: .infinity).background(.yellow).sheet(isPresented: $shown) { page }
+        } else {
+            page.tint(hasTint ? .purple : nil)
+        }
+    }
+    private var page: some View {
+        NavigationStack {
+            Text("Confirmed in words").frame(maxWidth: .infinity, maxHeight: .infinity).background(.green.opacity(0.2))
+                .navigationTitle("Confirming")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") {} }
+                    ToolbarItem(placement: .confirmationAction) { Button("Create") {}.disabled(isDisabled) }
+                }
+        }
+    }
+}
+
+/// What a sheet given its own ground lets through: of the page under it, and of its own.
+struct SheetGround: View {
+    var ground: AnyView?
+    var style: AnyShapeStyle?
+    var isLow = false
+    @State private var shown = true
+    var body: some View {
+        VStack(spacing: 0) { Color.yellow; Color.black; Color.white; Color.blue }.ignoresSafeArea()
+            .sheet(isPresented: $shown) {
+                let text = Text("On its own ground").presentationDetents(isLow ? [.medium] : [.large])
+                if let style { text.presentationBackground(style) } else { text.presentationBackground { ground } }
+            }
+    }
+}
+
+struct OnKeyboard: View {
+    var isNumber = false
+    var isText = false
+    @State private var text = ""
+    @FocusState private var isFocused: Bool
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Typed here", text: $text).keyboardType(isNumber ? .decimalPad : .default).submitLabel(.next).focused($isFocused)
+                ForEach(0 ..< 12) { Text("Row \($0)") }
+            }
+            .navigationTitle("Keyboard").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    if isText {
+                        Button("Clear") {}
+                        Spacer()
+                        Button("Done") {}
+                    } else {
+                        Spacer()
+                        Button("Before", systemImage: "arrow.backward") {}
+                        Button("After", systemImage: "arrow.forward") {}
+                        Button("Done", systemImage: "checkmark") {}
+                    }
+                }
+            }
+        }
+        .onAppear { isFocused = true }
+    }
+}
+
+struct Editors: View {
+    @State private var text = "Notes"
+    var body: some View {
+        Form {
+            Section { HStack { TextEditor(text: $text) } } footer: { Text("A footer under an editor in a row") }
+            Section { TextEditor(text: $text) } footer: { Text("A footer under an editor alone") }
+            Section { HStack { TextEditor(text: $text) }.padding(.leading, -4) } footer: { Text("A footer under an editor moved") }
+            Section { Text("Above"); TextField("Field", text: $text, axis: .vertical); Text("Below") }
+        }
+    }
+}
+
+/// What the phone keeps clear, and its size classes, said in words.
+struct Turned: View {
+    @Environment(\.horizontalSizeClass) private var horizontal
+    @Environment(\.verticalSizeClass) private var vertical
+    var body: some View {
+        GeometryReader { proxy in
+            let inset = proxy.safeAreaInsets
+            VStack {
+                Text("size \(proxy.size.width) \(proxy.size.height)")
+                Text("insets \(inset.top) \(inset.leading) \(inset.bottom) \(inset.trailing)")
+                Text("classes \(horizontal == .regular ? "regular" : "compact") \(vertical == .regular ? "regular" : "compact")")
+            }
+        }
     }
 }

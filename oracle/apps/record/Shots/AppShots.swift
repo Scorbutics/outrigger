@@ -58,6 +58,11 @@ final class AppShots: XCTestCase {
             middle.withOffset(CGVector(dx: 201, dy: 80)).press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 201, dy: 794)))
             return true
         }
+        // `(turn)`: the phone on its left side, `(turn back)`: upright.
+        if text == "(turn)" || text == "(turn back)" {
+            XCUIDevice.shared.orientation = text == "(turn)" ? .landscapeLeft : .portrait
+            return true
+        }
         // `(drag x,y x,y)`: a finger held a moment at a point, taken to another and lifted there.
         // `(carry x,y x,y)`: held as long as a press first, as a row is lifted.
         if text.hasPrefix("(drag ") || text.hasPrefix("(carry ") {
