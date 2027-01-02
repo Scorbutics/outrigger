@@ -42,7 +42,173 @@ struct Pages: View {
         case 27: ButtonRows()
         case 28: Buttons().frame(maxWidth: .infinity, maxHeight: .infinity).background(.background).preferredColorScheme(.dark)
         case 29: LeadingAfterBack()
-        default: SheetList()
+        case 30: SheetList()
+        case 31: TwoButtons(count: 2)
+        case 32: TwoButtons(count: 3)
+        case 33: DialogOnPage()
+        case 34: Scrolled().preferredColorScheme(.dark)
+        case 35: Minimised()
+        case 36: SearchInTab()
+        case 37: Accessory()
+        case 38: OwnTabLabel()
+        case 39: Tabs().preferredColorScheme(.dark)
+        case 40: GlassOverDark()
+        case 41: TwoButtons(count: 2).preferredColorScheme(.dark)
+        case 42: Chosen().frame(maxWidth: .infinity, maxHeight: .infinity).background(.background).preferredColorScheme(.dark)
+        case 43: Swiped()
+        case 44: Fields()
+        case 45: SearchAlways()
+        default: Principal()
+        }
+    }
+}
+
+struct TwoButtons: View {
+    var count: Int
+    @State private var shown = true
+    var body: some View {
+        List(0 ..< 20) { Text("Under \($0)") }
+            .alert("Delete the file?", isPresented: $shown) {
+                Button("Delete", role: .destructive) {}
+                if count == 3 { Button("Keep a copy") {} }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text("It cannot be brought back.") }
+    }
+}
+
+struct DialogOnPage: View {
+    @State private var shown = true
+    var body: some View {
+        NavigationStack {
+            List(0 ..< 20) { Text("Under \($0)") }
+                .navigationTitle("Page")
+                .confirmationDialog("Which one?", isPresented: $shown, titleVisibility: .visible) {
+                    Button("First") {}
+                    Button("Remove", role: .destructive) {}
+                } message: { Text("Say which.") }
+        }
+    }
+}
+
+struct Minimised: View {
+    var body: some View {
+        TabView {
+            Tab("First", systemImage: "house") { List(0 ..< 40) { Text("Line \($0)") } }
+            Tab("Second", systemImage: "star") { Text("Second") }
+            Tab("Find", systemImage: "magnifyingglass", role: .search) { Text("Find") }
+        }
+        .tabBarMinimizeBehavior(.onScrollDown)
+    }
+}
+
+struct SearchInTab: View {
+    @State private var text = ""
+    var body: some View {
+        TabView {
+            Tab("First", systemImage: "house") {
+                NavigationStack { List(0 ..< 20) { Text("Line \($0)") }.navigationTitle("In a tab").searchable(text: $text, prompt: "Look for") }
+            }
+            Tab("Second", systemImage: "star") { Text("Second") }
+        }
+    }
+}
+
+struct Accessory: View {
+    var body: some View {
+        TabView {
+            Tab("First", systemImage: "house") { List(0 ..< 40) { Text("Line \($0)") } }
+            Tab("Second", systemImage: "star") { Text("Second") }
+        }
+        .tabViewBottomAccessory { HStack { Image(systemName: "music.note"); Text("Now playing"); Spacer(); Button("Play", systemImage: "play.fill") {}.labelStyle(.iconOnly) }.padding(.horizontal) }
+    }
+}
+
+struct OwnTabLabel: View {
+    struct Side: LabelStyle {
+        func makeBody(configuration: Configuration) -> some View { HStack { configuration.icon; configuration.title } }
+    }
+    struct Named: View {
+        @Environment(\.colorScheme) private var scheme
+        var body: some View { Label("By a view", systemImage: "circle").labelStyle(Side()) }
+    }
+    var body: some View {
+        TabView {
+            Tab { Text("One") } label: { Label("Styled", systemImage: "house").labelStyle(Side()) }
+            Tab { Text("Two") } label: { AnyView(Named()) }
+            Tab { Text("Three") } label: { HStack { Text("Stack"); Image(systemName: "star") } }
+        }
+    }
+}
+
+struct GlassOverDark: View {
+    var body: some View {
+        VStack(spacing: 30) {
+            Text("Regular").padding().glassEffect()
+            Text("Clear").padding().glassEffect(.clear)
+            Button("Glass") {}.buttonStyle(.glass)
+            Button("Prominent") {}.buttonStyle(.glassProminent)
+            Text("Tinted").padding().glassEffect(.regular.tint(.orange))
+            Image(systemName: "star").padding().glassEffect(.regular, in: .circle)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.black)
+    }
+}
+
+struct Swiped: View {
+    var body: some View {
+        List {
+            ForEach(0 ..< 4) { n in
+                Text("Row \(n)")
+                    .swipeActions { Button("Delete", systemImage: "trash", role: .destructive) {}; Button("Flag", systemImage: "flag") {}.tint(.orange) }
+                    .contextMenu { Button("Copy", systemImage: "doc.on.doc") {}; Button("Remove", systemImage: "trash", role: .destructive) {} }
+            }
+        }
+    }
+}
+
+struct Fields: View {
+    @State private var text = ""
+    @State private var date = Date(timeIntervalSince1970: 1_800_000_000)
+    @State private var on = true
+    @State private var kind = 0
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            TextField("Rounded", text: $text).textFieldStyle(.roundedBorder)
+            SecureField("Secret", text: $text).textFieldStyle(.roundedBorder)
+            Toggle("As a button", isOn: $on).toggleStyle(.button)
+            Picker("Kind", selection: $kind) { Text("One").tag(0); Text("Two").tag(1) }
+            DatePicker("When", selection: $date, displayedComponents: .date).datePickerStyle(.graphical)
+            Gauge(value: 0.4) { Text("Gauge") }
+            ProgressView(value: 0.4) { Text("Progress") }
+            ControlGroup { Button("Less", systemImage: "minus") {}; Button("More", systemImage: "plus") {} }
+        }
+        .padding()
+    }
+}
+
+struct SearchAlways: View {
+    @State private var text = ""
+    var body: some View {
+        NavigationStack {
+            List(0 ..< 20) { Text("Line \($0)") }
+                .navigationTitle("Drawer")
+                .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Look for")
+        }
+    }
+}
+
+struct Principal: View {
+    @State private var kind = 0
+    var body: some View {
+        NavigationStack {
+            List(0 ..< 20) { Text("Line \($0)") }
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .principal) { Picker("Kind", selection: $kind) { Text("One").tag(0); Text("Two").tag(1) }.pickerStyle(.segmented).fixedSize() }
+                    ToolbarItem(placement: .topBarTrailing) { Menu("More", systemImage: "ellipsis.circle") { Button("Inside", systemImage: "star") {}; Divider(); Toggle("Checked", isOn: .constant(true)) } }
+                    ToolbarItem(placement: .bottomBar) { Text("12 things").font(.caption) }
+                }
         }
     }
 }

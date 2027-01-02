@@ -1396,6 +1396,7 @@ fanblades.fill phosphor-fill/fan-fill
 ferry directions_boat
 ferry.fill directions_boat-fill
 fibrechannel material-rounded/sync_alt
+figure man-fill
 figure.2.and.child.holdinghands groups-fill
 figure.american.football material/sports_football
 figure.and.child.holdinghands material-rounded/escalator_warning
@@ -1491,6 +1492,7 @@ film.circle circle(film.fill)0.216,0.275,0.569,0.451
 film.circle.fill circle-fill(film.fill)0.216,0.275,0.569,0.451
 film.fill ionicons/film
 film.stack fluent/filmstrip_split_24_regular
+fireworks own/burst
 fish phosphor/fish
 fish.fill phosphor-fill/fish-fill
 flag phosphor/flag
@@ -2083,6 +2085,8 @@ music.note bootstrap/music-note
 music.note.house material-rounded/home
 music.note.house.fill material-rounded/home
 music.note.list bootstrap/music-note-list
+music.note.square.stack bootstrap/collection-play
+music.note.square.stack.fill bootstrap/collection-play-fill
 music.note.tv bootstrap/tv
 music.pages bootstrap/file-music
 music.quarternote.3 bootstrap/music-note-list
@@ -2623,6 +2627,7 @@ skew phosphor/parallelogram
 slash.circle bootstrap/slash-circle
 slash.circle.fill bootstrap/slash-circle-fill
 slider.horizontal.2.gobackward material-rounded/tune
+slider.horizontal.2.square.on.square bootstrap/sliders
 slider.horizontal.3 ionicons/options-sharp
 slider.horizontal.below.rectangle bootstrap/sliders2
 slider.horizontal.below.square.and.square.filled material-rounded/tune
@@ -2761,6 +2766,7 @@ square.stack.3d.down.forward.fill bootstrap/layers
 square.stack.3d.down.right bootstrap/layers
 square.stack.3d.down.right.fill bootstrap/layers
 square.stack.3d.forward.dottedline phosphor/stack
+square.stack.3d.forward.dottedline.fill phosphor-fill/stack-fill
 square.stack.3d.up phosphor/stack
 square.stack.3d.up.badge.a phosphor/stack
 square.stack.3d.up.fill phosphor-fill/stack-fill
@@ -2792,7 +2798,9 @@ star.square square(star.fill)0.163,0.163,0.663,0.641
 star.square.fill square-fill(star.fill)0.163,0.163,0.663,0.641
 star.square.on.square material-rounded/hotel_class
 star.square.on.square.fill material-rounded/hotel_class
+staroflife phosphor-bold/asterisk-bold
 staroflife.circle bootstrap/plus-circle
+staroflife.fill phosphor-bold/asterisk-bold
 steeringwheel phosphor/steering-wheel
 steeringwheel.circle circle(phosphor/steering-wheel)0.200,0.200,0.6,0.6
 steeringwheel.circle.fill circle-fill(phosphor/steering-wheel)0.200,0.200,0.6,0.6
