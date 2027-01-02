@@ -331,3 +331,6 @@ public enum UIKitDrawing {
         }
     }
 }
+
+public typealias UIGraphicsDrawingActions = (UIGraphicsRendererContext) -> Void
+public typealias UIGraphicsImageDrawingActions = (UIGraphicsImageRendererContext) -> Void

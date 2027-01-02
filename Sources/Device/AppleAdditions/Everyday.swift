@@ -552,3 +552,63 @@ public func CFStringTransform(_ string: CFMutableString, _ range: UnsafeMutableP
     range?.pointee.length = (new as NSString).length
     return true
 }
+
+// MARK: - A text's words, by Core Foundation's tokenizer
+
+public struct CFStringTokenizerTokenType: OptionSet, Sendable {
+    public let rawValue: UInt
+    public init(rawValue: UInt) { self.rawValue = rawValue }
+    public static let normal = Self(rawValue: 1), hasSubTokensMask = Self(rawValue: 2), hasDerivedSubTokensMask = Self(rawValue: 4), hasHasNumbersMask = Self(rawValue: 8)
+    public static let hasNonLettersMask = Self(rawValue: 16), isCJWordMask = Self(rawValue: 32)
+}
+public let kCFStringTokenizerUnitWord: CFOptionFlags = 0, kCFStringTokenizerUnitSentence: CFOptionFlags = 1, kCFStringTokenizerUnitParagraph: CFOptionFlags = 2
+public let kCFStringTokenizerUnitLineBreak: CFOptionFlags = 3, kCFStringTokenizerUnitWordBoundary: CFOptionFlags = 4
+public let kCFStringTokenizerAttributeLatinTranscription: CFOptionFlags = 1 << 16, kCFStringTokenizerAttributeLanguage: CFOptionFlags = 1 << 17
+
+/// The words are what is written together in one script; Chinese and Japanese have no spaces, and no dictionary is here
+/// to tell their words: a character is one.
+public final class CFStringTokenizer: @unchecked Sendable {
+    fileprivate let text: NSString
+    fileprivate var tokens: [(range: NSRange, isCJ: Bool)] = [], at = -1
+    fileprivate init(_ text: NSString, _ range: NSRange, _ unit: CFOptionFlags) {
+        self.text = text
+        let part = text.substring(with: range)
+        var offset = range.location
+        func isCJ(_ c: Character) -> Bool { c.unicodeScalars.first.map { (0x3040 ... 0x30FF).contains($0.value) || (0x3400 ... 0x9FFF).contains($0.value) || (0x20000 ... 0x3FFFF).contains($0.value) } ?? false }
+        var start: Int?
+        func end() { if let from = start { tokens.append((NSRange(location: from, length: offset - from), false)) }; start = nil }
+        for c in part {
+            let length = c.utf16.count
+            switch unit {
+            case kCFStringTokenizerUnitParagraph: if c.isNewline { end() } else if start == nil { start = offset }
+            case kCFStringTokenizerUnitSentence:
+                if start == nil, !c.isWhitespace { start = offset }
+                if ".!?。！？".contains(c) || c.isNewline { offset += length; end(); continue }
+            default:
+                if isCJ(c) { end(); tokens.append((NSRange(location: offset, length: length), true)) }
+                else if c.isLetter || c.isNumber || (start != nil && (c == "'" || c == "’")) { if start == nil { start = offset } }
+                else { end() }
+            }
+            offset += length
+        }
+        end()
+    }
+    fileprivate var type: CFStringTokenizerTokenType { tokens.indices.contains(at) ? (tokens[at].isCJ ? [.normal, .isCJWordMask] : .normal) : [] }
+}
+public func CFStringTokenizerCreate(_ allocator: Any?, _ string: NSString!, _ range: CFRange, _ options: CFOptionFlags, _ locale: Any?) -> CFStringTokenizer! {
+    CFStringTokenizer(string, NSRange(location: range.location, length: range.length), options & 0xFFFF)
+}
+@discardableResult public func CFStringTokenizerAdvanceToNextToken(_ tokenizer: CFStringTokenizer!) -> CFStringTokenizerTokenType { tokenizer.at += 1; return tokenizer.type }
+@discardableResult public func CFStringTokenizerGoToTokenAtIndex(_ tokenizer: CFStringTokenizer!, _ index: CFIndex) -> CFStringTokenizerTokenType {
+    tokenizer.at = tokenizer.tokens.firstIndex { NSLocationInRange(index, $0.range) } ?? tokenizer.tokens.count
+    return tokenizer.type
+}
+public func CFStringTokenizerGetCurrentTokenRange(_ tokenizer: CFStringTokenizer!) -> CFRange {
+    guard tokenizer.tokens.indices.contains(tokenizer.at) else { return CFRange(location: kCFNotFound, length: 0) }
+    let range = tokenizer.tokens[tokenizer.at].range
+    return CFRange(location: range.location, length: range.length)
+}
+public func CFStringTokenizerCopyCurrentTokenAttribute(_ tokenizer: CFStringTokenizer!, _ attribute: CFOptionFlags) -> CFTypeRef! {
+    guard attribute == kCFStringTokenizerAttributeLatinTranscription, tokenizer.tokens.indices.contains(tokenizer.at) else { return nil }
+    return tokenizer.text.substring(with: tokenizer.tokens[tokenizer.at].range).applyingTransform(.toLatin, reverse: false).map { NSString(string: $0) }
+}

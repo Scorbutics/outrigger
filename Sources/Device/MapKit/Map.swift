@@ -54,3 +54,8 @@ extension MKLocalSearchCompletion {
     /// What an app reads by a name that is not declared: there is none.
     public func value(forKey key: String) -> Any? { nil }
 }
+
+extension MKLocalSearch.Request {
+    public convenience init(naturalLanguageQuery: String) { self.init(); self.naturalLanguageQuery = naturalLanguageQuery }
+    public convenience init(__naturalLanguageQuery query: String) { self.init(naturalLanguageQuery: query) }
+}

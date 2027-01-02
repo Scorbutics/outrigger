@@ -190,14 +190,17 @@ export async function appUnits(app, { appsDir, work, have, codegen, swiftc }) {
   // An empty module that only says a package's version by being there (swift-sharing's `Sharing2`): who asks for it has it.
   const isMarker = (name) => { const m = third.modules.get(name); return m && !m.c && m.files.length && m.files.every((f) => !readFileSync(f, 'utf8').replace(/\/\*[^]*?\*\/|\/\/[^\n]*/g, '').trim()); };
   const marked = (u) => { for (const f of u.files) for (const [, name] of readFileSync(f, 'utf8').matchAll(/\bcanImport\((\w+)\)/g)) if (name !== u.name && isMarker(name)) u.imports.set(name, 1); };
-  for (const u of units) { u.imports ??= imports(u); marked(u); }
+  // A package's module that neither asks for Combine, nor for what brings it, nor says any of its everyday names, has none
+  // of them: its `Empty` is the other library's.
+  const noCombine = (u) => { if (u.third && !u.c && !u.without?.includes('MotuCombine') && !['Combine', 'SwiftUI', 'UIKit'].some((m) => u.imports.has(m)) && !u.files.some((f) => /\b(ObservableObject|Published|\w*Publisher|\w*Subject|\w*Cancellable|Subscribers?|Scheduler)\b/.test(readFileSync(f, 'utf8')))) u.without = [...(u.without ?? []), 'MotuCombine']; };
+  for (const u of units) { u.imports ??= imports(u); marked(u); noCombine(u); }
   for (let i = 0; i < units.length; i++) for (const name of units[i].imports.keys()) {
     // One in C or Objective-C, or a binary, by what stands for it here (../Standins): its names, and nothing it does.
     const standin = join(here, '../Standins', `${name}.swift`);
     const m = existsSync(standin) ? { files: [standin], from: 'stand-in' } : third.modules.get(name); if (!m || (have.has(name) && !stubs.has(name)) || units.some((u) => u.name === name)) continue;
     if (m.c) { units.push(cUnit(name, m.c, { third: m.from })); continue; }
     const u = { name, from: m.from, files: copy(m.files, join(work, name), m.beside), resources: m.resources ?? [], third: m.from, features: m.features, without: m.beside ? ['MotuCombine', ...(m.files.some((f) => /\bcanImport\(Glibc\)/.test(readFileSync(f, 'utf8'))) ? ['AppleAdditions', 'CoreData'] : [])] : [], defines: [...new Set(['DEBUG', ...(m.from?.startsWith('pod ') ? [] : ['SWIFT_PACKAGE']), ...(m.defines ?? [])])] };
-    generated(u); u.imports = imports(u); marked(u); units.push(u);
+    generated(u); u.imports = imports(u); marked(u); noCombine(u); units.push(u);
   }
   // The compiler's own, by a feature it turns on.
   for (const u of units) { if (u.imports.has('Builtin')) u.features = [...new Set([...(u.features ?? []), '-enable-experimental-feature BuiltinModule'])]; u.imports.delete('Builtin'); u.imports.delete('SwiftShims');

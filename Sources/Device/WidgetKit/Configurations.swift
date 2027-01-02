@@ -85,3 +85,5 @@ extension ControlWidgetButton where Label == Text {
     public init(_ titleKey: LocalizedStringKey, action: Action, @ViewBuilder actionLabel: @escaping (Bool) -> ActionLabel) where Action: AppIntent {}
     @_disfavoredOverload public init(_ title: some StringProtocol, action: Action, @ViewBuilder actionLabel: @escaping (Bool) -> ActionLabel) where Action: AppIntent {}
 }
+
+extension WidgetPreviewContext: PreviewContext {}

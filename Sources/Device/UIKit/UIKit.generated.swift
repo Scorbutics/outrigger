@@ -12714,6 +12714,7 @@ extension UICoordinateSpace {
     public var bounds: CGRect { get { Stub.answer(Behaviour.value("UIKit.UICoordinateSpace.bounds", [self]), "UIKit.UICoordinateSpace.bounds") } }
 }
 @preconcurrency @MainActor open class UIView: UIResponder, UIAppearance, UIAppearanceContainer, UIDynamicItem, UITraitEnvironment, UICoordinateSpace, UIFocusItem, UIFocusItemContainer, CALayerDelegate { open func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {}; open func display(_ layer: CALayer) {}; open func draw(_ layer: CALayer, in ctx: CGContext) {}; open func layerWillDraw(_ layer: CALayer) {}; open func layoutSublayers(of layer: CALayer) {}; open func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {}
+    open var traitCollection: UITraitCollection { Stub.answer(Behaviour.value("UIKit.UITraitEnvironment.traitCollection", [self]), "UIKit.UITraitEnvironment.traitCollection") }
     public override init() { super.init() }
     nonisolated open override class func _stubMake() -> Any { Stub.made { UIView() } }
     open class var layerClass: AnyClass { get { Stub.statics.get("UIView.layerClass", "UIKit.UIView.layerClass", Behaviour.value("UIKit.UIView.layerClass", [])) } }

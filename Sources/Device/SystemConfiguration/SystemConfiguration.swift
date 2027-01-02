@@ -33,3 +33,7 @@ public func SCNetworkReachabilityGetFlags(_ target: SCNetworkReachability, _ fla
 @discardableResult public func SCNetworkReachabilityUnscheduleFromRunLoop(_ target: SCNetworkReachability, _ runLoop: CFRunLoop, _ runLoopMode: CFString) -> Bool { true }
 public func SCError() -> Int32 { 0 }
 public func SCErrorString(_ status: Int32) -> UnsafePointer<CChar> { UnsafePointer(strerror(status)) }
+
+/// The flags by their C names.
+public let kSCNetworkFlagsTransientConnection = 1, kSCNetworkFlagsReachable = 2, kSCNetworkFlagsConnectionRequired = 4, kSCNetworkFlagsConnectionAutomatic = 8
+public let kSCNetworkFlagsInterventionRequired = 16, kSCNetworkFlagsIsLocalAddress = 1 << 16, kSCNetworkFlagsIsDirect = 1 << 17

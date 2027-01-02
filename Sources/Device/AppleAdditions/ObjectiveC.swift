@@ -278,3 +278,11 @@ extension NSObject {
     /// A class's own words for itself, which Objective-C's have: its name.
     public class func description() -> String { NSStringFromClass(self) }
 }
+@_disfavoredOverload public func CFDataCreate(_ allocator: Any?, _ bytes: UnsafePointer<UInt8>!, _ length: Int) -> CFData! { bytes.map { NSData(bytes: $0, length: length) } ?? NSData() }
+
+extension Thread {
+    public class func detachNewThreadSelector(_ selector: Selector, toTarget target: Any, with argument: Any?) {
+        nonisolated(unsafe) let target = target, argument = argument
+        detachNewThread { selector.motuCall(on: target, with: argument) }
+    }
+}

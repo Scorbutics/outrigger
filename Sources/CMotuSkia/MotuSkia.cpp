@@ -1,7 +1,9 @@
 // MotuSkia.h on Skia's C++ API. See the header for what each call draws.
 #include "MotuSkia.h"
 
+#include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <vector>
 
 #include "include/core/SkCanvas.h"
@@ -12,6 +14,7 @@
 #include "include/core/SkStream.h"
 #include "modules/skunicode/include/SkUnicode.h"
 #include "modules/skunicode/include/SkUnicode_icu.h"
+#include "modules/skresources/include/SkResources.h"
 #include "modules/svg/include/SkSVGDOM.h"
 #include "modules/svg/include/SkSVGSVG.h"
 #endif
@@ -611,6 +614,77 @@ namespace SkUnicodes::ICU { sk_sp<SkUnicode> Make() { return nullptr; } }
 
 namespace {
 
+#ifdef MOTU_SKIA_SVG
+/// What an SVG's tag says of an attribute; empty when it says nothing.
+static std::string_view svg_attribute(std::string_view tag, std::string_view name) {
+    for (size_t at = 0; (at = tag.find(name, at)) != std::string_view::npos; at += name.size()) {
+        size_t open = at + name.size();
+        if (at == 0 || !std::isspace((unsigned char)tag[at - 1]) || open + 1 >= tag.size() || tag[open] != '=') continue;
+        size_t close = tag.find(tag[open + 1], open + 2);
+        if (close != std::string_view::npos) return tag.substr(open + 2, close - open - 2);
+    }
+    return {};
+}
+
+/// The room a shape's tag takes, in its own coordinates.
+static std::optional<SkRect> svg_bounds(std::string_view tag) {
+    auto number = [&](const char *name) { std::string v(svg_attribute(tag, name)); return v.empty() ? 0.f : std::strtof(v.c_str(), nullptr); };
+    auto is = [&](std::string_view name) { return tag.substr(1, name.size()) == name && tag.size() > name.size() + 1 && std::isspace((unsigned char)tag[name.size() + 1]); };
+    SkRect box;
+    if (is("rect")) box = SkRect::MakeXYWH(number("x"), number("y"), number("width"), number("height"));
+    else if (is("circle")) box = SkRect::MakeLTRB(number("cx") - number("r"), number("cy") - number("r"), number("cx") + number("r"), number("cy") + number("r"));
+    else if (is("ellipse")) box = SkRect::MakeLTRB(number("cx") - number("rx"), number("cy") - number("ry"), number("cx") + number("rx"), number("cy") + number("ry"));
+    else if (is("path")) {
+        auto p = SkParsePath::FromSVGString(std::string(svg_attribute(tag, "d")).c_str());
+        if (!p) return std::nullopt;
+        box = p->computeTightBounds();
+    } else return std::nullopt;
+    if (box.isEmpty()) return std::nullopt;
+    return box;
+}
+
+/// An SVG whose patterns are measured in the shape they fill (`patternContentUnits="objectBoundingBox"`, as drawing
+/// programs write a shape filled with a photograph) in units of the drawing, which are the ones Skia's patterns know:
+/// a pattern of its own for each shape.
+static std::string svg_with_measured_patterns(std::string_view svg) {
+    struct Pattern { std::string_view tag, content; };
+    std::unordered_map<std::string, Pattern> patterns;
+    for (size_t at = 0; (at = svg.find("<pattern", at)) != std::string_view::npos; at++) {
+        size_t end = svg.find('>', at), close = end == std::string_view::npos ? end : svg.find("</pattern>", end);
+        if (close == std::string_view::npos) break;
+        auto tag = svg.substr(at, end - at);
+        if (tag.ends_with("/") || svg_attribute(tag, "patternContentUnits") != "objectBoundingBox") continue;
+        patterns[std::string(svg_attribute(tag, "id"))] = {tag, svg.substr(end + 1, close - end - 1)};
+    }
+    if (patterns.empty()) return std::string(svg);
+    std::string out, made;
+    size_t done = 0;
+    int count = 0;
+    for (size_t at = 0; (at = svg.find("url(#", at)) != std::string_view::npos; at++) {
+        size_t close = svg.find(')', at), open = svg.rfind('<', at), end = svg.find('>', at);
+        if (close == std::string_view::npos || open == std::string_view::npos || end == std::string_view::npos) break;
+        auto found = patterns.find(std::string(svg.substr(at + 5, close - at - 5)));
+        auto box = found == patterns.end() ? std::nullopt : svg_bounds(svg.substr(open, end - open));
+        if (!box) continue;
+        auto part = [&](const char *name, float otherwise) {
+            std::string v(svg_attribute(found->second.tag, name));
+            return v.empty() ? otherwise : std::strtof(v.c_str(), nullptr) * (v.back() == '%' ? .01f : 1.f);
+        };
+        std::string id = "motu-pattern-" + std::to_string(count++);
+        float x = box->x() + part("x", 0) * box->width(), y = box->y() + part("y", 0) * box->height();
+        auto text = [](float v) { char b[32]; std::snprintf(b, sizeof b, "%.6g", v); return std::string(b); };
+        made += "<pattern id=\"" + id + "\" x=\"" + text(x) + "\" y=\"" + text(y) + "\" width=\"" + text(part("width", 0) * box->width())
+            + "\" height=\"" + text(part("height", 0) * box->height()) + "\"><g transform=\"translate(" + text(x) + " " + text(y) + ") scale("
+            + text(box->width()) + " " + text(box->height()) + ")\">" + std::string(found->second.content) + "</g></pattern>";
+        out.append(svg.substr(done, at + 5 - done)).append(id);
+        done = close;
+    }
+    out.append(svg.substr(done));
+    if (size_t last = out.rfind("</svg>"); last != std::string::npos && !made.empty()) out.insert(last, "<defs>" + made + "</defs>");
+    return out;
+}
+#endif
+
 /// Each image file decoded once, to raster pixels, for every surface and thread: a photo drawn much smaller
 /// than it is, only as large as it is drawn (a JPEG is decoded at eighths of its size, many times faster, and
 /// each pixel is then the mean of those it stands for); decoded again if it is later drawn larger.
@@ -640,10 +714,13 @@ sk_sp<SkImage> decoded(const char *path, float width, float height) {
     auto data = SkData::MakeFromFileName(path);
 #ifdef MOTU_SKIA_SVG
     if (data && std::string_view(path).ends_with(".svg")) {
-        SkMemoryStream stream(data);
+        std::string text = svg_with_measured_patterns({static_cast<const char *>(data->data()), data->size()});
+        SkMemoryStream stream(text.data(), text.size());
         int w = std::max(1, int(std::lround(width))), h = std::max(1, int(std::lround(height)));
         auto surface = SkSurfaces::Raster(SkImageInfo::MakeN32Premul(w, h));
-        if (auto svg = SkSVGDOM::Builder().make(stream); svg && surface) {
+        // A photograph inside the drawing is written in it (`data:`); nothing is fetched.
+        auto inside = skresources::DataURIResourceProviderProxy::Make(nullptr);
+        if (auto svg = SkSVGDOM::Builder().setResourceProvider(std::move(inside)).make(stream); svg && surface) {
             // Its own size maps onto the rect: `viewBox` maps itself, when it has one.
             SkSize own = svg->containerSize();
             if (svg->getRoot()->getViewBox().has_value() || own.isEmpty()) {

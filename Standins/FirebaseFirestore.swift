@@ -223,6 +223,9 @@ public final class DocumentReference: NSObject, Codable, @unchecked Sendable {
     public func delete() async throws { Store.shared.write(path, nil) }
     public func getDocument(source: FirestoreSource = .default) async throws -> DocumentSnapshot { DocumentSnapshot(self, Store.shared.read(path)) }
     public func getDocument<T: Decodable>(as type: T.Type) async throws -> T { try await getDocument().data(as: type) }
+    public func getDocument<T: Decodable>(as type: T.Type, source: FirestoreSource = .default, decoder: Firestore.Decoder = .init(), completion: @escaping (Result<T, Error>) -> Void) {
+        let s = DocumentSnapshot(self, Store.shared.read(path)); DispatchQueue.main.async { completion(Result { try s.data(as: type, decoder: decoder) }) }
+    }
     public func getDocument(completion: @escaping (DocumentSnapshot?, Error?) -> Void) { getDocument(source: .default, completion: completion) }
     public func getDocument(source: FirestoreSource, completion: @escaping (DocumentSnapshot?, Error?) -> Void) { let s = DocumentSnapshot(self, Store.shared.read(path)); DispatchQueue.main.async { completion(s, nil) } }
     @discardableResult public func addSnapshotListener(_ listener: @escaping (DocumentSnapshot?, Error?) -> Void) -> ListenerRegistration { addSnapshotListener(includeMetadataChanges: false, listener: listener) }

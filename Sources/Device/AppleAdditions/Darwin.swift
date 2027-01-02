@@ -115,3 +115,4 @@ public struct mach_header_64 { public var magic: UInt32 = 0, cputype: Int32 = 0,
 public struct load_command { public var cmd: UInt32 = 0, cmdsize: UInt32 = 0; public init() {} }
 public struct segment_command_64 { public var cmd: UInt32 = 0, cmdsize: UInt32 = 0, vmaddr: UInt64 = 0, vmsize: UInt64 = 0, fileoff: UInt64 = 0, filesize: UInt64 = 0, maxprot: Int32 = 0, initprot: Int32 = 0, nsects: UInt32 = 0, flags: UInt32 = 0; public init() {} }
 public let LC_SEGMENT_64: UInt32 = 0x19, LC_SEGMENT: UInt32 = 0x1, LC_UUID: UInt32 = 0x1b, MH_MAGIC_64: UInt32 = 0xfeedfacf
+public let MAXFLOAT = Float.greatestFiniteMagnitude

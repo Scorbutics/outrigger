@@ -345,6 +345,10 @@ extension Timer {
         RunLoop.current.add(timer, forMode: .default)
         return timer
     }
+    public convenience init(fireAt date: Date, interval: TimeInterval, target: Any, selector: Selector, userInfo: Any?, repeats: Bool) {
+        nonisolated(unsafe) let target = target
+        self.init(fire: date, interval: interval, repeats: repeats) { selector.motuCall(on: target, with: $0) }
+    }
     public convenience init(timeInterval: TimeInterval, target: Any, selector: Selector, userInfo: Any?, repeats: Bool) {
         // A timer keeps its target.
         nonisolated(unsafe) let target = target
@@ -358,6 +362,7 @@ extension Timer {
 // (`import typealias AppleAdditions.CFString`): oracle/apps/sources.mjs and the generated stubs do.
 
 public typealias CFIndex = Int
+public typealias CFLocale = NSLocale
 public typealias CFTypeRef = AnyObject
 public typealias CFString = NSString
 public typealias CFMutableString = NSMutableString

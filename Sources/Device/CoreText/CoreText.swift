@@ -135,6 +135,13 @@ public func CTLineGetBoundsWithOptions(_ line: CTLine, _ options: CTLineBoundsOp
     ascent?.pointee = line.metrics?.ascent ?? 0; descent?.pointee = line.metrics?.descent ?? 0; leading?.pointee = line.metrics?.leading ?? 0
     return Double(line.size.width)
 }
+/// As wide as what comes before it: from the left, whichever way it is read.
+@discardableResult public func CTLineGetOffsetForStringIndex(_ line: CTLine, _ index: CFIndex, _ secondaryOffset: UnsafeMutablePointer<CGFloat>?) -> CGFloat {
+    let before = min(max(index, 0), line.string.length)
+    let offset = before == 0 ? 0 : CTLine(line.string.attributedSubstring(from: NSRange(location: 0, length: before))).size.width
+    secondaryOffset?.pointee = offset
+    return offset
+}
 public func CTLineGetStringRange(_ line: CTLine) -> CFRange { CFRange(location: 0, length: line.string.length) }
 /// On the context's text position, y going up as in CTFrameDraw.
 public func CTLineDraw(_ line: CTLine, _ context: CGContext) {

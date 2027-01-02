@@ -119,6 +119,8 @@ open class NSAttributeDescription: NSPropertyDescription {
         case uriAttributeType = 1200, transformableAttributeType = 1800, objectIDAttributeType = 2000, compositeAttributeType = 2100
     }
     public var attributeType: AttributeType = .undefinedAttributeType
+    /// The same, by its newer name and its values' shorter ones.
+    public var type: AttributeType { get { attributeType } set { attributeType = newValue } }
     public var defaultValue: Any?
     public var attributeValueClassName: String?
     var usesScalarValueType = false
@@ -299,4 +301,11 @@ open class NSFetchIndexDescription: NSObject {
 extension NSAttributeDescription.AttributeType { // By the names they had before Swift 3, which still compile.
     public static var UUIDAttributeType: Self { .uuidAttributeType }
     public static var URIAttributeType: Self { .uriAttributeType }
+}
+
+extension NSAttributeDescription.AttributeType {
+    public static let undefined = Self.undefinedAttributeType, integer16 = Self.integer16AttributeType, integer32 = Self.integer32AttributeType, integer64 = Self.integer64AttributeType
+    public static let decimal = Self.decimalAttributeType, double = Self.doubleAttributeType, float = Self.floatAttributeType, string = Self.stringAttributeType
+    public static let boolean = Self.booleanAttributeType, date = Self.dateAttributeType, binaryData = Self.binaryDataAttributeType, uuid = Self.uuidAttributeType
+    public static let uri = Self.uriAttributeType, transformable = Self.transformableAttributeType, objectID = Self.objectIDAttributeType, composite = Self.compositeAttributeType
 }

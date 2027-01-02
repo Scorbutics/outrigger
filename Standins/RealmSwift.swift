@@ -77,6 +77,12 @@ open class ObjectBase: NSObject, ObservableObject, MotuKeyedValues {
     open func setValue(_ value: Any?, forKey key: String) { if let box = properties.first(where: { $0.name == key })?.box { objectWillChange.send(); box.any = value as Any } }
     public subscript(key: String) -> Any? { get { value(forKey: key) } set { setValue(newValue, forKey: key) } }
 
+    /// What its class declares, by name.
+    public var objectSchema: ObjectSchema {
+        let key = type(of: self).primaryKey()
+        return ObjectSchema(className: type(of: self).className(), properties: properties.map { Property(name: $0.name, isPrimaryKey: $0.box?.isPrimaryKey == true || $0.name == key, isOptional: Mirror(reflecting: $0.value).displayStyle == .optional) })
+    }
+
     open class func primaryKey() -> String? { nil }
     open class func ignoredProperties() -> [String] { [] }
     open class func indexedProperties() -> [String] { [] }
@@ -590,4 +596,15 @@ extension Binding where Value: RealmCollection {
     public var wrappedValue: T?
     public init(wrappedValue: T?) { self.wrappedValue = wrappedValue }
     public var projectedValue: ThreadSafe<T> { self }
+}
+
+public struct Property: CustomStringConvertible {
+    public let name: String, isPrimaryKey: Bool, isOptional: Bool
+    public var description: String { name }
+}
+public struct ObjectSchema: CustomStringConvertible {
+    public let className: String, properties: [Property]
+    public var primaryKeyProperty: Property? { properties.first { $0.isPrimaryKey } }
+    public subscript(name: String) -> Property? { properties.first { $0.name == name } }
+    public var description: String { className }
 }

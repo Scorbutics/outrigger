@@ -355,6 +355,27 @@ final class SkiaTests: XCTestCase {
         XCTAssertNotEqual(pixel(1, 1), [255, 0, 0])
     }
 
+    /// A shape filled with a photograph, as drawing programs write it: a pattern measured in the shape (`objectBoundingBox`).
+    func testAPhotographInsideAnSVGFillsItsShape() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).svg")
+        try ##"""
+        <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="40" height="40" viewBox="0 0 40 40">
+        <rect width="40" height="40" fill="white"/><rect x="10" y="10" width="20" height="20" fill="url(#p)"/>
+        <defs><pattern id="p" patternContentUnits="objectBoundingBox" width="1" height="1"><use xlink:href="#i" transform="scale(0.25)"/></pattern>
+        <image id="i" width="4" height="4" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGNgYPiPhIjiAACOsw/xs6MvMwAAAABJRU5ErkJggg=="/></defs></svg>
+        """##.write(to: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let skia = try XCTUnwrap(SkiaSurface(width: 40, height: 40, scale: 1, mode: .native, typefaces: typefaces))
+        guard skia.image(file: file.path, x: 0, y: 0, width: 40, height: 40, tint: nil, opacity: 1) else {
+            throw XCTSkip("this build's Skia has no SVG module")
+        }
+        let rgb = skia.rgb()
+        func pixel(_ x: Int, _ y: Int) -> [UInt8] { Array(rgb[(y * 40 + x) * 3..<(y * 40 + x) * 3 + 3]) }
+        for (x, y) in [(12, 12), (20, 20), (28, 28)] { XCTAssertEqual(pixel(x, y), [0, 0, 255]) }
+        XCTAssertEqual(pixel(5, 20), [255, 255, 255])
+        XCTAssertEqual(pixel(35, 35), [255, 255, 255])
+    }
+
     /// Red, green, blue and white, two by two, in the formats iOS shows besides PNG and JPEG.
     func testWebPAndGIFAndBMPAreDecoded() throws {
         for (kind, text) in [("webp", "UklGRiwAAABXRUJQVlA4TB8AAAAvAUAAAB8gEEjeHzqN+RcQFPwf3fxHZA/gBgwR/Q8BAA=="),

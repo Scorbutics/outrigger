@@ -254,6 +254,8 @@ extension Timer {
 
 #if canImport(FoundationNetworking)
 extension URLCache {
+    /// `URLCache()`: with the shared one's room.
+    public convenience init(_ nothing: Void = ()) { self.init(memoryCapacity: 512_000, diskCapacity: 10_000_000, diskPath: nil) }
     /// Kept in a folder given by its URL, or in the app's own.
     public convenience init(memoryCapacity: Int, diskCapacity: Int, directory: URL? = nil) {
         self.init(memoryCapacity: memoryCapacity, diskCapacity: diskCapacity, diskPath: directory?.path)
