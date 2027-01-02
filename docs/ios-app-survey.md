@@ -2129,3 +2129,9 @@ Bookworm, RouteBlazer, Coog-Path, GRFlag, DeviceInfo, SwiftUI-ToDos-App-m, IamRi
 | GRFlag | 3/3 | no | its flag does not wave: a shader of the app's own, in Metal, is not run |
 
 What weighs on it: IamRich, DigitalClockApp and SwiftUINavigationDemo are met for little. Without them it is 9 of 17 (53 %). What was played here is the untouched engine for all 20.
+
+**Mended since** (this does not change the score above). Asked of iOS for it: Fourteenths (run 53202176428; 413 of its 421 items within 4 points here) and Heights (run 53203542991; 87 of 93; all but one of the others are how a text editor alone in its row is read, which is not seen). The eight that missed the bar, set beside the same recordings:
+Bookworm 43 of 44, Steady 13 of 14, Landmarks 14 of 16, BullseyeSwiftUI 18 of 18; SwiftUI-ToDos-App-m, which met it, is now 30 of 30. SSSwiftUISideMenu is drawn as on iOS and still pairs 24 of 32, for a colour picker's words being read with their room. DeviceInfo says the phone's model and no longer leaves its two questions empty;
+it pairs 22 of 36, as the recorder's own name there takes three lines and ours one. Not mended: HelloAnimation's font, which is Apple's, and GRFlag's shader in Metal. SwiftUI-Custom-Alert-Styles and base-foundation-app-ios now compile and open.
+
+What the mending was, for any app: in the fork, titles said by a list's rows, rows by their insets, text editors' heights, menu pickers beside others, the space between lines, pages narrower than the screen, `Spring`'s own animations; here, `sysctl`'s names, the device's model, and WeatherKit asked one question.

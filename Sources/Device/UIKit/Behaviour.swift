@@ -256,7 +256,7 @@ enum Behaviour {
         case "UIKit.UIDevice.systemName": return "iOS"
         case "UIKit.UIDevice.systemVersion": return "18.5"
         // iOS 16's answer to an app without the entitlement to the owner's name for it.
-        case "UIKit.UIDevice.name": return "iPhone"
+        case "UIKit.UIDevice.name", "UIKit.UIDevice.model", "UIKit.UIDevice.localizedModel": return "iPhone"
         // The recorded phone's screen (motu's Detect-Resolution-iOS, run 52649427181).
         case "UIKit.UITraitCollection.displayGamut": return UIDisplayGamut.P3
         case "UIKit.UIScreen.maximumFramesPerSecond": return 60

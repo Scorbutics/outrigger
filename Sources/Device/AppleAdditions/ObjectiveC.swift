@@ -217,8 +217,26 @@ public struct if_data: Sendable {
     public var ifi_ibytes: UInt32 = 0, ifi_obytes: UInt32 = 0, ifi_imcasts: UInt32 = 0, ifi_omcasts: UInt32 = 0, ifi_iqdrops: UInt32 = 0
     public init() {}
 }
-/// No name is known: what asks reads an empty answer.
-@discardableResult public func sysctlbyname(_ name: UnsafePointer<CChar>!, _ old: UnsafeMutableRawPointer!, _ oldSize: UnsafeMutablePointer<Int>!, _ new: UnsafeMutableRawPointer!, _ newSize: Int) -> Int32 { oldSize?.pointee = 1; old?.storeBytes(of: 0, as: CChar.self); return 0 }
+/// The names apps ask about: the phone (an iPhone 16 Pro, the one the oracle is), its processors and memory. Any other is not there, as Darwin says it.
+@discardableResult public func sysctlbyname(_ name: UnsafePointer<CChar>!, _ old: UnsafeMutableRawPointer!, _ oldSize: UnsafeMutablePointer<Int>!, _ new: UnsafeMutableRawPointer!, _ newSize: Int) -> Int32 {
+    let answer: [UInt8]
+    func number<T: FixedWidthInteger>(_ value: T) -> [UInt8] { withUnsafeBytes(of: value) { Array($0) } }
+    switch String(cString: name) {
+    case "hw.machine": answer = Array("iPhone17,1".utf8) + [0]
+    case "hw.model": answer = Array("D93AP".utf8) + [0]
+    case "kern.ostype": answer = Array("Darwin".utf8) + [0]
+    case "sysctl.proc_translated": answer = number(Int32(0))
+    case "hw.ncpu", "hw.logicalcpu", "hw.physicalcpu", "hw.activecpu": answer = number(Int32(ProcessInfo.processInfo.processorCount))
+    case "hw.memsize": answer = number(ProcessInfo.processInfo.physicalMemory)
+    default: errno = ENOENT; return -1
+    }
+    if let old, let oldSize {
+        guard oldSize.pointee >= answer.count else { errno = ENOMEM; return -1 }
+        answer.withUnsafeBytes { old.copyMemory(from: $0.baseAddress!, byteCount: answer.count) }
+    }
+    oldSize?.pointee = answer.count
+    return 0
+}
 
 public let NSURLAuthenticationMethodServerTrust = "NSURLAuthenticationMethodServerTrust"
 /// A server's certificate chain, already judged by the system that made the connection.
