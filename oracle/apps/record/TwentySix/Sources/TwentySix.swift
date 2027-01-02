@@ -681,7 +681,7 @@ struct Confirming: View {
         if isInSheet {
             Text("Under").frame(maxWidth: .infinity, maxHeight: .infinity).background(.yellow).sheet(isPresented: $shown) { page }
         } else {
-            page.tint(hasTint ? .purple : nil)
+            page.tint(hasTint ? Color.purple : Color?.none)
         }
     }
     private var page: some View {
