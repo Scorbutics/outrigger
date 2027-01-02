@@ -131,6 +131,21 @@ public struct LocalizedStringResource: Equatable, Sendable, ExpressibleByStringI
     public var localizedStringResource: LocalizedStringResource { self }
 }
 
+/// Written and read as what it says, in the language it is read in.
+extension LocalizedStringResource: Codable {
+    enum CodingKeys: String, CodingKey { case key, value, table }
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        key = try values.decode(String.self, forKey: .key); defaultValue = String.LocalizationValue(try values.decode(String.self, forKey: .value))
+        table = try values.decodeIfPresent(String.self, forKey: .table); locale = .current; bundle = .main
+    }
+    public func encode(to encoder: any Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        let said = String(localized: self)
+        try values.encode(said == defaultValue.key ? key : said, forKey: .key); try values.encode(said, forKey: .value); try values.encodeIfPresent(table, forKey: .table)
+    }
+}
+
 public protocol CustomLocalizedStringResourceConvertible {
     var localizedStringResource: LocalizedStringResource { get }
 }

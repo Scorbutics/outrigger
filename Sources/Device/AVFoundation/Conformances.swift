@@ -19,3 +19,8 @@ extension AVCaptureSession {
         set { _stubValues.set("AVCaptureSession.bluetoothHighQuality", newValue) }
     }
 }
+
+extension AVAssetExportSession {
+    /// How an export goes, each time it changes: none goes here, so it ends at once.
+    public func states(updateInterval: TimeInterval = .infinity) -> some AsyncSequence<State, Never> & Sendable { AsyncStream<State> { $0.finish() } }
+}

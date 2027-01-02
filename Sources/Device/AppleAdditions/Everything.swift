@@ -121,7 +121,9 @@ public let KERN_OSTYPE: Int32 = 1, KERN_OSRELEASE: Int32 = 2, KERN_VERSION: Int3
 public let KERN_PROC_ALL: Int32 = 0, KERN_PROC_PID: Int32 = 1, HW_MACHINE: Int32 = 1, HW_MODEL: Int32 = 2, HW_NCPU: Int32 = 3, HW_MEMSIZE: Int32 = 24
 /// Set for a process with a debugger, which this one never says it has.
 public let P_TRACED: Int32 = 0x0000_0800
-public struct extern_proc { public var p_flag: Int32 = 0, p_pid: pid_t = 0, p_starttime = timeval(); public init() {} }
+/// (A union on iOS: when the process started.)
+public struct extern_proc_p_un { public var __p_starttime = timeval(); public init() {} }
+public struct extern_proc { public var p_flag: Int32 = 0, p_pid: pid_t = 0, p_un = extern_proc_p_un(); public var p_starttime: timeval { get { p_un.__p_starttime } set { p_un.__p_starttime = newValue } }; public init() {} }
 public struct kinfo_proc { public var kp_proc = extern_proc(); public init() {} }
 /// The machine is a simulator's (`arm64`), when it was started is what the system says; the rest is nought.
 @discardableResult public func sysctl(_ name: UnsafeMutablePointer<Int32>!, _ count: UInt32, _ old: UnsafeMutableRawPointer!, _ oldSize: UnsafeMutablePointer<Int>!, _ new: UnsafeMutableRawPointer!, _ newSize: Int) -> Int32 {

@@ -52,6 +52,8 @@ public actor SpeechAnalyzer {
     public func prepareToAnalyze(in format: AVAudioFormat?) async throws {}
     public func start<Input: AsyncSequence & Sendable>(inputSequence: Input) async throws where Input.Element == AnalyzerInput {}
     public func analyzeSequence<Input: AsyncSequence & Sendable>(_ sequence: Input) async throws -> CMTime? where Input.Element == AnalyzerInput { nil }
+    public func start(inputAudioFile file: AVAudioFile, finishAfterFile: Bool = false) async throws {}
+    public func analyzeSequence(from file: AVAudioFile) async throws -> CMTime? { nil }
     public func finalize(through time: CMTime? = nil) async throws {}
     public func finalizeAndFinishThroughEndOfInput() async throws {}
     public func finalizeAndFinish(through time: CMTime) async throws {}
@@ -75,3 +77,17 @@ public final class AssetInventory: Sendable {
 }
 
 extension SFSpeechAudioBufferRecognitionRequest { public func appendAudioSampleBuffer(_ sampleBuffer: CMSampleBuffer) {} }
+
+/// What a transcription says of its words.
+extension AttributeScopes {
+    public struct SpeechAttributes: AttributeScope {
+        public enum TimeRangeAttribute: AttributedStringKey { public typealias Value = CMTimeRange; public static let name = "Speech.audioTimeRange" }
+        public enum ConfidenceAttribute: AttributedStringKey { public typealias Value = Double; public static let name = "Speech.transcriptionConfidence" }
+        public let audioTimeRange: TimeRangeAttribute
+        public let transcriptionConfidence: ConfidenceAttribute
+    }
+    public var speech: SpeechAttributes.Type { SpeechAttributes.self }
+}
+extension AttributeDynamicLookup {
+    public subscript<T: AttributedStringKey>(dynamicMember keyPath: KeyPath<AttributeScopes.SpeechAttributes, T>) -> T { self[T.self] }
+}

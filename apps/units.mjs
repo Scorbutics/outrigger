@@ -41,8 +41,10 @@ export function stringSymbols(catalogs, bundle, texts) {
     for (const [key, entry] of Object.entries(catalog.strings ?? {})) {
       if (entry.extractionState !== 'manual') continue;
       const words = key.replace(/%(?:\d+\$)?(?:#@\w+@|[-+ #0]*[\d.]*(?:hh|h|ll|l|q|z)?[@a-zA-Z])/g, ' ').split(/[^\p{L}\p{N}]+/u).filter(Boolean); if (!words.length) continue;
-      const name = words.map((w, i) => (i ? w[0].toUpperCase() + w.slice(1) : w.replace(/^[A-Z]+(?=[A-Z][a-z])|^[A-Z]+$|^[A-Z]/, (h) => h.toLowerCase()))).join('').replace(/^(?=\d)/, '_');
-      if (!said.has(name)) continue;
+      const named = (inner) => words.map((w, i) => (i ? w[0].toUpperCase() + inner(w.slice(1), w) : w.replace(/^[A-Z]+(?=[A-Z][a-z])|^[A-Z]+$|^[A-Z]/, (h) => h.toLowerCase()))).join('').replace(/^(?=\d)/, '_');
+      // A word of capitals inside it is as any other (`AES key` is `invalidAesKey`); an app that says it as it is written has it so.
+      const name = [named((rest, w) => (/^[A-Z\d]+$/.test(w) ? rest.replace(/(?<!\d|^)[A-Z]+|^[A-Z]+/g, (r) => r.toLowerCase()) : rest)), named((rest) => rest)].find((n) => said.has(n));
+      if (!name) continue;
       const local = entry.localizations?.[catalog.sourceLanguage] ?? {};
       const forms = (v) => v?.stringUnit?.value ?? Object.values(v?.variations ?? {}).flatMap((k) => [k.other, ...Object.values(k)]).map(forms).find((x) => x !== undefined);
       const value = forms(local) ?? key, args = []; let next = 0, made = '', from = 0;
@@ -55,7 +57,7 @@ export function stringSymbols(catalogs, bundle, texts) {
       made += JSON.stringify(value.slice(from)).slice(1, -1).replace(/\\u([0-9a-f]{4})/g, '\\u{$1}');
       const resource = `LocalizedStringResource(${JSON.stringify(key).replace(/\\u([0-9a-f]{4})/g, '\\u{$1}')}, defaultValue: "${made}", table: ${JSON.stringify(table)}, bundle: ${bundle})`;
       const head = args.length ? `func ${name}(${Array.from(args, (a, i) => `${a?.[0] ?? '_'} arg${i + 1}: ${a?.[1] ?? 'String'}`).join(', ')}) -> LocalizedStringResource` : `var ${name}: LocalizedStringResource`;
-      if (!tables.has(table)) tables.set(table, new Map()); tables.get(table).set(name, `static ${head} { ${resource} }`);
+      if (!tables.has(table)) tables.set(table, new Map()); tables.get(table).set(args.length ? `${name}()` : name, `static ${head} { ${resource} }`);
     }
   }
   if (!tables.size) return null;

@@ -64,6 +64,18 @@ export function walk(dir, visit) {
   }
 }
 
+/** The settings an .xcconfig gives an iOS app, with those of the files it includes. */
+export function configuration(file, depth = 0) {
+  const said = {}; if (!file || depth > 8 || !existsSync(file)) return said;
+  for (const line of readFileSync(file, 'utf8').split('\n').map((l) => l.replace(/\/\/.*$/, '').trim())) {
+    const other = /^#include\??\s*"([^"]+)"/.exec(line); if (other) { Object.assign(said, configuration(resolve(dirname(file), other[1]), depth + 1)); continue; }
+    const [, name, only, value] = /^(\w+)((?:\[[^\]]*\])*)\s*=\s*(.*?);?$/.exec(line) ?? []; if (!name) continue;
+    if (only && !/^(?:\[(?:sdk=iphone(?:simulator|os)?\*|sdk=\*|arch=\*|config=Debug)\])+$/.test(only)) continue;
+    said[name] = value.replace(/\$\(inherited\)\s*/g, said[name] === undefined ? '' : `${said[name]} `).trim();
+  }
+  return said;
+}
+
 /** Every iOS application target of a project. */
 export const appTargets = (projectDir) => targetsOf(projectDir, /product-type\.application$/);
 /** The frameworks and static libraries a project builds for its apps. */
@@ -82,7 +94,8 @@ function targetsOf(projectDir, type) {
     for (const c of o.children ?? []) place(c, here);
   };
   place(project.mainGroup, resolve(root, project.projectDirPath || '.'));
-  const settings = (list) => Object.fromEntries((O[list]?.buildConfigurations ?? []).map((c) => [O[c].name, O[c].buildSettings ?? {}]));
+  // A configuration's own settings, over those of the file it is based on (an .xcconfig).
+  const settings = (list) => Object.fromEntries((O[list]?.buildConfigurations ?? []).map((c) => [O[c].name, { ...configuration(paths.get(O[c].baseConfigurationReference)), ...O[c].buildSettings }]));
   const base = settings(project.buildConfigurationList);
   return Object.values(O).filter((o) => o.isa === 'PBXNativeTarget' && type.test(o.productType ?? '')).map((t) => {
     const own = settings(t.buildConfigurationList);

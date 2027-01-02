@@ -146,6 +146,8 @@ export function linuxSource(text, { beside = false } = {}) {
   // swift-numerics gives numbers a `pow` of their own, which hides the C library's in an extension of theirs.
   if (/\bextension\s+(?:Double|Float|CGFloat)\b/.test(text)) text = text.replace(/(?<![\w.]|func )pow\(/g, 'Foundation.pow(');
   // A scoped import does not win over an overload: these are called by their module.
+  // A name that is a string's wrapper, as the string it is (bridged on iOS).
+  text = text.replace(/\b((?:AVFileType|AVMediaType|AVVideoCodecType|NSNotification\.Name|Notification\.Name)\.\w+)(\s+as\s+(?:CFString|NSString)\b)/g, '$1.rawValue$2');
   text = text.replace(/(?<![\w.])(CFDataCreateMutable|CFDataCreate|CFDataSetLength|CFDataGetMutableBytePtr|CFNumberGetType|CFStringConvertEncodingToNSStringEncoding|CFStringConvertNSStringEncodingToEncoding|CFStringConvertEncodingToIANACharSetName|CFDataGetBytePtr|CFDataGetLength|CFURLCreateWithString|sysctlbyname|CFAbsoluteTimeGetCurrent|CFNotificationCenter(?:Get(?:DarwinNotify|Local)Center|AddObserver|RemoveObserver|RemoveEveryObserver|PostNotification))(?=\s*\()/g, 'AppleAdditions.$1').replace(/(?<![\w.])NSURLAuthenticationMethodClientCertificate\b/g, 'AppleAdditions.$&');
   // Declared by LinkPresentation, which UIKit is not made with here: only the share sheet calls it.
   text = text.replace(/\boverride\s+((?:(?:public|open)\s+)*func\s+activityViewControllerLinkMetadata\b)/g, '$1');

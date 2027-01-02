@@ -106,6 +106,14 @@ extension UISplitViewController.Column {
     /// iOS 26's own: no column is one here.
     public static var inspector: UISplitViewController.Column { .compact }
 }
+extension UISplitViewController {
+    /// Whether its columns are beside each other or in one stack (iOS 26).
+    public enum LayoutEnvironment: Int, Sendable { case none = 0, expanded = 1, collapsed = 2 }
+}
+extension UITraitCollection {
+    /// No split view says it here.
+    public var splitViewControllerLayoutEnvironment: UISplitViewController.LayoutEnvironment { .none }
+}
 extension UIAccessibilityTraits: OptionSet {}
 
 extension UIView { public var isSpringLoaded: Bool { get { false } set {} } }

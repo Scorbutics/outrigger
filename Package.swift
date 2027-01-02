@@ -293,6 +293,8 @@ package.targets.append(.macro(name: "FoundationModelsMacros", dependencies: [
 ], path: "Sources/Device/FoundationModelsMacros"))
 package.targets.append(.target(name: "FoundationModels", dependencies: ["FoundationModelsMacros", "Observation"], path: "Sources/Device/FoundationModels"))
 package.products.append(.library(name: "FoundationModels", targets: ["FoundationModels"]))
+package.targets.append(.target(name: "AlarmKit", dependencies: ["ActivityKit", "AppIntents", "AppleAdditions", "SwiftUI"], path: "Sources/Device/AlarmKit"))
+package.products.append(.library(name: "AlarmKit", targets: ["AlarmKit"]))
 package.targets.append(.target(name: "SwiftData", dependencies: ["AppleAdditions", "CoreData", "SwiftDataMacros", "SwiftUI", "Observation", "AppleStubs"], path: "Sources/Device/SwiftData"))
 package.products.append(.library(name: "SwiftData", targets: ["SwiftData"]))
 package.targets.append(.testTarget(name: "EverydayTests", dependencies: ["Accelerate", "AppleAdditions", "CloudKit", "MotuCommonCrypto", "Compression", "CoreMedia", "HealthKit", "MotuCoreText", "MotuImageIO", "Network", "Security", "SQLite3", "SwiftData"]))
