@@ -386,6 +386,19 @@ public final class SkiaSurface: Surface {
             s.kind = 3
             (s.x0, s.y0, s.a0, s.a1) = (Float(center.x), Float(center.y), Float(a0), Float(a1))
             stops = st
+        case let .mesh(matrix, columns, rows, colors):
+            guard matrix.count == 6, columns > 0, rows > 0, colors.count >= columns * rows * 4 else { return }
+            s.kind = 4
+            s.count = Int32(columns * rows)
+            s.columns = Int32(columns)
+            matrix.map { Float($0) }.withUnsafeBufferPointer { m in
+                colors.withUnsafeBufferPointer { c in
+                    s.locations = m.baseAddress
+                    s.colors = c.baseAddress
+                    body(&s)
+                }
+            }
+            return
         }
         guard !stops.isEmpty else { return }
         let locations = stops.map { Float($0.location) }

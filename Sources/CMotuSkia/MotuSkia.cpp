@@ -132,6 +132,17 @@ SkPaint paint(const motu_sk_shading *s, float opacity) {
         p.setColor(c);
         return p;
     }
+    if (s->kind == 4) {
+        int columns = s->columns, rows = s->count / columns;
+        SkImageInfo info = SkImageInfo::Make(columns, rows, kRGBA_F32_SkColorType, kPremul_SkAlphaType);
+        auto image = SkImages::RasterFromPixmapCopy(SkPixmap(info, s->colors, size_t(columns) * 16));
+        const float *m = s->locations;
+        SkMatrix place;
+        place.setAll(m[0] / columns, m[2] / rows, m[4], m[1] / columns, m[3] / rows, m[5], 0, 0, 1);
+        if (image) p.setShader(image->makeShader(SkTileMode::kClamp, SkTileMode::kClamp, SkSamplingOptions(SkFilterMode::kLinear), &place));
+        p.setAlphaf(opacity);
+        return p;
+    }
     std::vector<SkColor4f> colors(s->count);
     std::vector<float> positions(s->locations, s->locations + s->count);
     for (int i = 0; i < s->count; i++) colors[i] = color4(s->colors + 4 * i);

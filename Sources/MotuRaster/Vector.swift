@@ -152,6 +152,9 @@ public enum Shading: Equatable, Sendable {
     /// Around `center` from `startAngle` to `endAngle`, radians clockwise on screen from the
     /// positive x axis.
     case angular(center: VectorPath.Point, startAngle: Double, endAngle: Double, stops: [Stop])
+    /// A picture of `columns` × `rows` colours (red, green, blue, alpha, the first three multiplied by the last), smoothly
+    /// stretched over the unit square `matrix` (`a, b, c, d, tx, ty`) places.
+    case mesh(matrix: [Double], columns: Int, rows: Int, colors: [Float])
 
     /// The colour at a point (in points).
     public func color(x: Double, y: Double) -> RGBA {
@@ -177,6 +180,23 @@ public enum Shading: Equatable, Sendable {
             if angle < 0 { angle += turn }
             if span < 0 { angle -= turn }
             return Self.color(at: angle / span, stops)
+        case let .mesh(m, columns, rows, colors):
+            let area = m.count == 6 ? m[0] * m[3] - m[1] * m[2] : 0
+            guard area != 0, columns > 0, rows > 0, colors.count >= columns * rows * 4 else { return RGBA(red: 0, green: 0, blue: 0, alpha: 0) }
+            let dx = x - m[4], dy = y - m[5]
+            let u = ((dx * m[3] - dy * m[2]) / area) * Double(columns) - 0.5, v = ((dy * m[0] - dx * m[1]) / area) * Double(rows) - 0.5
+            let fu = u - u.rounded(.down), fv = v - v.rounded(.down)
+            func at(_ i: Double, _ j: Double, _ channel: Int) -> Double {
+                let column = min(columns - 1, max(0, Int(i))), row = min(rows - 1, max(0, Int(j)))
+                return Double(colors[(row * columns + column) * 4 + channel])
+            }
+            let sum = (0 ..< 4).map { c in
+                let i = u.rounded(.down), j = v.rounded(.down)
+                let above = at(i, j, c) * (1 - fu) + at(i + 1, j, c) * fu, below = at(i, j + 1, c) * (1 - fu) + at(i + 1, j + 1, c) * fu
+                return above * (1 - fv) + below * fv
+            }
+            guard sum[3] > 0 else { return RGBA(red: 0, green: 0, blue: 0, alpha: 0) }
+            return RGBA(red: sum[0] / sum[3], green: sum[1] / sum[3], blue: sum[2] / sum[3], alpha: sum[3])
         }
     }
 

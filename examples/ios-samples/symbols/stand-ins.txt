@@ -842,7 +842,7 @@ camera.metering.unknown material-rounded/center_focus_weak
 camera.on.rectangle bootstrap/camera
 camera.rotate phosphor/camera-rotate
 camera.rotate.fill phosphor-fill/camera-rotate-fill
-camera.shutter.button material/shutter_speed
+camera.shutter.button phosphor/camera
 camera.shutter.button.fill material-rounded/photo_camera-fill
 camera.viewfinder phosphor/camera
 capslock.fill bootstrap/capslock-fill
@@ -1644,8 +1644,8 @@ hammer phosphor-bold/hammer-bold
 hammer.circle circle(hammer.fill)0.206,0.196,0.637,0.588
 hammer.circle.fill circle-fill(hammer.fill)0.206,0.196,0.637,0.588
 hammer.fill ionicons/hammer
-hand.draw stylus
-hand.draw.fill stylus-fill
+hand.draw phosphor/hand-pointing
+hand.draw.fill bootstrap/hand-index-fill
 hand.pinch bootstrap/hand-index
 hand.point.down phosphor/hand-arrow-down
 hand.point.left.fill bootstrap/hand-index-fill
@@ -2906,6 +2906,8 @@ text.magnifyingglass material-rounded/search_check_2
 text.page fluent/document_text_24_regular
 text.page.badge.magnifyingglass fluent/document_search_24_regular
 text.page.slash fluent/document_text_24_regular
+text.rectangle.page bootstrap/file-text
+text.rectangle.page.fill bootstrap/file-text-fill
 text.quote bootstrap/blockquote-left
 text.redaction bootstrap/text-left
 text.viewfinder fluent/scan_text_24_regular

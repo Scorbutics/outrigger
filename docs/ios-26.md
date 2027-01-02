@@ -33,13 +33,17 @@ Unseen: leobouilloux/Routard · karkadi/TetrisApp · Andoni227/Renard-SwiftUI ·
 
 `OPENSWIFTUI_IOS=26` chooses it in the engine (`_HeadlessLook`), `MOTU_IOS=26.5` keeps an app's iOS 26 branches as it is built. Without them all is iOS 18.5's, as before.
 
-TwentySix, now 50 pages and 60 pictures, set beside iOS 26.5 (ios-apps-26 runs 53251533664, 53256070733 and 53280030438): of 515 things on 57 of the pictures, **502 are within 4 points**. This is our own app, written to ask.
+TwentySix, 50 pages and 60 pictures of it, set beside iOS 26.5 (ios-apps-26 runs 53251533664, 53256070733 and 53280030438): of 515 things on 57 of the pictures, **502 are within 4 points**. This is our own app, written to ask.
 
 Known to differ:
 
 - Glass blurs and lightens what is under it. It does not bend it, nor turn dark over something dark in a light page.
 - How things move is iOS 18.5's: iOS 26's animations are not measured.
 - A dialog at a view as large as the page is 10 points high, without its arrow.
+- On its side, an iPhone's bars start 24 points below the top of the screen and their items go from 42 to 832, a tab's name is beside its symbol, titles are inline, and a bar at the bottom starts 32 in from the safe area (TwentySixMore, run 53300796752). Here the page's own things are in their place; its bars are an upright phone's.
+- `containerRelativeFrame` in a list's row: across, its container is the card, as on iOS 26 (TwentySixLast, run 53310535671); down, it is the row on iOS and the page here, so a border daily-budget-app makes with it has only its sides.
+- A mesh of colours is within 2 to 20 levels of 255 of iOS's (the same run), a bright point in the middle of one a little wider; the edge of one that does not fill its box is in steps.
+- The sheet of a keyboard takes no colour from what is under it, and it suggests no words.
 - Some symbols (a star, a bin) are a little heavier than Apple's, and some of an app's are another: ours are drawn for the purpose.
 
 ## The apps beside iOS 26
@@ -88,4 +92,55 @@ With the names these apps asked for added, **31 of the 38** compile (2027-01-02)
 
 Three ask for iOS 27, which Xcode 26.6 does not have, and are left out: swiftUI-concepts, ChronaApp, SwiftUI-Agent-Thinking-Text-Animations. **35 are asked of iOS 26.5**, which says which of them build as they are published.
 
-**Compiled here, untouched: 19**, which build whole, optimised, in one go. TetrisApp's own files compile, but not a library it is built with, so it does not count. **18 of the 19 open**: Five stops as it starts.
+### What compiles
+
+The untouched build is the fork's `5d558936` and Outrigger's `9e2fd5a`. Of the 35, **13 do not build on iOS** as they are published, with Xcode 26.6 (runs 53290527183 and 53300796752: packages that do not resolve, files that are not in the repository, settings of their author's machine, a scheme for the Mac only). Of the 22 that do, **16 compile here untouched: 73 %**. M3U8-Downloader, MURMUR, Renard-SwiftUI, TigerDine, contraluz-iphone and swift-design-system did not. The line is 80 %: **not reached**.
+
+### What meets the bar
+
+One fault was the recording's: Accelab turned the simulator on its side and nothing turned it back, so the apps after it were recorded sideways. The recorder now puts the phone upright before each app, and they were recorded again (run 53300796752). Nothing was changed here for it.
+
+Ten have no server or camera to their work. Within 4 points, by the untouched build:
+
+| App | In place | The bar |
+| --- | --- | --- |
+| ToDoList | 2 of 2 | yes |
+| A11yReviewAgentPrompt | 14 of 14 | yes |
+| ZoomableImage | 1 of 1 | yes |
+| apple-foundation-chat | 9 of 9 | yes, as far as iOS goes: the simulator has no model to answer either |
+| TouchVisualization | 29 of 32 | yes |
+| Parla | 22 of 24 | no: its sheets let the page through |
+| united-airlines-app | 34 of 34 | no: its ground, a mesh of colours, was not drawn |
+| Routard | 0 of 37 | no: every page 16 points aside, its margins another kind's |
+| Accelab | 0 of 14 | no: it is made for a phone on its side, and was drawn upright |
+| daily-budget-app | 23 of 47 | no: it stops as the button on its keyboard is pressed |
+
+**5 of 10.** The line is 70 %: **not reached**. Two of the five that pass show one page with a word or a picture on it, which says little.
+
+Those whose work is a server's, looked at as far as they go without one: claude-usage 38 of 38, GoogleAI 34 of 34 (a hint missing), shomer 21 of 21, SalahTime 22 of 23; NanoQL's first page is right, and its steps went on here where iOS found nothing to tap. Five stops as it starts.
+
+The slowest step took 0.7 seconds.
+
+### Mended since
+
+These apps were read to mend them, so what follows is not a score.
+
+**21 of the 22 compile** (contraluz-iphone asks for VideoToolbox), and 26 of the 35. The same ten, again: Routard 42 of 42, Accelab 27 of 30, Parla 22 of 24 and united-airlines-app 34 of 34, all as iOS has them by eye too; **9 of 10 meet the bar**. daily-budget-app's budget can be made and saved, and its pages look as iOS's, but 63 of 75 is under nine tenths: what is left is how large iOS says a text view, a field and a bar's buttons are. Five opens, 16 of 16.
+
+What they showed, each mended for every app:
+
+- an app that asks for the older look (`UIDesignRequiresCompatibility`) has iOS 26's wider lists with it;
+- an app made for a phone on its side is laid out on its side;
+- `MeshGradient` is drawn;
+- a button that takes its own keyboard's toolbar away stopped the app, in iOS 18.5's look too;
+- a sheet asked for by a page under the one shown was drawn aside, and a colour behind a sheet was seen through;
+- buttons on a keyboard are on glass, and the list's ground goes on behind them;
+- a confirming button in words is on plain glass;
+- a number typed in a formatted field is its value as it is typed;
+- a gradient around a text colours it, and a font of no size is 12 points.
+
+Opening the apps again and again showed one more, in iOS 18.5's look too: **an app could stop for good when a page or a picture it was fetching for went away as the answer came**. Melotune did, one opening in about six. Foundation on Linux waits there for itself: cancelling its `data(from:)` 1500 times against a local server hangs, and ours, which waits for nothing, does them in 4 seconds. Melotune then opened 24 times of 24.
+
+The slowest step takes 0.6 seconds.
+
+So iOS 26 is where iOS 18.5 was some batches ago: the look is there, and an app nobody looked at is about as likely as not to be right. There is no second unseen half of this group to say whether that changed.

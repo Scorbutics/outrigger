@@ -270,6 +270,9 @@ enum Paint {
                     center: point(g.center), startAngle: Double(g.startAngle ?? 0), endAngle: Double(g.endAngle ?? 0),
                     stops: stops
                 )
+            case .mesh:
+                guard let mesh = g.mesh else { return nil }
+                return .mesh(matrix: mesh.matrix.map { Double($0) }, columns: mesh.columns, rows: mesh.rows, colors: mesh.colors)
             }
         }
         return item.color.map { .solid(rgba($0)) }

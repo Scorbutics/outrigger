@@ -413,8 +413,35 @@ public func NSSetUncaughtExceptionHandler(_ handler: ((NSException) -> Void)?) {
 #if !os(WASI)
 extension URLSession {
     /// Named without its delegate, as a function to be passed on (`session.data(from:)`).
-    public func data(from url: URL) async throws -> (Data, URLResponse) { try alive(); return try await data(from: url, delegate: nil) }
-    public func data(for request: URLRequest) async throws -> (Data, URLResponse) { try alive(); return try await data(for: request, delegate: nil) }
+    public func data(from url: URL) async throws -> (Data, URLResponse) { try await data(for: URLRequest(url: url)) }
+    public func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        try alive()
+        // Foundation's own waits, in a task's cancelling, for the queue a transfer ends on, which waits for that task: a page
+        // left as its answer came stopped the app for good (Melotune, one opening in a few). Here the cancelling waits for nothing.
+        let transfer = Transfer()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                transfer.start(dataTask(with: request) { data, response, error in
+                    if let data, let response, error == nil { continuation.resume(returning: (data, response)) }
+                    else { continuation.resume(throwing: error ?? URLError(.badServerResponse)) }
+                })
+            }
+        } onCancel: { transfer.cancel() }
+    }
+    private final class Transfer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var task: URLSessionDataTask?
+        private var isCancelled = false
+        func start(_ task: URLSessionDataTask) {
+            let isLate = lock.withLock { self.task = task; return isCancelled }
+            task.resume()
+            if isLate { cancel() }
+        }
+        func cancel() {
+            guard let task = lock.withLock({ isCancelled = true; return self.task }) else { return }
+            DispatchQueue.global().async { task.cancel() }
+        }
+    }
     /// A session that was closed gives an error; Foundation on Linux would stop the program. (Its flag is not public.)
     private func alive() throws {
         if Mirror(reflecting: self).children.contains(where: { $0.label == "invalidated" && $0.value as? Bool == true }) { throw URLError(.cancelled) }

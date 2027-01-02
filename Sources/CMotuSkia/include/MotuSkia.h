@@ -21,13 +21,15 @@ typedef struct motu_sk_typeface motu_sk_typeface;
 /// What colours a fill: one colour (count 0, `solid`), or a gradient of `count` stops.
 typedef struct {
     /// 0 solid, 1 linear (x0,y0 → x1,y1), 2 radial (centre x0,y0; radii r0 → r1; vertical radius
-    /// `aspect` times the horizontal), 3 angular (centre x0,y0; a0 → a1 radians clockwise on screen).
+    /// `aspect` times the horizontal), 3 angular (centre x0,y0; a0 → a1 radians clockwise on screen),
+    /// 4 a picture of `count` colours, `columns` in a row, multiplied by their alpha, over the unit square `locations` (a, b, c, d, tx, ty) places.
     int kind;
     float solid[4];
     float x0, y0, x1, y1;
     float r0, r1, aspect;
     float a0, a1;
     int count;
+    int columns;
     /// `count` locations, then `count` colours of 4 components (not premultiplied).
     const float *locations;
     const float *colors;

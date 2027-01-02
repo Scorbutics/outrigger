@@ -118,7 +118,7 @@ async function build(appsDir, work, apps, page = false) {
       // Each package's own name (SwiftPM's would be this one's for all: `packageAccess`): what is a package's is not another's to see.
       targets.push(`app("${as}", of: ${quoted(own)}, uses: ${quoted(uses)}, defines: ${quoted(u.defines)}, modules: ${quoted([...linked].map(([m, n]) => `${m}=${n}`))}, regex: ${!!(u.app && t.bareSlashRegex)}, crypto: ${u.imports.has('CryptoKit') || u.imports.has('Crypto')}, features: ${quoted(['-package-name', u.third ? u.third.replace(/\W/g, '_') : `${name}_app`, ...(u.features ?? []).flatMap((f) => f.split(' ')), ...plugins.flatMap((p) => ['-load-plugin-library', p])])}, without: ${quoted(u.without ?? [])})`);
       // Its bundle: on iOS every resource is at the top of the app's folder.
-      for (const r of u.resources) { const model = /^.*\.xcdatamodeld(?=\/|$)/.exec(r)?.[0]; if (model) { packaged.add(model); continue; } if (r.endsWith('.xcstrings')) { catalogs[u.app ? 'unshift' : 'push']({ file: r, table: basename(r, '.xcstrings') }); continue; } const lproj = /\/([\w-]+\.lproj)\//.exec(r)?.[1]; /* (a folder that is a resource itself, as it is) */ if (existsSync(r)) { const to = join(bundle, lproj ?? '', basename(r)); cpSync(r, existsSync(to) ? join(bundle, lproj ?? '', `${u.name}~${basename(r)}`) : to, { recursive: true }); } }
+      for (const r of u.resources) { const model = /^.*\.xcdatamodeld(?=\/|$)/.exec(r)?.[0]; if (model) { packaged.add(model); continue; } if (r.endsWith('.xcstrings')) { catalogs[u.app ? 'unshift' : 'push']({ file: r, table: basename(r, '.xcstrings') }); continue; } const lproj = /\/([\w-]+\.lproj)\//.exec(r)?.[1]; /* (a folder that is a resource itself, as it is) */ if (existsSync(r)) { const to = join(bundle, lproj ?? '', basename(r)); if (r.endsWith('.strings') && existsSync(to) && mergeStrings(to, r, u.app)) continue; cpSync(r, existsSync(to) ? join(bundle, lproj ?? '', `${u.name}~${basename(r)}`) : to, { recursive: true }); } }
     }
     vectors(bundle);
     compileCatalogs(catalogs, bundle);
@@ -174,6 +174,16 @@ let package = Package(
   }
   swift('--product', 'AppsHost');
   console.log(`built: ${apps.map(module).join(', ')}`);
+}
+
+/** A table the app and a package of its both have, in the one folder they share here: what either says, the app's first. */
+function mergeStrings(to, from, isFirst) {
+  const [old, more] = [to, from].map((f) => readFileSync(f, 'utf8'));
+  const entry = /"((?:[^"\\]|\\.)*)"\s*=\s*"(?:[^"\\]|\\.)*"\s*;/gs;
+  if (/[\0\ufffd]/.test(old + more)) return false; // (UTF-16, or a compiled one)
+  const [first, second] = isFirst ? [more, old] : [old, more], said = new Set([...first.matchAll(entry)].map((m) => m[1]));
+  writeFileSync(to, [...first.matchAll(entry), ...[...second.matchAll(entry)].filter((m) => !said.has(m[1]))].map((m) => m[0]).join('\n') + '\n');
+  return true;
 }
 
 /** A picture an asset catalog has as a PDF, as an SVG beside it (poppler's), or a PNG, which the engine draws in its place. */

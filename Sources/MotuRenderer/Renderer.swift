@@ -328,7 +328,7 @@ final class Renderer {
     private func rect(_ r: CGRect) -> [Int] { [px(r.minX), px(r.minY), px(r.width), px(r.height)] }
 
     static let display: [String: Any] = [
-        "width": Double(Device.width), "height": Double(Device.height), "orientation": "portrait",
+        "width": Double(Device.width), "height": Double(Device.height), "orientation": Device.isSideways ? "landscape" : "portrait",
         "density": Double(Device.scale),
     ]
 

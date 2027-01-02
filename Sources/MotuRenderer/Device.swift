@@ -24,6 +24,14 @@ enum Device {
         }
         return profile
     }()
+    /// The phone on its side, for an app whose Info.plist has it no other way (`UISupportedInterfaceOrientations`): Accelab, motu's
+    /// ios-apps-26 run 53290527183, 874 by 402. It keeps 62 clear at both sides and 20 below (TwentySixMore, run 53300796752).
+    static let isSideways: Bool = {
+        guard profile == nil else { return false }
+        let key = "UISupportedInterfaceOrientations"
+        guard let ways = (Bundle.main.object(forInfoDictionaryKey: key + "~iphone") ?? Bundle.main.object(forInfoDictionaryKey: key)) as? [String], !ways.isEmpty else { return false }
+        return ways.allSatisfy { $0.hasPrefix("UIInterfaceOrientationLandscape") }
+    }()
     private static func value(_ key: String, _ phone: CGFloat) -> CGFloat {
         (profile?[key] as? Double).map { CGFloat($0) } ?? phone
     }
@@ -31,7 +39,7 @@ enum Device {
     /// The display a page asked for in place of the device's own (the browser's renderer: a phone's page
     /// gives the app the screen it has). Never set by the Linux renderer, whose frames are compared.
     nonisolated(unsafe) static var asked: CGSize?
-    private static let ownSize = CGSize(width: value("width", 402), height: value("height", 874))
+    private static let ownSize = isSideways ? CGSize(width: 874, height: 402) : CGSize(width: value("width", 402), height: value("height", 874))
     static var width: CGFloat { (asked ?? ownSize).width }
     static var height: CGFloat { (asked ?? ownSize).height }
     static let scale: CGFloat = value("density", 3)
@@ -43,13 +51,14 @@ enum Device {
         return EdgeInsets(top: asked.width > asked.height ? 0 : 20, leading: 0, bottom: 0, trailing: 0)
     }
     private static let ownSafeArea: EdgeInsets = {
+        if isSideways { return EdgeInsets(top: 0, leading: 62, bottom: 20, trailing: 62) }
         guard let a = profile?["safeArea"] as? [Double], a.count == 4 else { return EdgeInsets(top: 62, leading: 0, bottom: 34, trailing: 0) }
         return EdgeInsets(top: a[0], leading: a[1], bottom: a[2], trailing: a[3])
     }()
     /// Where the status bar ends: where a navigation bar begins (the oracle: a navigation stack's bar
     /// at 56.33 in the window, whether the stack fills the screen or begins lower).
     static var statusBarHeight: CGFloat { asked == nil ? ownStatusBarHeight : safeArea.top }
-    private static let ownStatusBarHeight: CGFloat = value("statusBarHeight", 56 + 1.0 / 3)
+    private static let ownStatusBarHeight: CGFloat = isSideways ? 0 : value("statusBarHeight", 56 + 1.0 / 3)
     /// Horizontal and vertical size classes, as the oracle's traits say (a phone in portrait: compact, regular).
     /// A display asked for: a tablet's size is regular both ways, a phone's on its side compact both ways.
     static var sizeClasses: (UserInterfaceSizeClass, UserInterfaceSizeClass) {
@@ -58,7 +67,7 @@ enum Device {
         return (.compact, asked.width > asked.height ? .compact : .regular)
     }
     private static let ownSizeClasses: (UserInterfaceSizeClass, UserInterfaceSizeClass) = {
-        let named = (profile?["sizeClass"] as? [String]) ?? ["compact", "regular"]
+        let named = (profile?["sizeClass"] as? [String]) ?? ["compact", isSideways ? "compact" : "regular"]
         let of = { (s: String) -> UserInterfaceSizeClass in s == "regular" ? .regular : .compact }
         return (of(named.first ?? "compact"), of(named.last ?? "regular"))
     }()

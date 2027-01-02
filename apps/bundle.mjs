@@ -20,7 +20,9 @@ export function infoPlist({ file, setting, keys = [] }, name) {
     NSAccentColorName: setting('ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME') && value('ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME') };
   // The keys the build settings say (`INFOPLIST_KEY_UIUserInterfaceStyle`), in the plist Xcode makes; those it makes one of its own of (`…_Generation`) and another device's aside.
   if (setting('GENERATE_INFOPLIST_FILE') === 'YES') for (const k of keys) { const [, key] = /^INFOPLIST_KEY_([A-Za-z]+)$/.exec(k) ?? []; if (key) wanted[key] ??= value(k); }
-  const lists = new Set(['UISupportedInterfaceOrientations', 'UIRequiredDeviceCapabilities']);
+  // (The phone's ways up of an app for both: `UISupportedInterfaceOrientations~iphone`.)
+  if (setting('GENERATE_INFOPLIST_FILE') === 'YES' && setting('INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone')) wanted['UISupportedInterfaceOrientations~iphone'] ??= value('INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone');
+  const lists = new Set(['UISupportedInterfaceOrientations', 'UISupportedInterfaceOrientations~iphone', 'UIRequiredDeviceCapabilities']);
   const written = (v, k) => (lists.has(k) ? `<array>${v.split(/\s+/).map((s) => `<string>${xml(s)}</string>`).join('')}</array>` : v === 'YES' || v === 'NO' ? `<${v === 'YES'}/>` : `<string>${xml(v)}</string>`);
   const missing = Object.entries(wanted).filter(([k, v]) => v && !text.includes(`<key>${k}</key>`)).map(([k, v]) => `<key>${k}</key>${written(v, k)}`).join('');
   const end = text.lastIndexOf('</dict>');
