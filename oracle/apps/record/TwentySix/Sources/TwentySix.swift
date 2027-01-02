@@ -30,7 +30,19 @@ struct Pages: View {
         case 15: PlainList()
         case 16: BottomBar()
         case 17: Shapes()
-        default: Scrolled()
+        case 18: Scrolled()
+        case 19: Colors()
+        case 20: Colors().preferredColorScheme(.dark)
+        case 21: LargeTitle().preferredColorScheme(.dark)
+        case 22: MixedBar()
+        case 23: TabsOverStack()
+        case 24: TallRows()
+        case 25: Controls().background(.background).preferredColorScheme(.dark)
+        case 26: GroupedList()
+        case 27: ButtonRows()
+        case 28: Buttons().frame(maxWidth: .infinity, maxHeight: .infinity).background(.background).preferredColorScheme(.dark)
+        case 29: LeadingAfterBack()
+        default: SheetList()
         }
     }
 }
@@ -356,5 +368,124 @@ struct Scrolled: View {
             .navigationTitle("Scrolled title")
             .toolbar { Button("Add", systemImage: "plus") {} }
         }
+    }
+}
+
+/// In this order, six across: every colour by a name of its own, a swatch 40 points square.
+struct Colors: View {
+    private let all: [Color] = [
+        .red, .orange, .yellow, .green, .mint, .teal, .cyan, .blue, .indigo, .purple, .pink, .brown, .gray,
+        Color(.systemGray), Color(.systemGray2), Color(.systemGray3), Color(.systemGray4), Color(.systemGray5), Color(.systemGray6),
+        Color(.label), Color(.secondaryLabel), Color(.tertiaryLabel), Color(.quaternaryLabel), Color(.placeholderText),
+        Color(.separator), Color(.opaqueSeparator), Color(.link),
+        Color(.systemFill), Color(.secondarySystemFill), Color(.tertiarySystemFill), Color(.quaternarySystemFill),
+        Color(.systemBackground), Color(.secondarySystemBackground), Color(.tertiarySystemBackground),
+        Color(.systemGroupedBackground), Color(.secondarySystemGroupedBackground), Color(.tertiarySystemGroupedBackground),
+    ]
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(40), spacing: 10), count: 6), spacing: 10) {
+            ForEach(all.indices, id: \.self) { i in Rectangle().fill(all[i]).frame(width: 40, height: 40).accessibilityLabel("Color \(i)").accessibilityElement() }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.background)
+    }
+}
+
+struct MixedBar: View {
+    var body: some View {
+        NavigationStack {
+            List { Text("Row") }
+                .navigationTitle("Mixed")
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) { Menu("Menu") { Button("Inside") {} } }
+                    ToolbarItem(placement: .topBarLeading) { Text("Words") }
+                    ToolbarItem(placement: .topBarTrailing) { Button("Text") {} }
+                    ToolbarItem(placement: .topBarTrailing) { Button {} label: { Image(systemName: "gear") } }
+                    ToolbarItem(placement: .topBarTrailing) { Button("Loud") {}.buttonStyle(.borderedProminent) }
+                }
+        }
+    }
+}
+
+struct TabsOverStack: View {
+    var body: some View {
+        TabView {
+            NavigationStack {
+                ScrollView { VStack { ForEach(0 ..< 30) { Text("Scroll \($0)").frame(height: 40) } }.frame(maxWidth: .infinity) }
+                    .navigationTitle("Stacked")
+                    .toolbar { Button("Add", systemImage: "plus") {} }
+            }
+            .tabItem { Label("Long name of a tab", systemImage: "house") }
+            Text("Two").tabItem { Image(systemName: "star") }
+        }
+    }
+}
+
+struct TallRows: View {
+    var body: some View {
+        List {
+            Section {
+                VStack(alignment: .leading) { Text("Two lines"); Text("The second").font(.caption) }
+                VStack(alignment: .leading) { Text("Three lines"); Text("The second"); Text("The third") }
+                HStack { Image(systemName: "star").frame(width: 60, height: 60); Text("Sixty") }
+                Text("Own insets").listRowInsets(EdgeInsets())
+                Rectangle().fill(.blue).frame(height: 30)
+                Rectangle().fill(.blue).frame(height: 40)
+                Rectangle().fill(.blue).frame(height: 50)
+            } footer: { Text("A footer") }
+            Section("After a footer") { Text("Below") }
+            Section("Header only") { Text("Below it") }
+            Section { Text("No header") }
+            Section { Text("Nor this") } header: { Text("prominent") }.headerProminence(.increased)
+        }
+    }
+}
+
+struct GroupedList: View {
+    var body: some View {
+        List {
+            Section("Grouped one") { Text("Edge to edge"); Text("And so on") }
+            Section("Grouped two") { Text("Edge again") }
+        }
+        .listStyle(.grouped)
+    }
+}
+
+struct ButtonRows: View {
+    @State private var text = "Text"
+    var body: some View {
+        List {
+            Button("Prominent row") {}.buttonStyle(.borderedProminent)
+            TextField("Field", text: $text)
+            TextEditor(text: $text).frame(height: 80)
+            Picker("Pick", selection: $text) { Text("Text").tag("Text"); Text("Other").tag("Other") }.pickerStyle(.segmented)
+            Picker("Inline", selection: $text) { Text("Text").tag("Text"); Text("Other").tag("Other") }.pickerStyle(.inline)
+            DisclosureGroup("Disclosed", isExpanded: .constant(true)) { Text("Held") }
+            ProgressView()
+            Slider(value: .constant(0.5))
+        }
+    }
+}
+
+struct LeadingAfterBack: View {
+    @State private var path = [1]
+    var body: some View {
+        NavigationStack(path: $path) {
+            Text("Root").navigationTitle("Root").navigationDestination(for: Int.self) { _ in
+                ScrollView { Text("Deep").frame(height: 1200) }
+                    .navigationTitle("Large pushed")
+                    .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Extra") {} } }
+            }
+        }
+    }
+}
+
+struct SheetList: View {
+    @State private var shown = true
+    var body: some View {
+        Text("Under").frame(maxWidth: .infinity, maxHeight: .infinity).background(.yellow)
+            .sheet(isPresented: $shown) {
+                NavigationStack { List { Text("Sheet row") }.navigationTitle("Large in sheet").toolbar { Button("Done") {} } }
+            }
     }
 }
